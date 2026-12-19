@@ -57,6 +57,17 @@ const CHANNELS = Object.freeze({
     LISTENER_EVENT: "window-state-event-listener",
     SET_PRESENTATION: "window-state-set-presentation",
   }),
+  VOICE: Object.freeze({
+    // Local voice input. The renderer records 16 kHz mono PCM and Main hands
+    // it to a utilityProcess running SenseVoice (sherpa-onnx). Every payload
+    // is a CLOSED "openbridge.voice.v1" envelope validated in Main; audio never
+    // leaves the machine on this path.
+    GET_STATUS: "voice:get-status",
+    INSTALL_MODEL: "voice:install-model",
+    REQUEST_MICROPHONE: "voice:request-microphone",
+    TRANSCRIBE: "voice:transcribe",
+    INSTALL_PROGRESS: "voice:install-progress",
+  }),
 });
 
 module.exports = { CHANNELS };

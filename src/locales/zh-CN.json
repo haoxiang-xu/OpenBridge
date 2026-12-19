@@ -98,14 +98,25 @@
     "no_agents_found": "没有找到智能体"
   },
   "context_menu": {
+    "new_chat": "新建聊天",
+    "new_folder": "新建文件夹",
     "rename": "重命名",
-    "delete": "删除"
+    "delete": "删除",
+    "new_chat_room": "新建聊天室"
   },
   "common": {
     "cancel": "取消",
     "delete": "删除",
     "search": "搜索...",
     "no_results": "无结果"
+  },
+  "chat": {
+    "minimap": {
+      "top": "顶部",
+      "prev": "上一条",
+      "next": "下一条",
+      "end": "底部"
+    }
   },
   "rooms": {
     "default_name": "新聊天室",
@@ -199,6 +210,7 @@
     },
     "reactions": {
       "add": "添加表情回应",
+      "more": "还有 {count} 人",
       "you": "你",
       "too_many": "一条消息你最多能加 12 个表情回应。",
       "invalid": "这个不能用作表情回应。",
@@ -263,7 +275,24 @@
       "revoke_confirm": "在所有房间撤销 {name}？再按一次",
       "not_listening_here": "还没在这里监听"
     },
-    "edited": "已编辑"
+    "edited": "已编辑",
+    "quote": {
+      "you": "你",
+      "jump": "跳到被引用的消息",
+      "replying_to": "引用 {name}",
+      "cancel": "取消引用",
+      "add": "引用",
+      "add_part": "引用这段"
+    },
+    "thread": {
+      "title": "话题",
+      "reply": "在话题中回复",
+      "count": "{count} 条回复",
+      "last": "最后回复 {time}",
+      "empty": "还没有回复",
+      "placeholder": "在话题中回复… 输入 @ 提及成员",
+      "close": "关闭话题"
+    }
   },
   "emoji": {
     "button": "表情",
@@ -295,5 +324,14 @@
   "teams": {
     "empty_title": "选一个房间",
     "empty_hint": "在左边选一个房间，或者点「房间」旁边的 + 新建。"
+  },
+  "voice_input": {
+    "start": "语音输入",
+    "stop": "停止并转写",
+    "downloading": "正在下载语音模型… {percent}%",
+    "transcribing": "正在转写…",
+    "error_microphone": "OpenBridge 无法使用麦克风。请在「系统设置 › 隐私与安全性 › 麦克风」中允许。",
+    "error_download": "语音模型下载失败，请检查网络后重试。",
+    "error_generic": "语音输入失败。"
   }
 }

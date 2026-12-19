@@ -39,6 +39,7 @@ describe("preload API contract", () => {
         "runtime",
         "settingsStorageAPI",
         "themeAPI",
+        "voiceAPI",
         "windowStateAPI",
       ].sort(),
     );
@@ -50,6 +51,12 @@ describe("preload API contract", () => {
     expect(exposed.osInfo).toEqual({
       platform: process.platform,
     });
+  });
+
+  test("voice API exposes only local transcription operations", () => {
+    expect(Object.keys(exposed.voiceAPI).sort()).toEqual(
+      ["getStatus", "installModel", "onInstallProgress", "requestMicrophone", "transcribe"].sort(),
+    );
   });
 
   test("room API exposes owner operations and no credential surface (#556)", () => {

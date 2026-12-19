@@ -235,6 +235,24 @@ const SideMenu = () => {
   );
 
   return (
+    <div style={{ position: "absolute", inset: 0, zIndex: Z.APP_CHROME_TOP, pointerEvents: "none" }}>
+      <Button
+        prefix_icon={onFragment === "main" ? "side_menu_left" : "side_menu_close"}
+        ariaLabel={onFragment === "main" ? "Open sidebar" : "Close sidebar"}
+        style={{
+          position: "absolute",
+          top: 25,
+          transform: "translate(-50%, -50%)",
+          left: reserveDarwinTrafficLights ? 90 : 14,
+          fontSize: 14,
+          marginLeft: 12,
+          color: onFragment === "main" ? `var(--ob-text, ${theme?.color || "rgba(255, 255, 255, 0.92)"})` : undefined,
+          WebkitAppRegion: "no-drag",
+          pointerEvents: "auto",
+          zIndex: Z.CONTENT_RAISED,
+        }}
+        onClick={() => setOnFragment(onFragment === "main" ? "side_menu" : "main")}
+      />
     <div
       style={{
         transition: sideMenuResizing ? "none" : "width 0.3s ease",
@@ -249,36 +267,14 @@ const SideMenu = () => {
         ...SURFACE_DITHER_STYLE,
         ...surface.style,
         display: "flex",
+        pointerEvents: "auto",
         flexDirection: "column",
         overflow: "hidden",
-        zIndex: Z.APP_CHROME_TOP,
+        /* The outer shell owns APP_CHROME_TOP; this clipped pane stays below
+           the persistent toggle within that same stacking context. */
       }}
     >
       {surface.definition}
-      <Button
-        prefix_icon={
-          onFragment === "main" ? "side_menu_left" : "side_menu_close"
-        }
-        ariaLabel={
-          onFragment === "main" ? "Open sidebar" : "Close sidebar"
-        }
-        style={{
-          position: "absolute",
-          top: 25,
-          transform: "translate(-50%, -50%)",
-          left: reserveDarwinTrafficLights ? 90 : 14,
-          fontSize: 14,
-          marginLeft: 12,
-          WebkitAppRegion: "no-drag",
-        }}
-        onClick={() => {
-          if (onFragment === "main") {
-            setOnFragment("side_menu");
-          } else {
-            setOnFragment("main");
-          }
-        }}
-      />
 
 
       {/* Where the side menu is, and the way home: Teams, then the open
@@ -366,12 +362,21 @@ const SideMenu = () => {
           right: 0,
           bottom: 58,
           overflow: "hidden",
-          boxSizing: "border-box",
-          padding: "0 12px",
-          display: "flex",
-          flexDirection: "column",
         }}
       >
+        {/* One strip that scrolls as a whole: section titles and lists move
+            together, and the last list grows into the space under it. */}
+        <div
+          data-testid="side-menu-teams-scroll"
+          className="scrollable"
+          style={{
+            height: "100%",
+            boxSizing: "border-box",
+            padding: "0 12px",
+            overflowX: "hidden",
+            overflowY: "auto",
+          }}
+        >
         <SideMenuTeamsPane
           theme={theme}
           isDark={isDark}
@@ -386,6 +391,7 @@ const SideMenu = () => {
           contextMenuNodeId={contextMenu.visible ? contextMenu.node?.id : undefined}
           onNewRoom={handleNewRoom}
         />
+        </div>
       </div>
 
       {typeof setSideMenuWidth === "function" && (
@@ -472,6 +478,7 @@ const SideMenu = () => {
         label={confirmDelete.node?.label || ""}
         isDark={isDark}
       />
+    </div>
     </div>
   );
 };

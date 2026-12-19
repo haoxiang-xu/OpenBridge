@@ -5,6 +5,9 @@ const {
   webContents,
   nativeTheme,
   shell,
+  net: electronNet,
+  systemPreferences,
+  utilityProcess,
 } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -21,6 +24,9 @@ const {
 } = require("./services/settings_storage/quit_coordinator");
 const { createRoomService } = require("./services/room/service");
 const { registerRoomHandlers } = require("./services/room/register_handlers");
+const { createVoiceService } = require("./services/voice/service");
+const { registerVoiceHandlers } = require("./services/voice/register_handlers");
+const { CHANNELS } = require("../shared/channels");
 const { registerIpcHandlers } = require("./ipc/register_handlers");
 
 let autoUpdater = null;
@@ -65,6 +71,34 @@ if (!gotSingleInstanceLock) {
   const roomService = createRoomService({ app, fs, path, sqlite, http });
   registerRoomHandlers({ ipcMain, roomService });
 
+  // Local voice input: SenseVoice in a utilityProcess, model downloaded on
+  // first use. Only the main window's top frame may call it.
+  const voiceService = createVoiceService({
+    app,
+    utilityProcess,
+    // Chromium's network stack, so the system proxy applies to the download.
+    fetchImpl: (url) => electronNet.fetch(url),
+    systemPreferences,
+    emitInstallProgress: (progress) => {
+      const window = windowService.getMainWindow();
+      if (window && !window.isDestroyed()) {
+        window.webContents.send(CHANNELS.VOICE.INSTALL_PROGRESS, progress);
+      }
+    },
+  });
+  registerVoiceHandlers({
+    ipcMain,
+    voiceService,
+    isTrustedSender: (event) => {
+      const window = windowService.getMainWindow();
+      return Boolean(
+        window &&
+          event.sender === window.webContents &&
+          event.senderFrame === window.webContents.mainFrame,
+      );
+    },
+  });
+
   const updateService = createUpdateService({
     app,
     webContents,
@@ -94,6 +128,7 @@ if (!gotSingleInstanceLock) {
   app.on("will-quit", () => {
     settingsQuitCoordinator.dispose({ abortRenderer: false });
     roomService.close();
+    voiceService.stop();
     settingsStorageService.close();
   });
 

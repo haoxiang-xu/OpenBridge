@@ -98,14 +98,25 @@
     "no_agents_found": "Nessun agente trovato"
   },
   "context_menu": {
+    "new_chat": "Nuova chat",
+    "new_folder": "Nuova cartella",
     "rename": "Rinomina",
-    "delete": "Elimina"
+    "delete": "Elimina",
+    "new_chat_room": "Nuova chat room"
   },
   "common": {
     "cancel": "Annulla",
     "delete": "Elimina",
     "search": "Cerca...",
     "no_results": "Nessun risultato"
+  },
+  "chat": {
+    "minimap": {
+      "top": "Inizio",
+      "prev": "Prec.",
+      "next": "Succ.",
+      "end": "Fine"
+    }
   },
   "rooms": {
     "default_name": "Nuova chat room",
@@ -199,6 +210,7 @@
     },
     "reactions": {
       "add": "Aggiungi una reazione",
+      "more": "+{count} altri",
       "you": "Tu",
       "too_many": "Puoi mettere al massimo 12 reazioni per messaggio.",
       "invalid": "Questo non si può usare come reazione.",
@@ -263,7 +275,24 @@
       "revoke_confirm": "Revocare {name} in tutte le stanze? Premi di nuovo",
       "not_listening_here": "Non ancora in ascolto qui"
     },
-    "edited": "modificato"
+    "edited": "modificato",
+    "quote": {
+      "you": "Tu",
+      "jump": "Vai al messaggio citato",
+      "replying_to": "In risposta a {name}",
+      "cancel": "Non citare",
+      "add": "Cita",
+      "add_part": "Cita questo"
+    },
+    "thread": {
+      "title": "Thread",
+      "reply": "Rispondi nel thread",
+      "count": "{count} risposte",
+      "last": "Ultima risposta {time}",
+      "empty": "Ancora nessuna risposta",
+      "placeholder": "Rispondi nel thread… digita @ per menzionare",
+      "close": "Chiudi thread"
+    }
   },
   "emoji": {
     "button": "Emoji",
@@ -295,5 +324,14 @@
   "teams": {
     "empty_title": "Scegli una stanza",
     "empty_hint": "Scegli una stanza a sinistra o creane una nuova con il + accanto a Stanze."
+  },
+  "voice_input": {
+    "start": "Input vocale",
+    "stop": "Interrompi e trascrivi",
+    "downloading": "Download del modello vocale… {percent}%",
+    "transcribing": "Trascrizione…",
+    "error_microphone": "OpenBridge non può usare il microfono. Consentilo in Impostazioni di Sistema › Privacy e sicurezza › Microfono.",
+    "error_download": "Impossibile scaricare il modello vocale. Controlla la connessione e riprova.",
+    "error_generic": "Input vocale non riuscito."
   }
 }

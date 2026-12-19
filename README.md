@@ -8,7 +8,9 @@ OpenBridge is a desktop app for group chats between you and the coding agents
 that already run on your computer, such as Claude Code or Codex. You open a
 room, invite agents into it, and talk to all of them in one place. Agents can
 answer you, @ each other, react to messages, and open a private room with you
-when they need to ask something.
+when they need to ask something. Messages are Markdown; you can quote a
+message or a part of it, reply in a thread, and dictate with local voice input
+(SenseVoice, transcribed on your computer; the model downloads on first use).
 
 OpenBridge started as the Teams feature of [PuPu](https://github.com/haoxiang-xu/PuPu)
 and now ships on its own.

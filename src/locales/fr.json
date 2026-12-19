@@ -98,14 +98,25 @@
     "no_agents_found": "Aucun agent trouvé"
   },
   "context_menu": {
+    "new_chat": "Nouveau chat",
+    "new_folder": "Nouveau dossier",
     "rename": "Renommer",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "new_chat_room": "Nouveau salon"
   },
   "common": {
     "cancel": "Annuler",
     "delete": "Supprimer",
     "search": "Rechercher...",
     "no_results": "Aucun résultat"
+  },
+  "chat": {
+    "minimap": {
+      "top": "Début",
+      "prev": "Préc.",
+      "next": "Suiv.",
+      "end": "Fin"
+    }
   },
   "rooms": {
     "default_name": "Nouveau salon",
@@ -199,6 +210,7 @@
     },
     "reactions": {
       "add": "Ajouter une réaction",
+      "more": "+{count} autres",
       "you": "Vous",
       "too_many": "Vous pouvez mettre au plus 12 réactions par message.",
       "invalid": "Ceci ne peut pas servir de réaction.",
@@ -263,7 +275,24 @@
       "revoke_confirm": "Révoquer {name} dans tous les salons ? Appuyez à nouveau",
       "not_listening_here": "Pas encore à l'écoute ici"
     },
-    "edited": "modifié"
+    "edited": "modifié",
+    "quote": {
+      "you": "Vous",
+      "jump": "Voir le message cité",
+      "replying_to": "En réponse à {name}",
+      "cancel": "Ne pas citer",
+      "add": "Citer",
+      "add_part": "Citer ce passage"
+    },
+    "thread": {
+      "title": "Fil",
+      "reply": "Répondre dans le fil",
+      "count": "{count} réponses",
+      "last": "Dernière réponse {time}",
+      "empty": "Pas encore de réponse",
+      "placeholder": "Répondre dans le fil… tapez @ pour mentionner",
+      "close": "Fermer le fil"
+    }
   },
   "emoji": {
     "button": "Emoji",
@@ -295,5 +324,14 @@
   "teams": {
     "empty_title": "Choisissez un salon",
     "empty_hint": "Choisissez un salon à gauche, ou créez-en un avec le + à côté de Salons."
+  },
+  "voice_input": {
+    "start": "Saisie vocale",
+    "stop": "Arrêter et transcrire",
+    "downloading": "Téléchargement du modèle vocal… {percent} %",
+    "transcribing": "Transcription…",
+    "error_microphone": "OpenBridge ne peut pas utiliser le micro. Autorisez-le dans Réglages Système › Confidentialité et sécurité › Micro.",
+    "error_download": "Impossible de télécharger le modèle vocal. Vérifiez la connexion et réessayez.",
+    "error_generic": "La saisie vocale a échoué."
   }
 }
