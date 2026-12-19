@@ -98,14 +98,25 @@
     "no_agents_found": "No agents found"
   },
   "context_menu": {
+    "new_chat": "New Chat",
+    "new_folder": "New Folder",
     "rename": "Rename",
-    "delete": "Delete"
+    "delete": "Delete",
+    "new_chat_room": "New Chat Room"
   },
   "common": {
     "cancel": "Cancel",
     "delete": "Delete",
     "search": "Search...",
     "no_results": "No results"
+  },
+  "chat": {
+    "minimap": {
+      "top": "Top",
+      "prev": "Prev",
+      "next": "Next",
+      "end": "End"
+    }
   },
   "rooms": {
     "default_name": "New chat room",
@@ -199,6 +210,7 @@
     },
     "reactions": {
       "add": "Add a reaction",
+      "more": "+{count} more",
       "you": "You",
       "too_many": "A message takes at most 12 reactions from you.",
       "invalid": "That can't be used as a reaction.",
@@ -263,7 +275,24 @@
       "revoke_confirm": "Revoke {name} in every room? Press again",
       "not_listening_here": "Not listening here yet"
     },
-    "edited": "edited"
+    "edited": "edited",
+    "quote": {
+      "you": "You",
+      "jump": "Show the quoted message",
+      "replying_to": "Replying to {name}",
+      "cancel": "Don't quote",
+      "add": "Quote",
+      "add_part": "Quote this"
+    },
+    "thread": {
+      "title": "Thread",
+      "reply": "Reply in thread",
+      "count": "{count} replies",
+      "last": "Last reply {time}",
+      "empty": "No replies yet",
+      "placeholder": "Reply in thread… type @ to mention",
+      "close": "Close thread"
+    }
   },
   "emoji": {
     "button": "Emoji",
@@ -295,5 +324,14 @@
   "teams": {
     "empty_title": "Pick a room",
     "empty_hint": "Choose a room on the left, or make a new one with + next to Rooms."
+  },
+  "voice_input": {
+    "start": "Voice input",
+    "stop": "Stop and transcribe",
+    "downloading": "Downloading voice model… {percent}%",
+    "transcribing": "Transcribing…",
+    "error_microphone": "OpenBridge can't use the microphone. Allow it in System Settings › Privacy & Security › Microphone.",
+    "error_download": "Couldn't download the voice model. Check your connection and try again.",
+    "error_generic": "Voice input failed."
   }
 }

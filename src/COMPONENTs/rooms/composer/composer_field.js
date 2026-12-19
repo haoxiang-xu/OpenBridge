@@ -145,6 +145,32 @@ const ComposerField = ({
     [onChange, value],
   );
 
+  /* Dictated text lands at the caret (or the end), with a space only where
+     two Latin words would otherwise run together. */
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const handleVoiceText = useCallback(
+    (text) => {
+      if (!onChange || !text) return;
+      const current = valueRef.current || "";
+      const field = inputRef.current;
+      const focused = field && typeof document !== "undefined" && document.activeElement === field;
+      const at = focused && Number.isInteger(field.selectionStart) ? field.selectionStart : current.length;
+      const before = current.slice(0, at);
+      const after = current.slice(at);
+      const gap = /[A-Za-z0-9.,!?]$/.test(before) && /^[A-Za-z0-9]/.test(text) ? " " : "";
+      onChange(`${before}${gap}${text}${after}`);
+      requestAnimationFrame(() => {
+        const node = inputRef.current;
+        if (!node?.focus) return;
+        node.focus();
+        const caret = before.length + gap.length + text.length;
+        node.setSelectionRange?.(caret, caret);
+      });
+    },
+    [onChange],
+  );
+
   const query = trigger ? trigger.query.slice(1).toLowerCase() : "";
   const items = useMemo(
     () =>
@@ -310,6 +336,7 @@ const ComposerField = ({
                     sendDisabled={sendDisabled}
                     onClear={() => onChange && onChange("")}
                     onSend={sendWithMorphOrigin}
+                    onVoiceText={onChange ? handleVoiceText : undefined}
                   />
                 </div>
               </div>

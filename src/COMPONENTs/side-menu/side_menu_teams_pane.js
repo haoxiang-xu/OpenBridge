@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Button from "../../BUILTIN_COMPONENTs/input/button";
+import Icon from "../../BUILTIN_COMPONENTs/icon/icon";
 import Explorer from "../../BUILTIN_COMPONENTs/explorer/explorer";
 import { HEADER_ICON_BUTTON } from "../../BUILTIN_COMPONENTs/panel/radius";
 import { RoomAvatar } from "../rooms/room_atoms";
@@ -54,31 +55,64 @@ export const buildAgentExplorer = ({ agents = [], query = "", onOpen } = {}) => 
   return { data, root };
 };
 
-const SectionTitle = ({ theme, testId, label, action }) => (
+/* The Explorer clips at its own edge, and a row's hover wash reaches a few
+   pixels past the row: keep its own 4px top and bottom (as the chat list
+   does), or the first and last rows lose the wash's edge. */
+const LIST_STYLE = { width: "100%", fontSize: 13, minHeight: 0, flexShrink: 0 };
+
+/* A section title that folds its list away (#484): the caption is the
+   toggle, its caret points down while the list shows and right once it is
+   folded. The action (+) stays clickable either way. */
+const SectionTitle = ({ theme, isDark, testId, label, action, open, onToggle }) => (
   <div
     data-testid={testId}
     style={{
       display: "flex",
       alignItems: "center",
       gap: 4,
-      padding: "4px 0 6px 4px",
+      padding: "4px 0 2px 4px",
       flexShrink: 0,
     }}
   >
-    <div
+    <button
+      type="button"
+      data-testid={`${testId}-toggle`}
+      aria-expanded={open}
+      onClick={onToggle}
       style={{
         flex: 1,
+        minWidth: 0,
+        display: "flex",
+        alignItems: "center",
+        gap: 4,
+        padding: 0,
+        border: "none",
+        background: "none",
+        cursor: "pointer",
+        textAlign: "left",
         fontSize: 11,
         fontFamily: theme?.font?.fontFamily || "Jost, sans-serif",
         textTransform: "uppercase",
         letterSpacing: "1.5px",
-        color: theme?.color || "rgba(255,255,255,0.9)",
-        opacity: 0.35,
+        color: theme?.color || (isDark ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.9)"),
         userSelect: "none",
+        WebkitAppRegion: "no-drag",
       }}
     >
-      {label}
-    </div>
+      <span style={{ opacity: 0.35 }}>{label}</span>
+      <Icon
+        src="arrow_down"
+        color={theme?.color || (isDark ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.9)")}
+        style={{
+          width: 10,
+          height: 10,
+          flexShrink: 0,
+          opacity: 0.35,
+          transform: open ? "none" : "rotate(-90deg)",
+          transition: "transform 0.15s ease",
+        }}
+      />
+    </button>
     {action}
   </div>
 );
@@ -122,15 +156,18 @@ export default function SideMenuTeamsPane({
     [agents, query],
   );
   const searching = typeof query === "string" && query.trim() !== "";
+  const [roomsOpen, setRoomsOpen] = useState(true);
+  const [agentsOpen, setAgentsOpen] = useState(true);
+  /* A search looks through both lists, folded or not. */
+  const showRooms = roomsOpen || searching;
+  const showAgents = agentsOpen || searching;
 
   return (
     <div
       data-testid="side-menu-teams-pane"
-      className="scrollable"
+      /* No height or scroll of its own: rooms and agents run on as one
+         column, and the side menu's pane scrolls them together. */
       style={{
-        flex: 1,
-        minHeight: 0,
-        overflow: "auto",
         display: "flex",
         flexDirection: "column",
         WebkitAppRegion: "no-drag",
@@ -138,8 +175,11 @@ export default function SideMenuTeamsPane({
     >
       <SectionTitle
         theme={theme}
+        isDark={isDark}
         testId="side-menu-teams-rooms-title"
         label={t("side_menu.teams_rooms")}
+        open={showRooms}
+        onToggle={() => setRoomsOpen(!showRooms)}
         action={
           roomsAvailable ? (
             <Button
@@ -151,12 +191,12 @@ export default function SideMenuTeamsPane({
           ) : null
         }
       />
-      {roomRoot.length > 0 ? (
+      {!showRooms ? null : roomRoot.length > 0 ? (
         <Explorer
           data={roomData}
           root={roomRoot}
           draggable={false}
-          style={{ width: "100%", fontSize: 13, padding: "0 0 8px", minHeight: 0 }}
+          style={{ ...LIST_STYLE, marginBottom: 4 }}
           active_node_id={activeRoomNodeId}
           context_menu_node_id={contextMenuNodeId}
         />
@@ -168,15 +208,18 @@ export default function SideMenuTeamsPane({
 
       <SectionTitle
         theme={theme}
+        isDark={isDark}
         testId="side-menu-teams-agents-title"
         label={t("side_menu.teams_agents")}
+        open={showAgents}
+        onToggle={() => setAgentsOpen(!showAgents)}
       />
-      {agentExplorer.root.length > 0 ? (
+      {!showAgents ? null : agentExplorer.root.length > 0 ? (
         <Explorer
           data={agentExplorer.data}
           root={agentExplorer.root}
           draggable={false}
-          style={{ width: "100%", fontSize: 13, padding: 0, minHeight: 0 }}
+          style={LIST_STYLE}
           active_node_id={activeAgentId ? `${AGENT_NODE_PREFIX}${activeAgentId}` : null}
         />
       ) : (
