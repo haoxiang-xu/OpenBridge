@@ -34,6 +34,13 @@ import RoomThreadPanel, {
 import { keepEqual, useRoomFeed } from "./use_room_feed";
 import { useRoomWindow } from "./use_room_window";
 import { newClientMessageId, roomsClient } from "../../SERVICEs/rooms_store";
+import {
+  readRoomDraftQuotes,
+  readRoomDraftText,
+  roomDraftKey,
+  writeRoomDraftQuotes,
+  writeRoomDraftText,
+} from "../../SERVICEs/room_drafts";
 import RoomMembersPopover from "./room_members_popover";
 import ArcSpinner from "../../BUILTIN_COMPONENTs/spinner/arc_spinner";
 import { NODE_ICON_RADIUS } from "../../BUILTIN_COMPONENTs/panel/radius";
@@ -428,6 +435,24 @@ const MemberMessage = memo(({ item, reacting, reactions, pickerOpen, threadOpen 
   );
 });
 
+/* The quotes waiting in a composer, kept per room / thread draft key (#600)
+   so a switch does not throw them away. Read when the key changes. */
+const useDraftQuotes = (key) => {
+  const [state, setState] = useState(() => ({ key, list: readRoomDraftQuotes(key) }));
+  const keyRef = useRef(key);
+  keyRef.current = key;
+  let list = state.list;
+  if (state.key !== key) {
+    list = readRoomDraftQuotes(key);
+    setState({ key, list });
+  }
+  const setList = useCallback((next) => {
+    writeRoomDraftQuotes(keyRef.current, next);
+    setState({ key: keyRef.current, list: next });
+  }, []);
+  return [list, setList];
+};
+
 /* The room's composer is the chat's own ChatInput, with no attach panel and
    no "/" commands. "@" opens the same palette "/" opens in a chat, listing
    the members other than the owner. Files (#588) come only by dropping
@@ -445,10 +470,27 @@ const RoomComposer = ({
   threadRoot = null,
 }) => {
   const { t } = useTranslation();
-  const [value, setValue] = useState("");
+  /* Each room, and each thread in it, keeps its own draft (#600): another
+     room's composer shows that room's, and yours is there when you come
+     back. Read when the key changes, written on every change. */
+  const draftKey = roomDraftKey(roomId, threadRoot);
+  const draftKeyRef = useRef(draftKey);
+  draftKeyRef.current = draftKey;
+  const [value, setValue] = useState(() => readRoomDraftText(draftKey));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const pendingIdRef = useRef(null);
+  const [shownKey, setShownKey] = useState(draftKey);
+  if (shownKey !== draftKey) {
+    setShownKey(draftKey);
+    setValue(readRoomDraftText(draftKey));
+    setError("");
+    pendingIdRef.current = null;
+  }
+  const setDraft = useCallback((next) => {
+    setValue(next);
+    writeRoomDraftText(draftKeyRef.current, next);
+  }, []);
   const valueRef = useRef(value);
   valueRef.current = value;
   /* { localId, name, size, mime, state: "uploading" | "ready", file_id, path } */
@@ -589,7 +631,7 @@ const RoomComposer = ({
   }, [members, t, allWord, allTokens]);
 
   const onChange = (nextValue) => {
-    setValue(nextValue);
+    setDraft(nextValue);
     pendingIdRef.current = null;
     setError("");
   };
@@ -611,6 +653,7 @@ const RoomComposer = ({
     if (!pendingIdRef.current) pendingIdRef.current = newClientMessageId();
     const clientMessageId = pendingIdRef.current;
     const draft = valueRef.current;
+    const sentKey = draftKeyRef.current;
     // The quotes go with the draft: they leave the composer with it and
     // come back with it if the send fails. The first is what it answers
     // (reply_to); the rest are quoted besides (#593).
@@ -621,7 +664,7 @@ const RoomComposer = ({
     if (sentQuotes.length) onQuotesChange?.([]);
     // The message shows in the transcript at once (a pending row), so the
     // composer empties in the same frame, as a chat's does.
-    setValue("");
+    setDraft("");
     setFiles([]);
     try {
       await onSend({
@@ -648,8 +691,17 @@ const RoomComposer = ({
     } catch (err) {
       // The row is withdrawn; the draft comes back unless a new one was
       // started meanwhile. Its id stays, so sending it again lands once.
+      if (draftKeyRef.current !== sentKey) {
+        // Another room (or thread) is open now: the text goes back to the
+        // one it was written in, not into this one (#600).
+        if (!readRoomDraftText(sentKey)) writeRoomDraftText(sentKey, draft);
+        if (sentQuotes.length && !readRoomDraftQuotes(sentKey).length) {
+          writeRoomDraftQuotes(sentKey, sentQuotes);
+        }
+        return;
+      }
       if (!valueRef.current && !filesRef.current.length) {
-        setValue(draft);
+        setDraft(draft);
         setFiles(draftFiles);
         if (sentQuotes.length) onQuotesChange?.(sentQuotes);
       }
@@ -1369,11 +1421,10 @@ const RoomView = ({ room, active }) => {
   /* Quoting: what the next send quotes (the first is what it answers), and
      the selection pill. Each quote adds to the draft's (#593), up to what
      Main takes; one more says so under the composer instead. */
-  const [quotes, setQuotes] = useState([]);
+  const [quotes, setQuotes] = useDraftQuotes(roomDraftKey(room?.room_id));
   const [selection, setSelection] = useState(null);
   const [quoteNotice, setQuoteNotice] = useState("");
   useEffect(() => {
-    setQuotes([]);
     setSelection(null);
   }, [room?.room_id]);
   // Read through refs, so quoting does not give every row new handlers.
@@ -1401,13 +1452,13 @@ const RoomView = ({ room, active }) => {
   const onQuotesChange = useCallback((next) => {
     setQuotes(next);
     setQuoteNotice("");
-  }, []);
+  }, [setQuotes]);
   const onQuote = useCallback((item, excerpt = null) => {
     addQuote(quotesRef, setQuotes, item, excerpt);
     setSelection(null);
     // The composer's text field takes the focus, ready for the answer.
     requestAnimationFrame(() => composerRef.current?.querySelector("textarea")?.focus());
-  }, [addQuote]);
+  }, [addQuote, setQuotes]);
   /* Pressing a quote takes the reader to the message it quotes, through
      the scrollbar's own jump (an old message is brought into the window
      first), and the message flashes once where it lands. */
@@ -1480,19 +1531,20 @@ const RoomView = ({ room, active }) => {
   /* The thread panel has a quote of its own: quoting an agent there
      answers it in the thread and wakes it (#484). A quote card there jumps
      within the panel. */
-  const [threadQuotes, setThreadQuotes] = useState([]);
+  const [threadQuotes, setThreadQuotes] = useDraftQuotes(
+    Number.isInteger(threadSeq) ? roomDraftKey(room?.room_id, threadSeq) : "",
+  );
   const threadComposerRef = useRef(null);
   const threadQuotesRef = useRef(threadQuotes);
   threadQuotesRef.current = threadQuotes;
-  useEffect(() => setThreadQuotes([]), [threadSeq, room?.room_id]);
   const onThreadQuote = useCallback((item) => {
     addQuote(threadQuotesRef, setThreadQuotes, item);
     requestAnimationFrame(() => threadComposerRef.current?.querySelector("textarea")?.focus());
-  }, [addQuote]);
+  }, [addQuote, setThreadQuotes]);
   const onThreadQuotesChange = useCallback((next) => {
     setThreadQuotes(next);
     setQuoteNotice("");
-  }, []);
+  }, [setThreadQuotes]);
   /* A quote card in the panel jumps within it; one that quotes a message
      outside this thread jumps in the room. */
   const onThreadJump = useCallback(
