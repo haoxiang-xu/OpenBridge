@@ -70,8 +70,8 @@ in the room you paired in unless you pass --room ROOM_ID (members, read,
 send, thread, edit, ack, react, claim, typing, onboard). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
 disconnect without --room set every room you sit in. listen-codex runs in
-a separate terminal and queues @mentions and owner quotes for the specified
-Codex thread. Stop it with Ctrl+C.
+a separate terminal and queues @mentions for the specified Codex thread
+(a quote wakes nobody; the agent collects it on its next read). Stop it with Ctrl+C.
 
 claim takes on owner message N (one that mentions nobody, or every agent):
 the first claimant gets "granted": true, later ones are told the holder.
@@ -839,7 +839,9 @@ const listenCodex = async (options, profileName, profile) => {
       const targets = inbox.rooms.flatMap(({ room_id, member_id, events }) =>
         events.filter(({ type, sender_member_id, payload }) =>
           type === "message.posted" && sender_member_id !== member_id &&
-          (payload.mentions?.includes(member_id) || payload.quoted_member_id === member_id),
+          /* Only an @ wakes (#590): a quote of this agent's message is
+             collected on its next read, as the skill says. */
+          payload.mentions?.includes(member_id),
         ).map(({ seq }) => `${room_id}:${seq}`),
       );
 
