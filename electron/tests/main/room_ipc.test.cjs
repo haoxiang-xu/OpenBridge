@@ -202,6 +202,8 @@ describeIfSqlite("room IPC against the real service", () => {
     expect(text).toContain("STEP 3  Make yourself wakeable, as the skill's sections 1 and 2 say.");
     expect(text).toContain(`listen-codex --profile ${member.member_id} --thread`);
     expect(text).toContain(UNREACHABLE_SENTENCE);
+    expect(text).toContain('"loopback_permission_denied", request approval');
+    expect(text).toContain("verify that a test @mention starts a turn");
     expect(text).toContain(`Every wake text starts with: ${WAKE_RULES}`);
     expect(text).toMatch(/onboard --profile \S+ --step login_item --choice installed\|declined/);
     expect(text).toContain("Ask the owner to @ you once in the room");

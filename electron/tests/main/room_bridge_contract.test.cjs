@@ -7,7 +7,7 @@ const os = require("os");
 const fs = require("fs");
 const http = require("http");
 const { execFile, spawn } = require("node:child_process");
-const { once } = require("node:events");
+const { EventEmitter, once } = require("node:events");
 const { promisify } = require("node:util");
 
 const runFile = promisify(execFile);
@@ -551,6 +551,37 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     }
   });
 
+  test.each(["EPERM", "EACCES"])("hello explains a local permission refusal (%s)", async (code) => {
+    const req = Object.assign(new EventEmitter(), {
+      end: () => queueMicrotask(() => req.emit("error", Object.assign(new Error("denied"), { code }))),
+    });
+    const request = jest.spyOn(http, "request").mockReturnValue(req);
+    try {
+      await expect(cli("hello", "--endpoint", origin)).rejects.toMatchObject({
+        code: "loopback_permission_denied",
+        message: expect.stringContaining("Request local network approval"),
+      });
+    } finally {
+      request.mockRestore();
+    }
+  });
+
+  test("a connection lost mid-response rejects the pending bridge request", async () => {
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.write('{"ok":');
+      setTimeout(() => res.destroy(), 100);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      await expect(cli("hello", "--endpoint", `http://127.0.0.1:${server.address().port}`))
+        .rejects.toMatchObject({ code: "network_error" });
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   test("reactions: the real client adds and removes one emoji; repeats change nothing (#556 BC-005)", async () => {
     await cli("pair", "--endpoint", origin, "--code", invite(codex.member_id).code, "--profile", "codex");
     const posted = ops.postMessage({
@@ -1034,7 +1065,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
   });
 
   const testPosix = process.platform === "win32" ? test.skip : test;
-  testPosix("the bundled Codex listener marks rooms listening, queues a mention, and disconnects on stop", async () => {
+  testPosix("the Codex listener queues mentions across a bridge outage and disconnects on stop", async () => {
     const { room: second } = ops.createRoom({ schema: SCHEMA, name: "Second room" });
     const seat = ops.addAgentToRoom({ schema: SCHEMA, room_id: second.room_id, agent_id: codex.agent_id }).member;
     const profile = "codex";
@@ -1048,8 +1079,11 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     const log = path.join(dir, "queue.json");
     fs.writeFileSync(bin, [
       "#!/usr/bin/env node",
+      'const fs = require("node:fs");',
       'if (!process.argv.includes("--help")) {',
-      '  require("node:fs").writeFileSync(process.env.CODEX_QUEUE_LOG, JSON.stringify(process.argv.slice(2)));',
+      '  const log = process.env.CODEX_QUEUE_LOG;',
+      '  fs.appendFileSync(log, JSON.stringify(process.argv.slice(2)) + "\\n");',
+      '  const ready = setInterval(() => { if (fs.existsSync(log + ".ready")) clearInterval(ready); }, 10);',
       "}",
     ].join("\n"), { mode: 0o700 });
     const env = { ...process.env, PATH: [dir, path.dirname(process.execPath), process.env.PATH].join(path.delimiter), CODEX_QUEUE_LOG: log };
@@ -1060,7 +1094,8 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     let stderr = "";
     child.stderr.on("data", (chunk) => { stderr += chunk; });
     const waitFor = async (condition) => {
-      for (let i = 0; i < 100 && child.exitCode === null; i += 1) {
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline && child.exitCode === null) {
         if (condition()) return;
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
@@ -1080,17 +1115,30 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
         message: { client_message_id: "codex-wake", text: "@Codex hello", mentions: [seat.member_id] },
       });
       await waitFor(() => fs.existsSync(log) && fs.statSync(log).size > 0);
-      const queued = JSON.parse(fs.readFileSync(log, "utf8"));
+      const queuedMessages = () => fs.readFileSync(log, "utf8").trim().split("\n").map(JSON.parse);
+      const [queued] = queuedMessages();
       expect(queued.slice(0, 4)).toEqual(["queue", "--thread", thread, "--message"]);
       expect(queued[4]).toContain(`${second.room_id}:${posted.event.seq}`);
       expect(queued[4]).not.toContain("@Codex hello");
+
+      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: false });
+      fs.writeFileSync(log + ".ready", "");
+      await waitFor(() => stderr.includes("Retrying"));
+      const next = ops.postMessage({
+        schema: SCHEMA,
+        room_id: second.room_id,
+        message: { client_message_id: "codex-after-restart", text: "@Codex after restart", mentions: [seat.member_id] },
+      });
+      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: true });
+      await waitFor(() => queuedMessages().some((args) => args[4].includes(`${second.room_id}:${next.event.seq}`)));
+      expect(queuedMessages()).toHaveLength(2);
     } finally {
       child.kill("SIGTERM");
       expect(await exited).toEqual([0, null]);
     }
     expect(presence(room.room_id, codex.member_id)).toBe("offline");
     expect(presence(second.room_id, seat.member_id)).toBe("offline");
-  });
+  }, 12000);
 
   test("a quiet read (a closed session's login waiter) leaves the agent offline (#556)", async () => {
     await cli("pair", "--endpoint", origin, "--code", invite(codex.member_id).code, "--profile", "codex");

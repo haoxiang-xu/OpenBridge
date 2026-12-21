@@ -195,6 +195,20 @@ const normalizeEndpoint = (raw) => {
   return `http://127.0.0.1:${url.port}${BASE_PATH}`;
 };
 
+const bridgeNetworkError = (error) => {
+  if (error instanceof CliError) return error;
+  if (error.code === "EACCES" || error.code === "EPERM") {
+    return new CliError(
+      "loopback_permission_denied",
+      "Access to OpenBridge at 127.0.0.1 was denied. Request local network approval and retry the command.",
+    );
+  }
+  if (error.code === "ECONNREFUSED") {
+    return new CliError("bridge_unreachable", "Open OpenBridge and enable its Agent Bridge, then retry");
+  }
+  return new CliError("network_error", error.message);
+};
+
 const request = (endpoint, method, route, { body, credential, query, signal } = {}) =>
   new Promise((resolve, reject) => {
     const url = new URL(`${endpoint}${route}`);
@@ -214,6 +228,7 @@ const request = (endpoint, method, route, { body, credential, query, signal } = 
       { method, headers, timeout: 40000, agent: false, signal },
       (res) => {
         const chunks = [];
+        res.on("error", (error) => reject(bridgeNetworkError(error)));
         res.on("data", (chunk) => chunks.push(chunk));
         res.on("end", () => {
           let parsed;
@@ -238,13 +253,7 @@ const request = (endpoint, method, route, { body, credential, query, signal } = 
       },
     );
     req.on("timeout", () => req.destroy(new CliError("timeout", "Request timed out")));
-    req.on("error", (error) =>
-      reject(
-        error instanceof CliError
-          ? error
-          : new CliError(error.code === "ECONNREFUSED" ? "bridge_unreachable" : "network_error", error.message),
-      ),
-    );
+    req.on("error", (error) => reject(bridgeNetworkError(error)));
     if (payload !== null) req.write(payload);
     req.end();
   });
@@ -679,21 +688,22 @@ const commands = {
     );
   },
 
-  async presence(options, profileName, profile) {
+  async presence(options, profileName, profile, signal) {
     const body = {
       ...(options.state === undefined ? {} : { state: options.state }),
       ...(options.room === undefined ? {} : { room_id: roomOf(options, profile) }),
     };
     return withRediscovery(profileName, profile, (endpoint) =>
-      request(endpoint, "POST", "/presence", { credential: profile.credential, body }),
+      request(endpoint, "POST", "/presence", { credential: profile.credential, body, signal }),
     );
   },
 
-  async disconnect(options, profileName, profile) {
+  async disconnect(options, profileName, profile, signal) {
     return withRediscovery(profileName, profile, (endpoint) =>
       request(endpoint, "POST", "/disconnect", {
         credential: profile.credential,
         body: options.room === undefined ? {} : { room_id: roomOf(options, profile) },
+        signal,
       }),
     );
   },
@@ -722,7 +732,7 @@ const listenCodex = async (options, profileName, profile) => {
   let polling = false;
   let after;
   let lastWake = Date.now();
-  let idle = false;
+  let announcedPresence;
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   try {
@@ -736,17 +746,16 @@ const listenCodex = async (options, profileName, profile) => {
     while (!signal.aborted) {
       let inbox;
       try {
-        if (!polling) {
-          await commands.presence({ state: "online" }, profileName, profile);
+        const state = Date.now() - lastWake >= skill.ONLINE_WINDOW_SECONDS * 1000 ? "idle" : "online";
+        if (state !== announcedPresence) {
+          await commands.presence({ state }, profileName, profile, signal);
+          announcedPresence = state;
           polling = true;
-        }
-        if (!idle && Date.now() - lastWake >= skill.ONLINE_WINDOW_SECONDS * 1000) {
-          await commands.presence({ state: "idle" }, profileName, profile);
-          idle = true;
         }
         inbox = await commands.inbox({ after, wait: "25" }, profileName, profile, signal);
       } catch (error) {
         if (signal.aborted || !RETRYABLE_BRIDGE_ERRORS.has(error.code)) throw error;
+        announcedPresence = undefined;
         process.stderr.write(`OpenBridge listener: ${error.message}. Retrying.\n`);
         await delay(3000, undefined, { signal });
         continue;
@@ -768,9 +777,7 @@ const listenCodex = async (options, profileName, profile) => {
           if (signal.aborted) throw error;
           throw new CliError("codex_queue_failed", "Could not queue a wake. Verify the Codex thread is open and restart the listener.");
         }
-        await commands.presence({ state: "online" }, profileName, profile);
         lastWake = Date.now();
-        idle = false;
       }
       after = inbox.rooms.map(({ room_id, next_after }) => `${room_id}:${next_after}`).join(",") || undefined;
     }
@@ -779,7 +786,7 @@ const listenCodex = async (options, profileName, profile) => {
   } finally {
     try {
       if (polling) {
-        await commands.disconnect({}, profileName, profile).catch(() => {});
+        await commands.disconnect({}, profileName, profile, AbortSignal.timeout(2000)).catch(() => {});
       }
     } finally {
       process.off("SIGINT", stop);

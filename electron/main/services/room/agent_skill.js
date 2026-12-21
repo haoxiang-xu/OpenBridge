@@ -7,7 +7,7 @@
 
 "use strict";
 
-const SKILL_VERSION = 12;
+const SKILL_VERSION = 13;
 const SKILL_NAME = "openbridge-room";
 
 // Times in the three presence tiers (#556 invite v2).
@@ -132,9 +132,10 @@ const renderSkill = ({ client }) => {
     "",
     "For Codex, use the bundled listener in a separate terminal:",
     `    ${c} listen-codex --profile P --thread <current Codex thread ID>`,
-    "Use a local Codex CLI thread on the default shared server. Use",
-    "CODEX_THREAD_ID if available. Keep the listener open to receive @mentions",
-    "and owner quotes. It covers every room and stays armed across turns.",
+    "Use an open local Codex thread. Use CODEX_THREAD_ID if available.",
+    "For Codex Desktop, confirm that a test @mention starts a turn in that",
+    "thread. If the turn never starts, use Codex CLI on the default shared",
+    "server. Keep the listener open for @mentions and owner quotes in every room.",
     "Press Ctrl+C when you close the Codex session.",
     "Read the referenced messages using their room IDs and sequence numbers.",
     "",
