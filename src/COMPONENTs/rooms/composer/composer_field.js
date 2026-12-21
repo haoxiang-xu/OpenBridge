@@ -7,6 +7,7 @@ import EmojiPickerPanel, { EmojiPickerToggle } from "../../emoji/emoji_picker";
 import { renderFluentEmoji } from "../../emoji/fluent_emoji";
 import { useTranslation } from "../../../BUILTIN_COMPONENTs/mini_react/use_translation";
 import { captureSendOrigin } from "../send_morph/send_morph_origin";
+import { useFileDropOverlay } from "./use_file_drop_overlay";
 import { detectMentionTrigger, mentionKey } from "../room_mentions";
 
 /* How long the emptied composer hides its placeholder once the draft has
@@ -17,8 +18,8 @@ const PLACEHOLDER_HUSH_MAX_MS = 1500;
 
 /**
  * The room composer: a one-line pill that grows with what is typed, with
- * "@" member mentions, a Fluent emoji picker and the send morph. Plain text
- * only: no attachments, models, tools or "/" commands.
+ * "@" member mentions, a Fluent emoji picker and the send morph. Text, plus
+ * files dropped on it (#588, onDropFiles); no models, tools or "/" commands.
  *
  * mentionItems: rows of { name: "@Name", description, renderIcon?,
  * sourceLabel? }. A pick writes `${name} ` in place of the typed "@query".
@@ -31,6 +32,7 @@ const ComposerField = ({
   placeholder,
   disclaimer,
   mentionItems = null,
+  onDropFiles = null,
 }) => {
   const { t } = useTranslation();
   const { theme, onThemeMode } = useContext(ConfigContext);
@@ -304,6 +306,9 @@ const ComposerField = ({
   const composerRadius =
     (Math.round((tf.fontSize || 16) * (tf.lineHeight || 1.5)) + 2 * (tf.padding ?? 12)) / 2;
 
+  const { isDragging, handleDragOver, handleDragLeave, handleDrop } =
+    useFileDropOverlay({ on_drop_files: onDropFiles });
+
   return (
     <div
       onKeyUpCapture={noteUserCaret}
@@ -317,7 +322,12 @@ const ComposerField = ({
       }}
     >
       <div style={{ width: "100%", maxWidth: 780, padding: "0 20px", boxSizing: "border-box" }}>
-        <div style={{ position: "relative" }}>
+        <div
+          style={{ position: "relative" }}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
           {(emojiOpen || emojiMounted) && (
             <EmojiPickerPanel
               open={emojiOpen}
@@ -325,6 +335,38 @@ const ComposerField = ({
               onClose={closeEmoji}
               onExited={emojiExited}
             />
+          )}
+          {isDragging && (
+            <div
+              data-testid="composer-drop-overlay"
+              style={{
+                position: "absolute",
+                inset: 0,
+                borderRadius: composerRadius,
+                border: `2px dashed ${
+                  isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.22)"
+                }`,
+                backgroundColor: isDark
+                  ? "rgba(0,0,0,0.5)"
+                  : "rgba(255,255,255,0.80)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 20,
+                pointerEvents: "none",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 13,
+                  color: isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.42)",
+                  userSelect: "none",
+                  WebkitUserSelect: "none",
+                }}
+              >
+                {t("rooms.files.drop_hint")}
+              </span>
+            </div>
           )}
           <FloatingTextField
             textarea_ref={inputRef}

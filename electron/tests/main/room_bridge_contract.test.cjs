@@ -181,12 +181,14 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       "open_rooms",
       "quotes",
       "threads",
+      "attachments",
       "wake",
     ]);
     expect(hello.unsupported).toEqual(expect.arrayContaining(["steer", "push"]));
     // #601: OpenBridge wakes an agent that registered how (PUT /agent/wake).
     expect(hello.unsupported).not.toContain("wake");
     expect(hello.unsupported).not.toContain("edit");
+    expect(hello.unsupported).not.toContain("attachments");
     expect(Object.keys(hello.limits).sort()).toEqual(
       [
         "blocks", "body_bytes", "checklist_items", "edits_per_message", "excerpt_chars",

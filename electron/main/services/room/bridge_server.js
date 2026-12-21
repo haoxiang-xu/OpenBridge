@@ -46,11 +46,15 @@ const CAPABILITIES = Object.freeze([
   "open_rooms",
   "quotes",
   "threads",
+  /* #588: a message may carry files the owner sent (payload.attachments,
+     each with its path on this computer). Agents read them; they do not
+     upload files (they link one by its path instead). */
+  "attachments",
   /* #601: an account registers how OpenBridge may wake it (PUT /agent/wake);
      it does so only when an @ of it finds no long poll of its open. */
   "wake",
 ]);
-const UNSUPPORTED = Object.freeze(["push", "steer", "attachments", "delete"]);
+const UNSUPPORTED = Object.freeze(["push", "steer", "delete"]);
 /* A waiter re-polls at once after each answer; this long after its last
    poll ended it still counts as listening (#601 AC-02). */
 const LISTEN_GRACE_MS = 10 * 1000;
