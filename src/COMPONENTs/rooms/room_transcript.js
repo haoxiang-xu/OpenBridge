@@ -1,3 +1,5 @@
+import { mentionKey, mentionPattern } from "./room_mentions";
+
 /* Turns a room's event log (#556, `openbridge.room.event.v1`) into what the room
    view draws: messages, and a quiet line for the events a person would want
    to see (added, connected, removed, access revoked). Presence, profile
@@ -275,23 +277,24 @@ export const buildThread = ({ rootSeq, events = [], pending = [], members = [], 
    member but the owner, up to the Bridge's cap on mentions per message. */
 export const MENTION_LIMIT = 20;
 export const mentionsInText = (text, members = [], allTokens = []) => {
-  const body = String(text || "");
-  const candidates = members
-    .filter((m) => m.status === "active" && m.role !== "owner")
-    .sort((a, b) => b.display_name.length - a.display_name.length);
-  if (allTokens.some((token) => token && body.includes(token))) {
-    return candidates.slice(0, MENTION_LIMIT).map((m) => m.member_id);
+  const active = members.filter((member) => member.status === "active" && member.role !== "owner");
+  const recipients = new Map();
+  for (const member of active) {
+    const key = member.display_name.toLowerCase();
+    if (!recipients.has(key)) recipients.set(key, member.member_id);
   }
-  const found = [];
-  let rest = body;
-  for (const m of candidates) {
-    const token = `@${m.display_name}`;
-    if (rest.includes(token)) {
-      found.push(m.member_id);
-      rest = rest.split(token).join(" ");
-    }
+
+  const aliases = new Set(allTokens.filter(Boolean).map(mentionKey));
+  const tokens = [...recipients.keys(), ...aliases].map((name) => "@" + name);
+  const pattern = mentionPattern(tokens);
+  if (!pattern) return [];
+  const found = new Set();
+  for (const match of String(text || "").matchAll(pattern)) {
+    const key = mentionKey(match[0]);
+    if (aliases.has(key)) return active.slice(0, MENTION_LIMIT).map((member) => member.member_id);
+    if (recipients.has(key)) found.add(recipients.get(key));
   }
-  return found;
+  return [...found].slice(0, MENTION_LIMIT);
 };
 
 /* Who took on which owner message, replayed from the log as Main keeps it
