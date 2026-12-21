@@ -101,6 +101,7 @@ describe("preload API contract", () => {
         "renameRoom",
         "revokeInvite",
         "revokeMemberAccess",
+        "searchMessages",
         "setBridgeEnabled",
         "updateMember",
         "uploadFile",

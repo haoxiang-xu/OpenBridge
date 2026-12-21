@@ -52,6 +52,8 @@ import {
   buildRoomExplorer,
   roomNodeId,
 } from "./side_menu_rooms";
+import SideMenuMessageResults from "./side_menu_message_results";
+import { requestMessageFocus } from "../../SERVICEs/message_focus";
 
 /* The side menu's resize handle owns its right-hand 12px strip, so the
    pane's overlay thumb runs in the column just left of it (over the rows'
@@ -241,6 +243,33 @@ const SideMenu = () => {
     [contextMenu.node, closeContextMenu, handleStartRoomRename, t],
   );
 
+
+  /* Message search (#592): what a hit says about where it is, and picking
+     it opens that room at the message. A hit whose room is gone says null
+     and is left out. */
+  const roomsByIdRef = useRef(null);
+  roomsByIdRef.current = new Map(roomsState.rooms.map((room) => [room.room_id, room]));
+  const describeRoomHit = useCallback(
+    (hit) => {
+      const room = roomsByIdRef.current.get(hit.room_id);
+      if (!room) return null;
+      const sender =
+        hit.sender_member_id && hit.sender_member_id === room.owner_member_id
+          ? t("rooms.quote.you")
+          : hit.sender_name;
+      return sender ? `${room.name} · ${sender}` : room.name;
+    },
+    [t],
+  );
+  const handlePickRoomHit = useCallback((hit) => {
+    requestMessageFocus({
+      scope: "room",
+      roomId: hit.room_id,
+      seq: hit.seq,
+      threadRoot: hit.thread_root,
+    });
+    openRoom(hit.room_id);
+  }, []);
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: Z.APP_CHROME_TOP, pointerEvents: "none" }}>
       <Button
@@ -398,6 +427,20 @@ const SideMenu = () => {
           agents={teamsAccounts.agents}
           contextMenuNodeId={contextMenu.visible ? contextMenu.node?.id : undefined}
           onNewRoom={handleNewRoom}
+          messageResults={
+            roomsState.available ? (
+              <SideMenuMessageResults
+                theme={theme}
+                isDark={isDark}
+                t={t}
+                kind="room"
+                query={teamsQuery}
+                describeHit={describeRoomHit}
+                onPick={handlePickRoomHit}
+                relativeNow={relativeNow}
+              />
+            ) : null
+          }
         />
         </div>
       </div>
