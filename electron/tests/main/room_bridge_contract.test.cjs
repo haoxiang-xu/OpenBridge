@@ -725,7 +725,8 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     const root = report.event.seq;
 
     // The owner quotes the agent's report in a thread: the agent's read
-    // carries both marks, and it is shown writing as for an @.
+    // carries both marks. A quote wakes nobody (#484), so nobody is shown
+    // writing, and the old wake field is gone.
     const asked = ownerPost({ client_message_id: "th-1", text: "which line?", reply_to: root, thread_root: root });
     expect(asked.payload).toEqual({
       kind: "message",
@@ -733,21 +734,22 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       reply_to: root,
       mentions: [],
       thread_root: root,
-      quoted_member_id: codex.member_id,
+      quoted_author_id: codex.member_id,
     });
     const page = await cli("read", "--profile", "codex", "--after", String(asked.seq - 1));
-    expect(page.events[0].payload.quoted_member_id).toBe(codex.member_id);
-    expect(listTyping()).toEqual([codex.member_id]);
+    expect(page.events[0].payload.quoted_author_id).toBe(codex.member_id);
+    expect(page.events[0].payload).not.toHaveProperty("quoted_member_id");
+    expect(listTyping()).toEqual([]);
 
     // A reply-to answer from the real client lands in the thread by itself.
     const answer = await cli("send", "--profile", "codex", "--reply-to", String(asked.seq), "--text", "line 142");
     expect(answer.event.payload.thread_root).toBe(root);
-    expect(answer.event.payload.quoted_member_id).toBeUndefined();
+    expect(answer.event.payload.quoted_author_id).toBeUndefined();
     expect(listTyping()).toEqual([]);
 
     // An agent answering an agent marks nobody: no wake loop.
     const echo = await cli("send", "--profile", "claude", "--reply-to", String(answer.event.seq), "--text", "+1");
-    expect(echo.event.payload.quoted_member_id).toBeUndefined();
+    expect(echo.event.payload.quoted_author_id).toBeUndefined();
     expect(echo.event.payload.thread_root).toBe(root);
 
     // --thread starts a thread under a room message.
@@ -1114,6 +1116,14 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
         code: 1,
         stderr: expect.stringContaining("listener_exists"),
       });
+      // A quote of the agent's message wakes nobody (#590); only the @ below is queued.
+      const report = await cli("send", "--profile", profile, "--room", second.room_id, "--text", "report");
+      const quoted = ops.postMessage({
+        schema: SCHEMA,
+        room_id: second.room_id,
+        message: { client_message_id: "codex-quote", text: "which line?", reply_to: report.event.seq },
+      });
+      expect(quoted.event.payload.quoted_author_id).toBe(seat.member_id);
       const posted = ops.postMessage({
         schema: SCHEMA,
         room_id: second.room_id,
@@ -1125,6 +1135,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       expect(queued.slice(0, 4)).toEqual(["queue", "--thread", thread, "--message"]);
       expect(queued[4]).toContain(`${second.room_id}:${posted.event.seq}`);
       expect(queued[4]).not.toContain("@Codex hello");
+      expect(queuedMessages().some((args) => args[4].includes(`${second.room_id}:${quoted.event.seq}`))).toBe(false);
 
       await ops.setBridgeEnabled({ schema: SCHEMA, enabled: false });
       fs.writeFileSync(log + ".ready", "");
