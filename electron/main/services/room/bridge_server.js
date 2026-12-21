@@ -50,6 +50,9 @@ const CAPABILITIES = Object.freeze([
      each with its path on this computer). Agents read them; they do not
      upload files (they link one by its path instead). */
   "attachments",
+  /* #593: a message may quote other messages besides its reply
+     (payload.quotes, each { seq, excerpt? }); send takes them as quotes. */
+  "multi_quotes",
   /* #601: an account registers how OpenBridge may wake it (PUT /agent/wake);
      it does so only when an @ of it finds no long poll of its open. */
   "wake",
@@ -121,6 +124,7 @@ const createAgentBridgeServer = ({
     rooms_opened_per_day: v.LIMITS.ROOMS_OPENED_PER_DAY,
     room_invitees: v.LIMITS.ROOM_INVITEES,
     excerpt_chars: v.LIMITS.EXCERPT_CHARS,
+    quotes: v.LIMITS.QUOTES,
     thread_messages: v.LIMITS.THREAD_MESSAGES,
   });
 
