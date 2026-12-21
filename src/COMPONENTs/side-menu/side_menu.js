@@ -26,7 +26,9 @@ import usePresentationPlatform from "../../BUILTIN_COMPONENTs/mini_react/use_pre
 import useWindowFullscreen from "../../BUILTIN_COMPONENTs/mini_react/use_window_fullscreen";
 import { useTranslation } from "../../BUILTIN_COMPONENTs/mini_react/use_translation";
 import SuspenseFallback from "../../BUILTIN_COMPONENTs/suspense/suspense_fallback";
-import PanelResizeHandle from "../../BUILTIN_COMPONENTs/panel/panel_resize_handle";
+import PanelResizeHandle, {
+  RESIZE_HANDLE_WIDTH as PANEL_RESIZE_HANDLE_WIDTH,
+} from "../../BUILTIN_COMPONENTs/panel/panel_resize_handle";
 import SideMenuBreadcrumb from "./side_menu_breadcrumb";
 import SideMenuTeamsPane from "./side_menu_teams_pane";
 import useAgentAccounts from "../rooms/use_agent_accounts";
@@ -50,6 +52,11 @@ import {
   buildRoomExplorer,
   roomNodeId,
 } from "./side_menu_rooms";
+
+/* The side menu's resize handle owns its right-hand 12px strip, so the
+   pane's overlay thumb runs in the column just left of it (over the rows'
+   right edge, clear of their text), never on top of the handle's pill. */
+const PANE_SCROLLBAR_WALL = PANEL_RESIZE_HANDLE_WIDTH;
 
 /* eslint-disable import/first -- dynamic import() inside lazy() is not a static import */
 const SettingsModal = lazy(() =>
@@ -369,6 +376,7 @@ const SideMenu = () => {
         <div
           data-testid="side-menu-teams-scroll"
           className="scrollable"
+          data-sb-wall={PANE_SCROLLBAR_WALL}
           style={{
             height: "100%",
             boxSizing: "border-box",
