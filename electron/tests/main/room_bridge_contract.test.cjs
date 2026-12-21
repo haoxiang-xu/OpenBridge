@@ -6,6 +6,11 @@ const path = require("path");
 const os = require("os");
 const fs = require("fs");
 const http = require("http");
+const { execFile, spawn } = require("node:child_process");
+const { once } = require("node:events");
+const { promisify } = require("node:util");
+
+const runFile = promisify(execFile);
 
 let sqlite = null;
 try {
@@ -75,11 +80,13 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
   let claude;
   let port;
   let origin;
+  let packagedAppPath;
   const prevHome = process.env.OPENBRIDGE_HOME;
 
   const app = () => ({
     getPath: () => dir,
-    getAppPath: () => path.resolve(__dirname, "../../.."),
+    get isPackaged() { return Boolean(packagedAppPath); },
+    getAppPath: () => packagedAppPath || path.resolve(__dirname, "../../.."),
     getVersion: () => "0.0.0-test",
   });
 
@@ -95,6 +102,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     ops.issueInvite({ schema: SCHEMA, room_id: room.room_id, member_id: memberId });
 
   beforeEach(async () => {
+    packagedAppPath = null;
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "openbridge-agent-bridge-"));
     process.env.OPENBRIDGE_HOME = path.join(dir, "client-home");
     await startService();
@@ -1009,6 +1017,79 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     expect(polled.events).toEqual([]);
     expect(onboarding().listening).toMatchObject({ value: "yes", by: "bridge" });
     expect(ops.readEvents({ schema: SCHEMA, room_id: room.room_id }).latest_seq).toBe(latest);
+  });
+
+  test("a packaged invite points to a client that runs under plain Node", async () => {
+    const root = path.resolve(__dirname, "../../..");
+    const { build } = require("../../../package.json");
+    packagedAppPath = path.join(dir, "app.asar");
+    for (const { from, to, filter } of build.extraResources.filter((entry) => entry.to.startsWith("agent-bridge-client/"))) {
+      const target = path.join(dir, to);
+      fs.mkdirSync(target, { recursive: true });
+      for (const file of filter) fs.copyFileSync(path.join(root, from, file), path.join(target, file));
+    }
+    const [, clientPath, endpoint] = /node "([^"]+)" hello --endpoint (\S+)/.exec(invite(codex.member_id).instruction);
+    const { stdout } = await runFile(process.execPath, [clientPath, "hello", "--endpoint", endpoint]);
+    expect(JSON.parse(stdout).protocol).toBe("openbridge.agent-bridge");
+  });
+
+  const testPosix = process.platform === "win32" ? test.skip : test;
+  testPosix("the bundled Codex listener marks rooms listening, queues a mention, and disconnects on stop", async () => {
+    const { room: second } = ops.createRoom({ schema: SCHEMA, name: "Second room" });
+    const seat = ops.addAgentToRoom({ schema: SCHEMA, room_id: second.room_id, agent_id: codex.agent_id }).member;
+    const profile = "codex";
+    await cli("pair", "--endpoint", origin, "--code", invite(codex.member_id).code, "--profile", profile);
+    const members = (roomId) => ops.listMembers({ schema: SCHEMA, room_id: roomId });
+    const presence = (roomId, memberId) => members(roomId).members.find((m) => m.member_id === memberId).presence;
+    expect(presence(room.room_id, codex.member_id)).toBe("offline");
+    expect(members(second.room_id).onboarding[seat.member_id]?.listening).toBeUndefined();
+
+    const bin = path.join(dir, "codex");
+    const log = path.join(dir, "queue.json");
+    fs.writeFileSync(bin, [
+      "#!/usr/bin/env node",
+      'if (!process.argv.includes("--help")) {',
+      '  require("node:fs").writeFileSync(process.env.CODEX_QUEUE_LOG, JSON.stringify(process.argv.slice(2)));',
+      "}",
+    ].join("\n"), { mode: 0o700 });
+    const env = { ...process.env, PATH: [dir, path.dirname(process.execPath), process.env.PATH].join(path.delimiter), CODEX_QUEUE_LOG: log };
+    const thread = "12345678-1234-1234-1234-123456789abc";
+    const args = [require.resolve("../../../scripts/agent-bridge/openbridge-room.cjs"), "listen-codex", "--profile", profile, "--thread", thread];
+    const child = spawn(process.execPath, args, { env, stdio: ["ignore", "ignore", "pipe"] });
+    const exited = once(child, "exit");
+    let stderr = "";
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    const waitFor = async (condition) => {
+      for (let i = 0; i < 100 && child.exitCode === null; i += 1) {
+        if (condition()) return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error(stderr || "Timed out waiting for the Codex listener");
+    };
+    try {
+      await waitFor(() => members(second.room_id).onboarding[seat.member_id]?.listening?.value === "yes");
+      expect(presence(room.room_id, codex.member_id)).toBe("online");
+      expect(presence(second.room_id, seat.member_id)).toBe("online");
+      await expect(runFile(process.execPath, args, { env })).rejects.toMatchObject({
+        code: 1,
+        stderr: expect.stringContaining("listener_exists"),
+      });
+      const posted = ops.postMessage({
+        schema: SCHEMA,
+        room_id: second.room_id,
+        message: { client_message_id: "codex-wake", text: "@Codex hello", mentions: [seat.member_id] },
+      });
+      await waitFor(() => fs.existsSync(log) && fs.statSync(log).size > 0);
+      const queued = JSON.parse(fs.readFileSync(log, "utf8"));
+      expect(queued.slice(0, 4)).toEqual(["queue", "--thread", thread, "--message"]);
+      expect(queued[4]).toContain(`${second.room_id}:${posted.event.seq}`);
+      expect(queued[4]).not.toContain("@Codex hello");
+    } finally {
+      child.kill("SIGTERM");
+      expect(await exited).toEqual([0, null]);
+    }
+    expect(presence(room.room_id, codex.member_id)).toBe("offline");
+    expect(presence(second.room_id, seat.member_id)).toBe("offline");
   });
 
   test("a quiet read (a closed session's login waiter) leaves the agent offline (#556)", async () => {
