@@ -1706,7 +1706,7 @@ const createRoomStore = ({
        mark wakes nobody: the message reaches the agent like any other, and
        the agent's own check counts it as addressed to it, unless an @ or a
        name says otherwise. Only an @ wakes at once. The field is named
-       quoted_author_id, not the quoted_member_id that skill v11 to v13
+       quoted_author_id, not the quoted_member_id that skill v11 to v14
        woke on, so their waiters stop waking on quotes as well. Only a
        person's quote is marked, so agents answering each other never pass
        one another work (an agent that wants another to act still @s it).

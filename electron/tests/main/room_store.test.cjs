@@ -723,7 +723,7 @@ describeIfSqlite("room store (#556 S1)", () => {
       () => post(owner, { client_message_id: "w-7", text: "x", quoted_author_id: claude.member_id }),
       "unknown_field",
     );
-    // The field skill v11 to v13 woke on is never written again, so their
+    // The field skill v11 to v14 woke on is never written again, so their
     // waiters no longer wake on a quote either.
     expectCode(
       () => post(owner, { client_message_id: "w-8", text: "x", quoted_member_id: claude.member_id }),
