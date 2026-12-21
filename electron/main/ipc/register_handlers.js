@@ -16,6 +16,8 @@ const IPC_HANDLE_CHANNELS = Object.freeze([
   CHANNELS.UPDATE.GET_AUTO_UPDATE,
   CHANNELS.UPDATE.SET_AUTO_UPDATE,
   ...SETTINGS_STORAGE_INVOKE_CHANNELS,
+  CHANNELS.LOCAL_FILE.OPEN,
+  CHANNELS.LOCAL_FILE.SHOW_IN_FOLDER,
 ]);
 
 const IPC_ON_CHANNELS = Object.freeze([
@@ -36,7 +38,8 @@ const MAIN_EVENT_CHANNELS = Object.freeze([
 ]);
 
 const registerIpcHandlers = ({ ipcMain, app, services }) => {
-  const { windowService, updateService, settingsStorageService } = services;
+  const { windowService, updateService, settingsStorageService, localFileService } =
+    services;
 
   registerSettingsStorageHandlers({ ipcMain, settingsStorageService });
 
@@ -71,6 +74,13 @@ const registerIpcHandlers = ({ ipcMain, app, services }) => {
   );
   ipcMain.handle(CHANNELS.UPDATE.SET_AUTO_UPDATE, (_event, payload = {}) =>
     updateService.setAutoUpdateEnabled(payload.enabled),
+  );
+
+  ipcMain.handle(CHANNELS.LOCAL_FILE.OPEN, async (_event, payload = {}) =>
+    localFileService.openLocalFile(payload),
+  );
+  ipcMain.handle(CHANNELS.LOCAL_FILE.SHOW_IN_FOLDER, async (_event, payload = {}) =>
+    localFileService.showLocalFileInFolder(payload),
   );
 };
 

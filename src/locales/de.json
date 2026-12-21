@@ -355,5 +355,17 @@
     "error_microphone": "OpenBridge kann das Mikrofon nicht verwenden. Erlaube es unter Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon.",
     "error_download": "Das Sprachmodell konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
     "error_generic": "Spracheingabe fehlgeschlagen."
+  },
+  "local_file_link": {
+    "not_found": "Datei nicht gefunden: {path}",
+    "open_failed": "Diese Datei konnte nicht geöffnet werden.",
+    "copy_failed": "Der Pfad konnte nicht kopiert werden.",
+    "menu": {
+      "open": "Öffnen",
+      "reveal_finder": "Im Finder zeigen",
+      "reveal_explorer": "Im Explorer zeigen",
+      "reveal_folder": "Im Ordner zeigen",
+      "copy_path": "Pfad kopieren"
+    }
   }
 }

@@ -15,6 +15,12 @@ const CHANNELS = Object.freeze({
     QUIT_DRAIN_RESULT: "settings-storage:quit-drain-result",
     QUIT_DRAIN_ABORT: "settings-storage:quit-drain-abort",
   }),
+  /* A local file a room message links to (#484): open it in its default
+     app, or show it in Finder / Explorer. */
+  LOCAL_FILE: Object.freeze({
+    OPEN: "local-file:open",
+    SHOW_IN_FOLDER: "local-file:show-in-folder",
+  }),
   ROOM: Object.freeze({
     LIST_ROOMS: "room:list-rooms",
     CREATE_ROOM: "room:create-room",

@@ -355,5 +355,17 @@
     "error_microphone": "OpenBridge non può usare il microfono. Consentilo in Impostazioni di Sistema › Privacy e sicurezza › Microfono.",
     "error_download": "Impossibile scaricare il modello vocale. Controlla la connessione e riprova.",
     "error_generic": "Input vocale non riuscito."
+  },
+  "local_file_link": {
+    "not_found": "File non trovato: {path}",
+    "open_failed": "Impossibile aprire questo file.",
+    "copy_failed": "Impossibile copiare il percorso.",
+    "menu": {
+      "open": "Apri",
+      "reveal_finder": "Mostra nel Finder",
+      "reveal_explorer": "Mostra in Esplora file",
+      "reveal_folder": "Mostra nella cartella",
+      "copy_path": "Copia percorso"
+    }
   }
 }

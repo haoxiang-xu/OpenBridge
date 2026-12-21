@@ -34,6 +34,7 @@ describe("preload API contract", () => {
       [
         "appInfoAPI",
         "appUpdateAPI",
+        "localFileAPI",
         "osInfo",
         "roomAPI",
         "runtime",
@@ -51,6 +52,22 @@ describe("preload API contract", () => {
     expect(exposed.osInfo).toEqual({
       platform: process.platform,
     });
+  });
+
+  test("local file API sends exactly { path } on its own channels (#484)", () => {
+    expect(Object.keys(exposed.localFileAPI).sort()).toEqual(
+      ["openLocalFile", "showLocalFileInFolder"].sort(),
+    );
+    exposed.localFileAPI.openLocalFile("/Users/red/report.pdf");
+    expect(ipcRenderer.invoke).toHaveBeenLastCalledWith(CHANNELS.LOCAL_FILE.OPEN, {
+      path: "/Users/red/report.pdf",
+    });
+    exposed.localFileAPI.showLocalFileInFolder("/Users/red/report.pdf");
+    expect(ipcRenderer.invoke).toHaveBeenLastCalledWith(
+      CHANNELS.LOCAL_FILE.SHOW_IN_FOLDER,
+      { path: "/Users/red/report.pdf" },
+    );
+    expect(Object.keys(ipcRenderer.invoke.mock.calls.at(-1)[1])).toEqual(["path"]);
   });
 
   test("voice API exposes only local transcription operations", () => {
