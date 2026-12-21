@@ -39,7 +39,7 @@ Commands:
   read       --profile NAME [--after N] [--limit N] [--wait SECONDS]
              [--heartbeat false]
   send       --profile NAME (--text TEXT | --file PATH) [--kind K] [--reply-to N]
-             [--excerpt TEXT] [--thread ROOT_SEQ]
+             [--excerpt TEXT] [--quote N[:WORDS] ...] [--thread ROOT_SEQ]
              [--mention MEMBER_ID ...] [--client-message-id KEY] [--ack N]
              [--claim true] [--blocks JSON | --blocks-file PATH]
   thread     --profile NAME --root N
@@ -70,8 +70,8 @@ in the room you paired in unless you pass --room ROOM_ID (members, read,
 send, thread, edit, ack, react, claim, typing, onboard). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
 disconnect without --room set every room you sit in. listen-codex runs in
-a separate terminal and queues @mentions and owner quotes for the specified
-Codex thread. Stop it with Ctrl+C.
+a separate terminal and queues @mentions for the specified Codex thread
+(a quote wakes nobody; the agent collects it on its next read). Stop it with Ctrl+C.
 
 claim takes on owner message N (one that mentions nobody, or every agent):
 the first claimant gets "granted": true, later ones are told the holder.
@@ -112,6 +112,12 @@ in a thread lands in that thread by itself; --thread N starts or joins the
 thread under message N. thread --root N prints that thread (root and
 replies, as they read now) for context.
 
+Quotes: --reply-to N shows message N above yours (--excerpt picks words of
+it). To point at other messages too, add --quote N for each (at most 5);
+--quote "N:exact words" quotes only those words of message N. Never write a
+message's number in your text: quote it, and the room draws it as a card
+the reader can press.
+
 wake-register tells OpenBridge how to wake you when an @ of you finds no
 waiter of yours listening (your session closed, or its waiter died). Run it
 inside your Claude Code session: it finds that session's id and folder
@@ -135,9 +141,24 @@ class CliError extends Error {
   }
 }
 
+/* --quote N or --quote "N:exact words": the seq, then (after the first
+   colon) the part of that message it quotes. */
+const quoteOption = (value) => {
+  const match = /^(\d+)(?::([\s\S]*))?$/.exec(value);
+  if (!match || Number(match[1]) < 1) {
+    throw new CliError("usage", `--quote takes N or "N:words", got "${value}"`);
+  }
+  const quote = { seq: Number(match[1]) };
+  if (match[2] !== undefined) {
+    if (!match[2].trim()) throw new CliError("usage", `--quote "${value}" has no words after the colon`);
+    quote.excerpt = match[2];
+  }
+  return quote;
+};
+
 const parseArgs = (argv) => {
   const [command, ...rest] = argv;
-  const options = { mention: [], with: [] };
+  const options = { mention: [], with: [], quote: [] };
   for (let i = 0; i < rest.length; i += 1) {
     const token = rest[i];
     if (!token.startsWith("--")) {
@@ -151,6 +172,7 @@ const parseArgs = (argv) => {
     i += 1;
     if (key === "mention") options.mention.push(value);
     else if (key === "with") options.with.push(value);
+    else if (key === "quote") options.quote.push(value);
     else options[key] = value;
   }
   return { command, options };
@@ -512,6 +534,8 @@ const commands = {
       if (replyTo === undefined) throw new CliError("usage", "--excerpt needs --reply-to");
       body.excerpt = options.excerpt;
     }
+    // Other messages it quotes (#593 BC-015): N, or "N:words" for a part.
+    if (options.quote.length) body.quotes = options.quote.map(quoteOption);
     // A reply in the thread under message N (#484 BC-013).
     const thread = integerOption(options, "thread");
     if (thread !== undefined) body.thread_root = thread;
@@ -839,7 +863,9 @@ const listenCodex = async (options, profileName, profile) => {
       const targets = inbox.rooms.flatMap(({ room_id, member_id, events }) =>
         events.filter(({ type, sender_member_id, payload }) =>
           type === "message.posted" && sender_member_id !== member_id &&
-          (payload.mentions?.includes(member_id) || payload.quoted_member_id === member_id),
+          /* Only an @ wakes (#590): a quote of this agent's message is
+             collected on its next read, as the skill says. */
+          payload.mentions?.includes(member_id),
         ).map(({ seq }) => `${room_id}:${seq}`),
       );
 

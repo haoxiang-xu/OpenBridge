@@ -15,6 +15,12 @@ const CHANNELS = Object.freeze({
     QUIT_DRAIN_RESULT: "settings-storage:quit-drain-result",
     QUIT_DRAIN_ABORT: "settings-storage:quit-drain-abort",
   }),
+  /* A local file a room message links to (#484): open it in its default
+     app, or show it in Finder / Explorer. */
+  LOCAL_FILE: Object.freeze({
+    OPEN: "local-file:open",
+    SHOW_IN_FOLDER: "local-file:show-in-folder",
+  }),
   ROOM: Object.freeze({
     LIST_ROOMS: "room:list-rooms",
     CREATE_ROOM: "room:create-room",
@@ -29,7 +35,12 @@ const CHANNELS = Object.freeze({
     LIST_INVITES: "room:list-invites",
     REVOKE_INVITE: "room:revoke-invite",
     POST_MESSAGE: "room:post-message",
+    // Files in a message (#588): uploaded first, then named by the message.
+    UPLOAD_FILE: "room:upload-file",
+    DISCARD_FILE: "room:discard-file",
     READ_EVENTS: "room:read-events",
+    // Message search across rooms (#592): { query, limit? } -> { hits, truncated }.
+    SEARCH_MESSAGES: "room:search-messages",
     REACT: "room:react",
     LIST_TYPING: "room:list-typing",
     GET_BRIDGE_STATUS: "room:get-bridge-status",

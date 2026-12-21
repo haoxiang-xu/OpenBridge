@@ -231,7 +231,16 @@ export const useRoomFeed = (roomId, active) => {
      its event, which arrives through the next poll, read right away. A send
      Main refuses takes its row back out. */
   const send = useCallback(
-    async ({ text, mentions = [], replyTo = null, excerpt = null, threadRoot = null, clientMessageId = newClientMessageId() }) => {
+    async ({
+      text,
+      mentions = [],
+      replyTo = null,
+      excerpt = null,
+      quotes = [],
+      threadRoot = null,
+      attachments = [],
+      clientMessageId = newClientMessageId(),
+    }) => {
       const id = roomRef.current;
       const withdraw = () =>
         setFeed((prev) => ({
@@ -248,8 +257,10 @@ export const useRoomFeed = (roomId, active) => {
             mentions,
             replyTo,
             excerpt,
+            ...(quotes.length ? { quotes } : {}),
             createdAt: Date.now(),
             ...(Number.isInteger(threadRoot) ? { threadRoot } : {}),
+            ...(attachments.length ? { attachments } : {}),
           },
         ],
       }));
@@ -260,7 +271,10 @@ export const useRoomFeed = (roomId, active) => {
           ...(mentions.length ? { mentions } : {}),
           ...(Number.isInteger(replyTo) ? { reply_to: replyTo } : {}),
           ...(Number.isInteger(replyTo) && excerpt ? { excerpt } : {}),
+          // Other messages it quotes (#593 BC-015), each { seq, excerpt? }.
+          ...(quotes.length ? { quotes } : {}),
           ...(Number.isInteger(threadRoot) ? { thread_root: threadRoot } : {}),
+          ...(attachments.length ? { attachments: attachments.map((a) => a.file_id) } : {}),
         });
       } catch (error) {
         if (roomRef.current === id) withdraw();

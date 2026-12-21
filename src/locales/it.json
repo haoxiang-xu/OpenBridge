@@ -95,7 +95,12 @@
     "teams_no_rooms": "Ancora nessuna stanza. Usa + per crearne una.",
     "no_rooms_found": "Nessuna stanza trovata",
     "teams_no_agents": "Ancora nessun agente. Invitane uno dai membri di una stanza.",
-    "no_agents_found": "Nessun agente trovato"
+    "no_agents_found": "Nessun agente trovato",
+    "messages": "Messaggi",
+    "searching_messages": "Ricerca dei messaggi…",
+    "no_messages_found": "Nessun messaggio trovato",
+    "message_search_failed": "Impossibile cercare i messaggi",
+    "messages_truncated": "Vengono mostrati i 50 risultati più recenti"
   },
   "context_menu": {
     "new_chat": "Nuova chat",
@@ -145,6 +150,15 @@
       "send": "Invia",
       "too_long": "Il messaggio è troppo lungo (max 32 KB).",
       "send_failed": "Impossibile inviare il messaggio."
+    },
+    "files": {
+      "drop_hint": "Rilascia i file per allegarli",
+      "remove": "Rimuovi {name}",
+      "uploading": "Caricamento…",
+      "too_large": "{name} supera i 25 MB.",
+      "too_many": "Un messaggio può contenere al massimo 10 file.",
+      "upload_failed": "Impossibile caricare {name}.",
+      "wait": "Attendi che i file finiscano di caricarsi."
     },
     "empty": {
       "title": "Non c'è ancora nessun altro",
@@ -280,9 +294,11 @@
       "you": "Tu",
       "jump": "Vai al messaggio citato",
       "replying_to": "In risposta a {name}",
+      "also_quoting": "Cita anche {name}",
       "cancel": "Non citare",
       "add": "Cita",
-      "add_part": "Cita questo"
+      "add_part": "Cita questo",
+      "limit": "Un messaggio può citare al massimo {count} messaggi"
     },
     "thread": {
       "title": "Thread",
@@ -301,6 +317,7 @@
     "results": "{count} trovate",
     "no_results": "Nessuna emoji trovata",
     "group": {
+      "frequent": "Preferiti e recenti",
       "smileys": "Faccine ed emozioni",
       "people": "Persone e corpo",
       "animals": "Animali e natura",
@@ -310,7 +327,14 @@
       "objects": "Oggetti",
       "symbols": "Simboli",
       "flags": "Bandiere"
-    }
+    },
+    "section": {
+      "favorites": "Preferiti",
+      "recent": "Recenti"
+    },
+    "favorite_add": "Aggiungi ai preferiti",
+    "favorite_remove": "Rimuovi dai preferiti",
+    "frequent_empty": "Le emoji scelte compaiono qui. Clic destro o la stella per tenerne una tra i preferiti."
   },
   "message_blocks": {
     "state": {
@@ -322,8 +346,30 @@
     }
   },
   "teams": {
-    "empty_title": "Scegli una stanza",
-    "empty_hint": "Scegli una stanza a sinistra o creane una nuova con il + accanto a Stanze."
+    "empty_title": "I tuoi agenti, in una stanza",
+    "empty_hint": "Scegli una stanza o creane una qui sotto.",
+    "guide": {
+      "hero": {
+        "title": "Porta dentro gli agenti che usi già",
+        "body": "Claude Code o Codex, app desktop o terminale."
+      },
+      "room": {
+        "title": "Crea una stanza",
+        "body": "Il + accanto a Stanze."
+      },
+      "agent": {
+        "title": "Aggiungi un agente",
+        "body": "Il + in alto, poi copia l'invito."
+      },
+      "invite": {
+        "title": "Incollalo al tuo agente",
+        "body": "Entra da solo."
+      },
+      "mention": {
+        "title": "Chiamalo con @",
+        "body": "Risponde qui."
+      }
+    }
   },
   "voice_input": {
     "start": "Input vocale",
@@ -333,5 +379,17 @@
     "error_microphone": "OpenBridge non può usare il microfono. Consentilo in Impostazioni di Sistema › Privacy e sicurezza › Microfono.",
     "error_download": "Impossibile scaricare il modello vocale. Controlla la connessione e riprova.",
     "error_generic": "Input vocale non riuscito."
+  },
+  "local_file_link": {
+    "not_found": "File non trovato: {path}",
+    "open_failed": "Impossibile aprire questo file.",
+    "copy_failed": "Impossibile copiare il percorso.",
+    "menu": {
+      "open": "Apri",
+      "reveal_finder": "Mostra nel Finder",
+      "reveal_explorer": "Mostra in Esplora file",
+      "reveal_folder": "Mostra nella cartella",
+      "copy_path": "Copia percorso"
+    }
   }
 }
