@@ -436,6 +436,7 @@ const RoomComposer = ({
     const everyone = others.length > 1
       ? [{
           name: `@${allWord}`,
+          aliases: allTokens,
           description: t("rooms.mention.all_hint", { count: others.length }),
           renderIcon: (size) => (
             <span
@@ -461,7 +462,7 @@ const RoomComposer = ({
           renderIcon: (size) => <RoomAvatar member={m} size={size} />,
         })),
     ];
-  }, [members, t, allWord]);
+  }, [members, t, allWord, allTokens]);
 
   const onChange = (nextValue) => {
     setValue(nextValue);

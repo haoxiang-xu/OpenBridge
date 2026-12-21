@@ -13,6 +13,7 @@ import {
 import { NODE_ICON_RADIUS } from "../../BUILTIN_COMPONENTs/panel/radius";
 import { renderFluentEmoji } from "../emoji/fluent_emoji";
 import { LineFace } from "./room_line_face";
+import { mentionKey, mentionPattern } from "./room_mentions";
 
 /* Shared pieces of the chat room view (#556, layout A "conversation"). Radii
    come from the shared tiers only: controls and tags CONTROL_RADIUS, an
@@ -255,13 +256,15 @@ const useMentionPlan = (body, mentionNames, quietNames) => {
   const { t } = useTranslation();
   const names = Array.from(new Set(mentionNames.filter(Boolean)));
   const allTokens = names.length ? ["@all", `@${t("rooms.mention.all")}`] : [];
-  const coversAll = allTokens.some((token) => body.includes(token));
-  const bare = names.filter((n) => !body.includes(`@${n}`) && body.includes(n));
+  const explicit = [...names.map((name) => "@" + name), ...allTokens];
+  const pattern = mentionPattern(explicit);
+  const present = new Set(pattern ? Array.from(body.matchAll(pattern), (match) => mentionKey(match[0])) : []);
+  const bare = names.filter((name) => !present.has(name.toLowerCase()) && body.includes(name));
+  const coversAll = allTokens.some((token) => present.has(mentionKey(token)));
   const missing = coversAll
     ? []
-    : names.filter((n) => !body.includes(n) && !quietNames.includes(n));
-  const tokens = Array.from(new Set([...names.map((n) => `@${n}`), ...bare, ...allTokens]))
-    .sort((a, b) => b.length - a.length);
+    : names.filter((name) => !present.has(name.toLowerCase()) && !bare.includes(name) && !quietNames.includes(name));
+  const tokens = [...explicit, ...bare];
   return { tokens, missing };
 };
 
@@ -286,9 +289,12 @@ const MentionChip = ({ label, lead = false }) => {
 /* A run of plain text with its tokens as chips and its emoji as Fluent. */
 const renderMentionRun = (text, tokens, keyPrefix) => {
   if (!tokens.length) return renderFluentEmoji(text, keyPrefix);
-  const parts = text.split(new RegExp(`(${tokens.map(escapeRegExp).join("|")})`));
+  const explicit = mentionPattern(tokens.filter((token) => token.startsWith("@")));
+  const bare = tokens.filter((token) => !token.startsWith("@")).sort((a, b) => b.length - a.length);
+  const alternatives = [explicit?.source, ...bare.map(escapeRegExp)].filter(Boolean).join("|");
+  const parts = text.split(new RegExp("(" + alternatives + ")", "iu"));
   return parts.map((part, i) =>
-    tokens.includes(part) ? (
+    i % 2 === 1 ? (
       <MentionChip key={`${keyPrefix}-${i}`} label={part} />
     ) : (
       <span key={`${keyPrefix}-${i}`}>{renderFluentEmoji(part, `${keyPrefix}-p${i}`)}</span>

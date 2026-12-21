@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { LocaleContext } from "../../CONTAINERs/config/context";
 import { buildRoomContextMenuItems, buildRoomExplorer, roomNodeId } from "../side-menu/side_menu_rooms";
 import {
   __resetRoomsStoreForTests,
@@ -164,6 +165,15 @@ describe("room transcript", () => {
     expect(mentionsInText("@all please look", members)).toEqual([]);
     const many = Array.from({ length: 25 }, (_, i) => ({ ...codex, member_id: `mem_${i}`, display_name: `A${i}` }));
     expect(mentionsInText("@all", [owner, ...many], all)).toHaveLength(MENTION_LIMIT);
+  });
+
+  test("mentions use complete names and aliases across case, width, and punctuation", () => {
+    const members = [owner, codex, codexReviewer, gone];
+    const aliases = ["@all", "@所有人"];
+    expect(mentionsInText("请看，＠codex reviewer！", members, aliases)).toEqual(["mem_cr"]);
+    expect(mentionsInText("请看@CODEX之后", members, aliases)).toEqual(["mem_c"]);
+    expect(mentionsInText("＠ALL！ @所有人。", members, aliases)).toEqual(["mem_c", "mem_cr"]);
+    expect(mentionsInText("name@Codex.com @CodexExtra @allow @所有人们", members, aliases)).toEqual([]);
   });
 
   test("a message that mentions anyone highlights @all too", () => {
@@ -387,6 +397,16 @@ describe("room threads (#484 BC-013)", () => {
         expect.objectContaining({ text: "ok", thread_root: 2 }),
       );
       expect(window.roomAPI.postMessage.mock.calls[0][1]).not.toHaveProperty("reply_to");
+
+      const mention = "请看，＠codex";
+      fireEvent.change(textarea, { target: { value: mention, selectionStart: mention.length } });
+      expect(within(panel).getByText("@Codex")).toBeTruthy();
+      fireEvent.keyDown(textarea, { key: "Escape" });
+      fireEvent.keyDown(textarea, { key: "Enter" });
+      await waitFor(() => expect(window.roomAPI.postMessage).toHaveBeenLastCalledWith(
+        "room_1",
+        expect.objectContaining({ text: mention, thread_root: 2, mentions: ["mem_c"] }),
+      ));
 
       // Quoting the agent's reply in the panel answers it there.
       const reply = within(panel).getAllByTestId("room-message").find((r) => r.textContent.includes("line 142"));
@@ -760,11 +780,11 @@ describe("room composer sends", () => {
     delete window.roomAPI;
   });
 
-  const mount = async (postMessage) => {
+  const mount = async (postMessage, { members = [owner, codex], locale = "en" } = {}) => {
     const log = [ev(1, "room.created", { name: "R" })];
     window.roomAPI = {
       listRooms: jest.fn(async () => ({ rooms: [] })),
-      listMembers: jest.fn(async () => ({ members: [owner, codex], read_cursors: {} })),
+      listMembers: jest.fn(async () => ({ members, read_cursors: {} })),
       listInvites: jest.fn(async () => ({ invites: [] })),
       getBridgeStatus: jest.fn(async () => ({ enabled: true, running: true, available: true })),
       readEvents: jest.fn(async (_room, { after }) => {
@@ -774,7 +794,11 @@ describe("room composer sends", () => {
       postMessage: jest.fn(postMessage),
     };
     const { default: RoomView } = await import("./room_view");
-    const view = render(<RoomView room={{ room_id: "room_1", name: "R" }} active />);
+    const view = render(
+      <LocaleContext.Provider value={{ locale }}>
+        <RoomView room={{ room_id: "room_1", name: "R" }} active />
+      </LocaleContext.Provider>,
+    );
     await screen.findByTestId("room-system-line");
     const textarea = view.container.querySelector('[data-testid="room-composer"] textarea');
     fireEvent.change(textarea, { target: { value: "hello room" } });
@@ -798,6 +822,41 @@ describe("room composer sends", () => {
     const { textarea } = await mount(async () => ({}));
     fireEvent.change(textarea, { target: { value: "@", selectionStart: 1, selectionEnd: 1 } });
     expect(await screen.findByText("Replies on its own")).toBeTruthy();
+  });
+
+  test("the room menu follows the caret and inserts a mention after punctuation", async () => {
+    const { textarea } = await mount(async () => ({}));
+    const value = "请看，＠co！";
+    act(() => textarea.focus());
+    fireEvent.change(textarea, { target: { value, selectionStart: 6, selectionEnd: 6 } });
+    expect(await screen.findByText("@Codex")).toBeTruthy();
+
+    fireEvent.mouseDown(textarea);
+    textarea.setSelectionRange(value.length, value.length);
+    fireEvent.mouseUp(textarea);
+    expect(screen.queryByText("@Codex")).toBeNull();
+
+    fireEvent.mouseDown(textarea);
+    textarea.setSelectionRange(6, 6);
+    fireEvent.mouseUp(textarea);
+    expect(await screen.findByText("@Codex")).toBeTruthy();
+    fireEvent.keyDown(textarea, { key: "Enter" });
+    fireEvent.keyDown(textarea, { key: "Enter" });
+    await waitFor(() => expect(window.roomAPI.postMessage).toHaveBeenLastCalledWith(
+      "room_1",
+      expect.objectContaining({ text: "请看，@Codex ！", mentions: ["mem_c"] }),
+    ));
+  });
+
+  test("the English group alias finds the localized group option", async () => {
+    const { textarea } = await mount(async () => ({}), {
+      members: [owner, codex, codexReviewer],
+      locale: "zh-CN",
+    });
+    fireEvent.change(textarea, { target: { value: "@all", selectionStart: 4, selectionEnd: 4 } });
+    expect(await screen.findByText("@所有人")).toBeTruthy();
+    fireEvent.keyDown(textarea, { key: "Enter" });
+    expect(textarea).toHaveValue("@所有人 ");
   });
 
   test("a refused send withdraws the row and gives the draft back", async () => {
@@ -1539,6 +1598,12 @@ describe("mention chips follow who was notified (#556)", () => {
     expect(chips(lead.container)).toEqual(["@Code Owner"]);
     expect(lead.container.querySelector('[data-mention-lead="true"]').textContent).toBe("@Code Owner");
     expect(lead.container.textContent).toBe("@Code Owner请补充进度");
+  });
+
+  test("a full-width mention keeps its spelling in the chip", () => {
+    render(<RoomRichText text="请看，＠codex！" mentionNames={["Codex"]} />);
+    expect(screen.getByText("＠codex")).toBeInTheDocument();
+    expect(screen.queryByText("@Codex")).toBeNull();
   });
 
   test("an @Name of someone the message did not mention stays plain", () => {
