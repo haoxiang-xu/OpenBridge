@@ -22,7 +22,7 @@ import { ConfigContext } from "../../CONTAINERs/config/context";
  *                            notice banner); the floated content section rises above it
  *   functional_section     – React node rendered at bottom-right (e.g. send button)
  *   on_focus / on_blur     – callbacks
- *   on_key_down            – keyDown handler (e.g. Shift+Enter)
+ *   on_key_down / on_select – keyboard and text selection handlers
  *   textarea_ref           – optional external ref for the <textarea>
  *   aria_label             – stable accessible name for automation/screen readers
  */
@@ -49,6 +49,7 @@ const FloatingTextField = ({
   on_focus = () => {},
   on_blur = () => {},
   on_key_down = () => {},
+  on_select,
   textarea_ref,
   aria_label,
 }) => {
@@ -376,6 +377,7 @@ const FloatingTextField = ({
             on_blur();
           }}
           onKeyDown={on_key_down}
+          onSelect={on_select}
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
           onScroll={(e) => {

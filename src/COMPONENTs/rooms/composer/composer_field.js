@@ -7,24 +7,7 @@ import EmojiPickerPanel, { EmojiPickerToggle } from "../../emoji/emoji_picker";
 import { renderFluentEmoji } from "../../emoji/fluent_emoji";
 import { useTranslation } from "../../../BUILTIN_COMPONENTs/mini_react/use_translation";
 import { captureSendOrigin } from "../send_morph/send_morph_origin";
-
-/**
- * Detect an in-progress "@" mention at the caret: an "@" at the start or after
- * whitespace, then up to 40 characters with no newline or second "@". Spaces
- * are allowed, since a member's name can have them; the menu closes by itself
- * once nothing matches. Returns { start, query } (query includes the "@").
- */
-export const detectMentionTrigger = (text, caret) => {
-  if (typeof text !== "string") return null;
-  const at = Number.isFinite(caret) ? caret : text.length;
-  const before = text.slice(0, at);
-  const idx = before.lastIndexOf("@");
-  if (idx === -1) return null;
-  if (idx > 0 && !/\s/.test(before[idx - 1])) return null;
-  const between = before.slice(idx + 1);
-  if (/[\n@]/.test(between) || between.length > 40) return null;
-  return { start: idx, query: before.slice(idx) };
-};
+import { detectMentionTrigger, mentionKey } from "../room_mentions";
 
 /* How long the emptied composer hides its placeholder once the draft has
    left (the morph clears the composer's text row in about this time), and a
@@ -88,23 +71,28 @@ const ComposerField = ({
   /* ── "@" mention menu ── */
   const [trigger, setTrigger] = useState(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedAt, setDismissedAt] = useState(null);
   const [visibleIds, setVisibleIds] = useState([]);
-  const prevValueRef = useRef(value);
   const pendingCaretRef = useRef(null);
+
+  const updateTrigger = useCallback((text, field) => {
+    const start = field?.selectionStart;
+    const end = field?.selectionEnd;
+    setTrigger(mentionItems && start === end ? detectMentionTrigger(text, start) : null);
+  }, [mentionItems]);
 
   const handleValueChange = useCallback(
     (nextValue, event) => {
-      if (!onChange) return;
-      const caret =
-        event?.target && Number.isFinite(event.target.selectionStart)
-          ? event.target.selectionStart
-          : nextValue.length;
-      setTrigger(mentionItems ? detectMentionTrigger(nextValue, caret) : null);
-      onChange(nextValue);
+      updateTrigger(nextValue, event?.target);
+      setDismissedAt(null);
+      onChange?.(nextValue);
     },
-    [onChange, mentionItems],
+    [onChange, updateTrigger],
   );
+
+  const handleSelect = useCallback(({ currentTarget }) => {
+    updateTrigger(currentTarget.value, currentTarget);
+  }, [updateTrigger]);
 
   // restore the caret after a pick rewrote the value
   useEffect(() => {
@@ -233,27 +221,21 @@ const ComposerField = ({
     };
   }, [onChange]);
 
-  const query = trigger ? trigger.query.slice(1).toLowerCase() : "";
+  const query = trigger ? mentionKey(trigger.query) : "";
   const items = useMemo(
     () =>
       trigger
         ? (mentionItems || []).filter((item) =>
-            String(item.name).slice(1).toLowerCase().includes(query),
+            [item.name, ...(item.aliases || [])].some((name) => mentionKey(name).includes(query)),
           )
         : [],
     [trigger, mentionItems, query],
   );
-  const menuOpen = !dismissed && !!trigger && items.length > 0;
+  const menuOpen = !!trigger && dismissedAt !== trigger.start && items.length > 0;
   const rowIds = visibleIds.length > 0 ? visibleIds : items.map((item) => item.name);
 
-  // any edit re-arms the menu and resets the highlighted row
-  useEffect(() => {
-    if (prevValueRef.current !== value) {
-      prevValueRef.current = value;
-      setDismissed(false);
-      setActiveIndex(0);
-    }
-  }, [value]);
+  const triggerStart = trigger?.start;
+  useEffect(() => setActiveIndex(0), [triggerStart, query]);
 
   // drop a stale trigger once the typed token is gone (e.g. cleared on send)
   useEffect(() => {
@@ -273,9 +255,9 @@ const ComposerField = ({
           value.slice(trigger.start + trigger.query.length);
         pendingCaretRef.current = trigger.start + inserted.length;
         onChange(nextValue);
+        setDismissedAt(trigger.start);
       }
       setTrigger(null);
-      setDismissed(true);
       setActiveIndex(0);
     },
     [onChange, trigger, value],
@@ -283,6 +265,7 @@ const ComposerField = ({
 
   const handleKeyDown = useCallback(
     (e) => {
+      if (e.nativeEvent?.isComposing || e.isComposing) return;
       if (menuOpen) {
         const rowCount = rowIds.length;
         if (e.key === "ArrowDown") {
@@ -295,8 +278,7 @@ const ComposerField = ({
           setActiveIndex((i) => (i - 1 + rowCount) % rowCount);
           return;
         }
-        if (e.key === "Enter" || e.key === "Tab") {
-          if (e.nativeEvent?.isComposing || e.isComposing) return;
+        if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
           e.preventDefault();
           const id = rowIds[activeIndex < rowCount ? activeIndex : 0];
           handlePick(items.find((candidate) => candidate.name === id));
@@ -304,17 +286,16 @@ const ComposerField = ({
         }
         if (e.key === "Escape") {
           e.preventDefault();
-          setDismissed(true);
+          setDismissedAt(trigger.start);
           return;
         }
       }
       if (e.key === "Enter" && !e.shiftKey) {
-        if (e.nativeEvent?.isComposing || e.isComposing) return;
         e.preventDefault();
         if (!sendDisabled && onSend) sendWithMorphOrigin();
       }
     },
-    [menuOpen, rowIds, activeIndex, items, handlePick, sendDisabled, onSend, sendWithMorphOrigin],
+    [menuOpen, rowIds, activeIndex, items, handlePick, trigger, sendDisabled, onSend, sendWithMorphOrigin],
   );
 
   /* One line is a pill: half the resting height, from the same textfield
@@ -360,6 +341,7 @@ const ComposerField = ({
               setTrigger(null);
             }}
             on_key_down={handleKeyDown}
+            on_select={handleSelect}
             content_section={
               menuOpen ? (
                 <CommandPalettePanel
