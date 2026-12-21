@@ -355,5 +355,17 @@
     "error_microphone": "OpenBridge がマイクを使用できません。「システム設定 › プライバシーとセキュリティ › マイク」で許可してください。",
     "error_download": "音声モデルをダウンロードできませんでした。接続を確認して再試行してください。",
     "error_generic": "音声入力に失敗しました。"
+  },
+  "local_file_link": {
+    "not_found": "ファイルが見つかりません：{path}",
+    "open_failed": "このファイルを開けませんでした。",
+    "copy_failed": "パスをコピーできませんでした。",
+    "menu": {
+      "open": "開く",
+      "reveal_finder": "Finder で表示",
+      "reveal_explorer": "エクスプローラーで表示",
+      "reveal_folder": "フォルダで表示",
+      "copy_path": "パスをコピー"
+    }
   }
 }
