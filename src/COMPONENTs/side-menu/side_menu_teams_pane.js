@@ -99,7 +99,7 @@ const SectionTitle = ({ theme, isDark, testId, label, action, open, onToggle }) 
         WebkitAppRegion: "no-drag",
       }}
     >
-      <span style={{ opacity: 0.35 }}>{label}</span>
+      <span style={{ opacity: 0.7 }}>{label}</span>
       <Icon
         src="arrow_down"
         color={theme?.color || (isDark ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.9)")}
