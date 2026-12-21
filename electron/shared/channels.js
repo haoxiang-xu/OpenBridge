@@ -39,6 +39,8 @@ const CHANNELS = Object.freeze({
     UPLOAD_FILE: "room:upload-file",
     DISCARD_FILE: "room:discard-file",
     READ_EVENTS: "room:read-events",
+    // Message search across rooms (#592): { query, limit? } -> { hits, truncated }.
+    SEARCH_MESSAGES: "room:search-messages",
     REACT: "room:react",
     LIST_TYPING: "room:list-typing",
     GET_BRIDGE_STATUS: "room:get-bridge-status",
