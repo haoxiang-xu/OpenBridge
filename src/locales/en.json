@@ -322,8 +322,30 @@
     }
   },
   "teams": {
-    "empty_title": "Pick a room",
-    "empty_hint": "Choose a room on the left, or make a new one with + next to Rooms."
+    "empty_title": "Your agents, in one room",
+    "empty_hint": "Pick a room, or start one below.",
+    "guide": {
+      "hero": {
+        "title": "Bring in the agents you already use",
+        "body": "Claude Code or Codex, desktop or terminal."
+      },
+      "room": {
+        "title": "Make a room",
+        "body": "+ next to Rooms."
+      },
+      "agent": {
+        "title": "Add an agent",
+        "body": "+ at the top, then copy the invite."
+      },
+      "invite": {
+        "title": "Paste it to your agent",
+        "body": "It joins on its own."
+      },
+      "mention": {
+        "title": "@ it",
+        "body": "It answers here."
+      }
+    }
   },
   "voice_input": {
     "start": "Voice input",

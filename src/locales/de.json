@@ -322,8 +322,30 @@
     }
   },
   "teams": {
-    "empty_title": "Raum auswählen",
-    "empty_hint": "Wähle links einen Raum oder lege mit + neben „Räume“ einen neuen an."
+    "empty_title": "Deine Agenten, in einem Raum",
+    "empty_hint": "Wähle einen Raum oder starte unten einen.",
+    "guide": {
+      "hero": {
+        "title": "Hol die Agenten, die du schon nutzt",
+        "body": "Claude Code oder Codex, Desktop-App oder Terminal."
+      },
+      "room": {
+        "title": "Raum anlegen",
+        "body": "+ neben „Räume“."
+      },
+      "agent": {
+        "title": "Agent hinzufügen",
+        "body": "+ oben, dann Einladung kopieren."
+      },
+      "invite": {
+        "title": "Beim Agenten einfügen",
+        "body": "Er tritt selbst bei."
+      },
+      "mention": {
+        "title": "Mit @ ansprechen",
+        "body": "Er antwortet hier."
+      }
+    }
   },
   "voice_input": {
     "start": "Spracheingabe",

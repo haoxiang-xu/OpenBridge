@@ -322,8 +322,30 @@
     }
   },
   "teams": {
-    "empty_title": "Elige una sala",
-    "empty_hint": "Elige una sala a la izquierda o crea una nueva con el + junto a Salas."
+    "empty_title": "Tus agentes, en una sala",
+    "empty_hint": "Elige una sala o crea una abajo.",
+    "guide": {
+      "hero": {
+        "title": "Trae los agentes que ya usas",
+        "body": "Claude Code o Codex, en escritorio o terminal."
+      },
+      "room": {
+        "title": "Crea una sala",
+        "body": "El + junto a Salas."
+      },
+      "agent": {
+        "title": "Añade un agente",
+        "body": "El + de arriba y copia la invitación."
+      },
+      "invite": {
+        "title": "Pégasela a tu agente",
+        "body": "Se une solo."
+      },
+      "mention": {
+        "title": "Menciónalo con @",
+        "body": "Responde aquí."
+      }
+    }
   },
   "voice_input": {
     "start": "Entrada de voz",
