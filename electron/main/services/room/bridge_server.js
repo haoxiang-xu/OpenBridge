@@ -46,11 +46,18 @@ const CAPABILITIES = Object.freeze([
   "open_rooms",
   "quotes",
   "threads",
+  /* #588: a message may carry files the owner sent (payload.attachments,
+     each with its path on this computer). Agents read them; they do not
+     upload files (they link one by its path instead). */
+  "attachments",
+  /* #593: a message may quote other messages besides its reply
+     (payload.quotes, each { seq, excerpt? }); send takes them as quotes. */
+  "multi_quotes",
   /* #601: an account registers how OpenBridge may wake it (PUT /agent/wake);
      it does so only when an @ of it finds no long poll of its open. */
   "wake",
 ]);
-const UNSUPPORTED = Object.freeze(["push", "steer", "attachments", "delete"]);
+const UNSUPPORTED = Object.freeze(["push", "steer", "delete"]);
 /* A waiter re-polls at once after each answer; this long after its last
    poll ended it still counts as listening (#601 AC-02). */
 const LISTEN_GRACE_MS = 10 * 1000;
@@ -117,6 +124,7 @@ const createAgentBridgeServer = ({
     rooms_opened_per_day: v.LIMITS.ROOMS_OPENED_PER_DAY,
     room_invitees: v.LIMITS.ROOM_INVITEES,
     excerpt_chars: v.LIMITS.EXCERPT_CHARS,
+    quotes: v.LIMITS.QUOTES,
     thread_messages: v.LIMITS.THREAD_MESSAGES,
   });
 
@@ -274,15 +282,13 @@ const createAgentBridgeServer = ({
       }
       const mentions = event.payload?.mentions;
       // Only an owner's @ of this agent obliges a reply; an @all is settled
-      // by a claim (which shows the claimant writing instead). A person
-      // quoting this agent's message (#484) asks it as an @ does.
-      const quoted = event.payload?.quoted_member_id === actor.member_id;
+      // by a claim (which shows the claimant writing instead). A quote of
+      // this agent's message wakes nobody (#484), so it shows no writing.
       if (
         event.created_at >= fresh &&
-        (quoted ||
-          (Array.isArray(mentions) &&
-            mentions.includes(actor.member_id) &&
-            store.mentionObliges(roomId, event)))
+        Array.isArray(mentions) &&
+        mentions.includes(actor.member_id) &&
+        store.mentionObliges(roomId, event)
       ) {
         mentionSeq = event.seq;
       }

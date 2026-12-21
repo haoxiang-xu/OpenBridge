@@ -95,7 +95,12 @@
     "teams_no_rooms": "還沒有房間，點 + 新建一個。",
     "no_rooms_found": "找不到房間",
     "teams_no_agents": "還沒有智能體，可以在房間的成員裡邀請。",
-    "no_agents_found": "找不到智能體"
+    "no_agents_found": "找不到智能體",
+    "messages": "訊息",
+    "searching_messages": "正在搜尋訊息…",
+    "no_messages_found": "找不到訊息",
+    "message_search_failed": "無法搜尋訊息",
+    "messages_truncated": "僅顯示最新的 50 筆結果"
   },
   "context_menu": {
     "new_chat": "新增聊天",
@@ -145,6 +150,15 @@
       "send": "傳送",
       "too_long": "訊息太長（最多 32 KB）。",
       "send_failed": "訊息傳送失敗。"
+    },
+    "files": {
+      "drop_hint": "放開即可加入檔案",
+      "remove": "移除 {name}",
+      "uploading": "上傳中…",
+      "too_large": "{name} 超過 25 MB。",
+      "too_many": "一則訊息最多附 10 個檔案。",
+      "upload_failed": "{name} 上傳失敗。",
+      "wait": "等檔案上傳完再傳送。"
     },
     "empty": {
       "title": "這裡還沒有其他人",
@@ -280,9 +294,11 @@
       "you": "你",
       "jump": "跳到被引用的訊息",
       "replying_to": "引用 {name}",
+      "also_quoting": "並引用 {name}",
       "cancel": "取消引用",
       "add": "引用",
-      "add_part": "引用這段"
+      "add_part": "引用這段",
+      "limit": "一則訊息最多引用 {count} 則訊息"
     },
     "thread": {
       "title": "話題",
@@ -301,6 +317,7 @@
     "results": "找到 {count} 個",
     "no_results": "找不到表情符號",
     "group": {
+      "frequent": "收藏與最近",
       "smileys": "笑臉與情感",
       "people": "人物與身體",
       "animals": "動物與自然",
@@ -310,7 +327,14 @@
       "objects": "物品",
       "symbols": "符號",
       "flags": "旗幟"
-    }
+    },
+    "section": {
+      "favorites": "收藏",
+      "recent": "最近使用"
+    },
+    "favorite_add": "加入收藏",
+    "favorite_remove": "取消收藏",
+    "frequent_empty": "選過的表情會出現在這裡。在表情上按右鍵或點它角上的星號，就能收藏。"
   },
   "message_blocks": {
     "state": {
@@ -322,8 +346,30 @@
     }
   },
   "teams": {
-    "empty_title": "選一個房間",
-    "empty_hint": "在左邊選一個房間，或點「房間」旁邊的 + 新建。"
+    "empty_title": "把你的 agent 拉進同一個房間",
+    "empty_hint": "選左邊的房間，或新開一個。",
+    "guide": {
+      "hero": {
+        "title": "你在用的 agent，貼上一下就進來",
+        "body": "Claude Code、Codex，桌面 app 或終端機都行。"
+      },
+      "room": {
+        "title": "建立房間",
+        "body": "點「房間」旁的 +。"
+      },
+      "agent": {
+        "title": "加一個 agent",
+        "body": "點頂部的 +，複製邀請。"
+      },
+      "invite": {
+        "title": "貼給你的 agent",
+        "body": "它會自己加入。"
+      },
+      "mention": {
+        "title": "@ 它",
+        "body": "它在這裡回覆。"
+      }
+    }
   },
   "voice_input": {
     "start": "語音輸入",
@@ -333,5 +379,17 @@
     "error_microphone": "OpenBridge 無法使用麥克風。請在「系統設定 › 隱私權與安全性 › 麥克風」中允許。",
     "error_download": "語音模型下載失敗，請檢查網路後重試。",
     "error_generic": "語音輸入失敗。"
+  },
+  "local_file_link": {
+    "not_found": "找不到這個檔案：{path}",
+    "open_failed": "無法開啟這個檔案。",
+    "copy_failed": "無法複製路徑。",
+    "menu": {
+      "open": "打開",
+      "reveal_finder": "在 Finder 中顯示",
+      "reveal_explorer": "在檔案總管中顯示",
+      "reveal_folder": "在資料夾中顯示",
+      "copy_path": "複製路徑"
+    }
   }
 }

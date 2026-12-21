@@ -28,6 +28,7 @@ const { createVoiceService } = require("./services/voice/service");
 const { registerVoiceHandlers } = require("./services/voice/register_handlers");
 const { CHANNELS } = require("../shared/channels");
 const { registerIpcHandlers } = require("./ipc/register_handlers");
+const { createLocalFileOpener } = require("./services/runtime/local_file_open");
 
 let autoUpdater = null;
 try {
@@ -114,6 +115,7 @@ if (!gotSingleInstanceLock) {
       windowService,
       updateService,
       settingsStorageService,
+      localFileService: createLocalFileOpener({ app, shell, fs, path }),
     },
   });
 

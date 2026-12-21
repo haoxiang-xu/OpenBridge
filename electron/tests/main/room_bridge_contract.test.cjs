@@ -181,16 +181,19 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       "open_rooms",
       "quotes",
       "threads",
+      "attachments",
+      "multi_quotes",
       "wake",
     ]);
     expect(hello.unsupported).toEqual(expect.arrayContaining(["steer", "push"]));
     // #601: OpenBridge wakes an agent that registered how (PUT /agent/wake).
     expect(hello.unsupported).not.toContain("wake");
     expect(hello.unsupported).not.toContain("edit");
+    expect(hello.unsupported).not.toContain("attachments");
     expect(Object.keys(hello.limits).sort()).toEqual(
       [
         "blocks", "body_bytes", "checklist_items", "edits_per_message", "excerpt_chars",
-        "long_poll_seconds", "mentions", "page_events", "room_invitees",
+        "long_poll_seconds", "mentions", "page_events", "quotes", "room_invitees",
         "rooms_opened_per_day", "text_bytes", "thread_messages",
       ].sort(),
     );
@@ -396,6 +399,43 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     expect(madeUp.code).toBe("invalid_excerpt");
     const orphan = await cliError("send", "--profile", "claude", "--excerpt", "routes", "--text", "x");
     expect(orphan.code).toBe("usage");
+  });
+
+  test("BC-015 (#593): several quotes travel CLI → Bridge → log → another agent's read", async () => {
+    await cli("pair", "--endpoint", origin, "--code", invite(codex.member_id).code, "--profile", "codex");
+    await cli("pair", "--endpoint", origin, "--code", invite(claude.member_id).code, "--profile", "claude");
+    const hello = await cli("hello", "--endpoint", origin);
+    expect(hello.limits.quotes).toBe(5);
+    const a = (await cli("send", "--profile", "codex", "--text", "Plan A: shim the `hello` route")).event.seq;
+    const b = (await cli("send", "--profile", "codex", "--text", "Plan B: bump: the protocol")).event.seq;
+    const ask = (await cli("send", "--profile", "codex", "--text", "Which?")).event.seq;
+    // --quote N quotes all of N; "N:words" only those words (the first
+    // colon splits, so words may hold colons of their own).
+    const sent = await cli(
+      "send", "--profile", "claude", "--reply-to", String(ask),
+      "--quote", String(b), "--quote", `${a}:shim the hello route`, "--quote", `${b}:bump: the protocol`,
+      "--text", "B over A",
+    );
+    expect(sent.event.payload).toEqual({
+      kind: "message",
+      text: "B over A",
+      reply_to: ask,
+      mentions: [],
+      quotes: [{ seq: b }, { seq: a, excerpt: "shim the hello route" }, { seq: b, excerpt: "bump: the protocol" }],
+    });
+    const read = await cli("read", "--profile", "codex", "--after", String(ask));
+    expect(read.events.find((e) => e.seq === sent.event.seq).payload.quotes).toEqual(sent.event.payload.quotes);
+    // Refused at the Bridge, before the log: words A never said, a seq that
+    // is no message, too many. Refused by the CLI: a malformed --quote.
+    expect(
+      (await cliError("send", "--profile", "claude", "--quote", `${a}:ship it without tests`, "--text", "x")).code,
+    ).toBe("invalid_excerpt");
+    expect((await cliError("send", "--profile", "claude", "--quote", "1", "--text", "x")).code).toBe("invalid_quote");
+    const six = ["Plan", "Plan A", "shim", "the hello", "route", "A: shim"].flatMap((w) => ["--quote", `${a}:${w}`]);
+    expect((await cliError("send", "--profile", "claude", ...six, "--text", "x")).code).toBe("invalid_field");
+    for (const bad of ["x", "0", `${a}:`, `${a}:   `, `:${a}`]) {
+      expect((await cliError("send", "--profile", "claude", "--quote", bad, "--text", "x")).code).toBe("usage");
+    }
   });
 
   test("send and react ack in the same command; a failed ack does not undo the send", async () => {
@@ -723,7 +763,8 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     const root = report.event.seq;
 
     // The owner quotes the agent's report in a thread: the agent's read
-    // carries both marks, and it is shown writing as for an @.
+    // carries both marks. A quote wakes nobody (#484), so nobody is shown
+    // writing, and the old wake field is gone.
     const asked = ownerPost({ client_message_id: "th-1", text: "which line?", reply_to: root, thread_root: root });
     expect(asked.payload).toEqual({
       kind: "message",
@@ -731,21 +772,22 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       reply_to: root,
       mentions: [],
       thread_root: root,
-      quoted_member_id: codex.member_id,
+      quoted_author_id: codex.member_id,
     });
     const page = await cli("read", "--profile", "codex", "--after", String(asked.seq - 1));
-    expect(page.events[0].payload.quoted_member_id).toBe(codex.member_id);
-    expect(listTyping()).toEqual([codex.member_id]);
+    expect(page.events[0].payload.quoted_author_id).toBe(codex.member_id);
+    expect(page.events[0].payload).not.toHaveProperty("quoted_member_id");
+    expect(listTyping()).toEqual([]);
 
     // A reply-to answer from the real client lands in the thread by itself.
     const answer = await cli("send", "--profile", "codex", "--reply-to", String(asked.seq), "--text", "line 142");
     expect(answer.event.payload.thread_root).toBe(root);
-    expect(answer.event.payload.quoted_member_id).toBeUndefined();
+    expect(answer.event.payload.quoted_author_id).toBeUndefined();
     expect(listTyping()).toEqual([]);
 
     // An agent answering an agent marks nobody: no wake loop.
     const echo = await cli("send", "--profile", "claude", "--reply-to", String(answer.event.seq), "--text", "+1");
-    expect(echo.event.payload.quoted_member_id).toBeUndefined();
+    expect(echo.event.payload.quoted_author_id).toBeUndefined();
     expect(echo.event.payload.thread_root).toBe(root);
 
     // --thread starts a thread under a room message.
@@ -1112,6 +1154,14 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
         code: 1,
         stderr: expect.stringContaining("listener_exists"),
       });
+      // A quote of the agent's message wakes nobody (#590); only the @ below is queued.
+      const report = await cli("send", "--profile", profile, "--room", second.room_id, "--text", "report");
+      const quoted = ops.postMessage({
+        schema: SCHEMA,
+        room_id: second.room_id,
+        message: { client_message_id: "codex-quote", text: "which line?", reply_to: report.event.seq },
+      });
+      expect(quoted.event.payload.quoted_author_id).toBe(seat.member_id);
       const posted = ops.postMessage({
         schema: SCHEMA,
         room_id: second.room_id,
@@ -1123,6 +1173,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       expect(queued.slice(0, 4)).toEqual(["queue", "--thread", thread, "--message"]);
       expect(queued[4]).toContain(`${second.room_id}:${posted.event.seq}`);
       expect(queued[4]).not.toContain("@Codex hello");
+      expect(queuedMessages().some((args) => args[4].includes(`${second.room_id}:${quoted.event.seq}`))).toBe(false);
 
       await ops.setBridgeEnabled({ schema: SCHEMA, enabled: false });
       fs.writeFileSync(log + ".ready", "");

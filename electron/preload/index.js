@@ -8,6 +8,7 @@ const {
 } = require("./bridges/settings_storage_bridge");
 const { createRoomBridge } = require("./bridges/room_bridge");
 const { createVoiceBridge } = require("./bridges/voice_bridge");
+const { createLocalFileBridge } = require("./bridges/local_file_bridge");
 
 const runtimeInfo = {
   isElectron: true,
@@ -31,3 +32,7 @@ contextBridge.exposeInMainWorld(
 );
 contextBridge.exposeInMainWorld("roomAPI", createRoomBridge(ipcRenderer));
 contextBridge.exposeInMainWorld("voiceAPI", createVoiceBridge(ipcRenderer));
+contextBridge.exposeInMainWorld(
+  "localFileAPI",
+  createLocalFileBridge(ipcRenderer),
+);
