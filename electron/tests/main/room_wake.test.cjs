@@ -27,12 +27,14 @@ const describeIfSqlite = sqlite ? describe : describe.skip;
 
 const { createRoomService } = require("../../main/services/room/service");
 const { WAKE_RULES } = require("../../main/services/room/agent_skill");
-const { findClaudeBinary, claudeSessionRunning } = require("../../main/services/room/wake_service");
+const { findClaudeBinary, findCodexBinary, claudeSessionRunning } = require("../../main/services/room/wake_service");
 const client = require("../../../scripts/agent-bridge/openbridge-room.cjs");
 
 const SCHEMA = "openbridge.room.v1";
 const SESSION = "2d431e22-0b5c-4d3a-9f1e-7c8a1b2c3d4e";
 const CLAUDE_BIN = "/fake/Claude/claude-code-fixed/a/claude.app/Contents/MacOS/claude";
+const CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex";
+const THREAD = "01a29a1a-aa01-7313-939c-e1b8e24ae991";
 
 const rawRequest = (port, { method = "GET", route, headers = {}, body }) =>
   new Promise((resolve, reject) => {
@@ -139,6 +141,7 @@ describeIfSqlite("#601 OpenBridge wakes an @-ed agent that is not listening", ()
   const LIVE = { pid: 4242, name: "wake-test idle" };
   let logs = [];
   let binary;
+  let codexBinary;
   let workDir;
   const prevHome = process.env.OPENBRIDGE_HOME;
 
@@ -169,6 +172,7 @@ describeIfSqlite("#601 OpenBridge wakes an @-ed agent that is not listening", ()
     sessionLive = null;
     logs = [];
     binary = CLAUDE_BIN;
+    codexBinary = CODEX_BIN;
     await boot();
     ({ room } = ops.createRoom({ schema: SCHEMA, name: "Review", owner_display_name: "Haoxiang" }));
     codex = ops.addMember({
@@ -197,8 +201,9 @@ describeIfSqlite("#601 OpenBridge wakes an @-ed agent that is not listening", ()
       wakeDeps: {
         spawn: fake.spawn,
         findClaude: () => binary,
+        findCodex: () => codexBinary,
         sessionRunning: (id) => (id === SESSION ? sessionLive : null),
-        env: { PATH: "/usr/bin:/bin", ELECTRON_RUN_AS_NODE: "1", CLAUDECODE: "1", HOME: "/home/x" },
+        env: { PATH: "/usr/bin:/bin", ELECTRON_RUN_AS_NODE: "1", CLAUDECODE: "1", CODEX_THREAD_ID: "x", HOME: "/home/x" },
         logger: { info: (line) => logs.push(line), warn: () => {} },
         options: { debounceMs: 150, followUpMs: 150, cooldownMs: 400, hourlyMax: 20, ...options },
       },
@@ -230,7 +235,7 @@ describeIfSqlite("#601 OpenBridge wakes an @-ed agent that is not listening", ()
     expect((await cli("wake-show", "--profile", "claude")).wake).toBeNull();
     // Outside a Claude Code session and without --session: a usage error.
     expect((await cliError("wake-register", "--profile", "claude", "--cwd", workDir)).code).toBe("usage");
-    expect((await cliError("wake-register", "--profile", "claude", "--kind", "codex", "--session", SESSION)).code).toBe("usage");
+    expect((await cliError("wake-register", "--profile", "claude", "--kind", "gemini", "--session", SESSION)).code).toBe("usage");
   });
 
   test("BC-01 negatives: closed body, kind, session id and folder are refused at the Bridge", async () => {
@@ -242,7 +247,7 @@ describeIfSqlite("#601 OpenBridge wakes an @-ed agent that is not listening", ()
     const good = { kind: "claude-code", session_id: SESSION, cwd: workDir };
     for (const body of [
       { ...good, extra: 1 },
-      { ...good, kind: "codex" },
+      { ...good, kind: "gemini" },
       { ...good, session_id: "not-a-uuid" },
       { ...good, session_id: SESSION.toUpperCase() },
       { ...good, cwd: "relative/dir" },
@@ -482,6 +487,187 @@ describeIfSqlite("#601 OpenBridge wakes an @-ed agent that is not listening", ()
     expect(await lastAttempt()).toMatchObject({ tier: "resume", result: "failed", exit_code: 1 });
   });
 
+  const receipts = () =>
+    service
+      ._getStore()
+      .readEvents(room.room_id, { after: 0, limit: 100 })
+      .events.filter((e) => e.type === "mention.unanswered");
+
+  test("#601 fix: an agent that was handed the @ and is working on it is not woken again", async () => {
+    await register();
+    const posted = ownerSays("@Claude long job", [claude.member_id], "y-1");
+    // Its waiter got the @ and exited to wake the session; no ack yet.
+    const read = await cli("inbox", "--profile", "claude", "--after", `${room.room_id}:${posted.seq - 1}`);
+    expect(read.rooms[0].events.map((e) => e.seq)).toContain(posted.seq);
+    await sleep(450);
+    expect(fake.runs).toHaveLength(0);
+    expect(receipts()).toEqual([]);
+  });
+
+  test("#629 AC-02 / BC-01: an @ of an agent OpenBridge cannot wake gets one receipt, to its sender, with an exact shape", async () => {
+    service.close();
+    await boot({ unreachableAfterMs: 300 });
+    // Claude (an agent) @s Codex, which has no recipe and no waiter.
+    const sent = await cli("send", "--profile", "claude", "--text", "@Codex your turn", "--mention", codex.member_id);
+    const seq = sent.event ? sent.event.seq : sent.seq;
+    await sleep(200);
+    expect(receipts()).toEqual([]); // not before the time
+    expect(await until(() => receipts().length === 1, 1500)).toBe(true);
+    const [receipt] = receipts();
+    expect(receipt.sender_member_id).toBeNull();
+    expect(Object.keys(receipt.payload).sort()).toEqual(["member_id", "reason", "seq", "to"]);
+    expect(receipt.payload).toEqual({ member_id: codex.member_id, seq, to: claude.member_id, reason: "not_registered" });
+    await sleep(400);
+    expect(receipts()).toHaveLength(1);
+    // The sender's waiter sees it (AC-06); the client passes it through as is.
+    const inbox = await cli("inbox", "--profile", "claude", "--after", `${room.room_id}:${seq}`);
+    const seen = inbox.rooms[0].events.filter((e) => e.type === "mention.unanswered");
+    expect(seen.map((e) => e.payload)).toEqual([receipt.payload]);
+    expect(fake.runs).toHaveLength(0);
+  });
+
+  test("#629 AC-03: a wake that fails or brings no answer is reported; a woken agent that answers is not", async () => {
+    await register();
+    fake.setExit(1);
+    const failed = ownerSays("@Claude one", [claude.member_id], "z-1");
+    expect(await until(() => receipts().length === 1)).toBe(true);
+    const ownerId = service._getStore().listMembers(room.room_id).find((m) => m.role === "owner").member_id;
+    expect(receipts()[0].payload).toEqual({ member_id: claude.member_id, seq: failed.seq, to: ownerId, reason: "failed" });
+
+    await sleep(450); // cool-down
+    fake.setExit(0); // runs, but never reads the room
+    const silent = ownerSays("@Claude two", [claude.member_id], "z-2");
+    expect(await until(() => receipts().length === 2)).toBe(true);
+    expect(receipts()[1].payload).toMatchObject({ seq: silent.seq, reason: "no_answer" });
+
+    await sleep(450);
+    fake.hold();
+    const answered = ownerSays("@Claude three", [claude.member_id], "z-3");
+    expect(await until(() => fake.runs.length === 3)).toBe(true);
+    await cli("ack", "--profile", "claude", "--cursor", String(answered.seq));
+    fake.releaseAll();
+    await sleep(100);
+    expect(receipts()).toHaveLength(2);
+  });
+
+  test("#629 AC-03: no claude, a missing folder and the hourly cap are reported with their reason", async () => {
+    service.close();
+    await boot({ cooldownMs: 0, hourlyMax: 2 });
+    await register();
+    binary = null;
+    ownerSays("@Claude a", [claude.member_id], "za-1");
+    expect(await until(() => receipts().length === 1)).toBe(true);
+    expect(receipts()[0].payload.reason).toBe("no_binary");
+    binary = CLAUDE_BIN;
+    fs.rmSync(workDir, { recursive: true, force: true });
+    ownerSays("@Claude b", [claude.member_id], "za-2");
+    expect(await until(() => receipts().length === 2)).toBe(true);
+    expect(receipts()[1].payload.reason).toBe("cwd_missing");
+    ownerSays("@Claude c", [claude.member_id], "za-3");
+    expect(await until(() => receipts().length === 3)).toBe(true);
+    expect(receipts()[2].payload.reason).toBe("rate_limited");
+  });
+
+  test("#629 AC-04: a listening agent gets no receipt", async () => {
+    service.close();
+    await boot({ unreachableAfterMs: 200 });
+    const me = await cli("rooms", "--profile", "claude");
+    const polling = cli("inbox", "--profile", "claude", "--after", `${room.room_id}:${me.rooms[0].last_seq}`, "--wait", "3");
+    await sleep(100);
+    ownerSays("@Claude ping", [claude.member_id], "zb-1");
+    await polling;
+    await sleep(500);
+    expect(receipts()).toEqual([]);
+  });
+
+  test("#629 BC-01 negatives: the store takes only the closed shape, about a real @, once", () => {
+    const store = service._getStore();
+    const posted = ownerSays("@Claude x", [claude.member_id], "zc-1");
+    const ok = { member_id: claude.member_id, seq: posted.seq, reason: "failed" };
+    for (const bad of [
+      { ...ok, extra: 1 },
+      { ...ok, reason: "nope" },
+      { ...ok, seq: 0 },
+      { ...ok, member_id: "x" },
+      { member_id: claude.member_id, seq: posted.seq },
+      { ...ok, to: claude.member_id },
+    ]) {
+      expect(() => store.reportUnanswered(room.room_id, bad)).toThrow();
+    }
+    // Not a message, or not an agent: nothing written.
+    expect(store.reportUnanswered(room.room_id, { ...ok, seq: 1 })).toEqual({ reported: false });
+    const ownerId = store.listMembers(room.room_id).find((m) => m.role === "owner").member_id;
+    expect(store.reportUnanswered(room.room_id, { ...ok, member_id: ownerId })).toEqual({ reported: false });
+    expect(store.reportUnanswered(room.room_id, ok)).toMatchObject({ reported: true });
+    expect(store.reportUnanswered(room.room_id, ok)).toEqual({ reported: false });
+    expect(receipts()).toHaveLength(1);
+  });
+
+  test("#630 BC-01: a Codex thread registers from its own shell (CODEX_THREAD_ID), or with --session", async () => {
+    const prev = process.env.CODEX_THREAD_ID;
+    try {
+      delete process.env.CODEX_THREAD_ID;
+      expect((await cliError("wake-register", "--profile", "claude", "--kind", "codex", "--cwd", workDir)).code).toBe("usage");
+      process.env.CODEX_THREAD_ID = THREAD;
+      const registered = await cli("wake-register", "--profile", "claude", "--kind", "codex", "--cwd", workDir);
+      expect(registered.wake).toEqual({ kind: "codex", session_id: THREAD, cwd: workDir, registered_at: expect.any(Number), last_attempt: null });
+      // The folder defaults to the current one.
+      expect((await cli("wake-register", "--profile", "claude", "--kind", "codex")).wake.cwd).toBe(process.cwd());
+      // Claude Code does not read the Codex variable.
+      expect((await cliError("wake-register", "--profile", "claude", "--cwd", workDir)).code).toBe("usage");
+    } finally {
+      if (prev === undefined) delete process.env.CODEX_THREAD_ID;
+      else process.env.CODEX_THREAD_ID = prev;
+    }
+    expect((await cli("wake-register", "--profile", "claude", "--kind", "codex", "--session", THREAD, "--cwd", workDir)).wake.kind).toBe("codex");
+    expect((await cliError("wake-register", "--profile", "claude", "--kind", "codex", "--session", "thread-name", "--cwd", workDir)).code).not.toBe("usage");
+  });
+
+  test("#630: a Codex agent is woken by continuing its thread headless: exact argv, folder, env, stdin", async () => {
+    await cli("wake-register", "--profile", "claude", "--kind", "codex", "--session", THREAD, "--cwd", workDir);
+    sessionLive = LIVE; // a Claude session entry means nothing for Codex
+    const posted = ownerSays("@Claude review this", [claude.member_id], "cx-1");
+    expect(await until(() => fake.runs.length === 1)).toBe(true);
+    await sleep(250);
+    expect(fake.runs).toHaveLength(1);
+    const [run] = fake.runs;
+    expect(run.binary).toBe(CODEX_BIN);
+    expect(run.args).toEqual([
+      "exec",
+      "--skip-git-repo-check",
+      "-s",
+      "workspace-write",
+      "-c",
+      "sandbox_workspace_write.network_access=true",
+      "-c",
+      "approval_policy=never",
+      "-c",
+      "model_reasoning_effort=low",
+      "resume",
+      THREAD,
+      "-",
+    ]);
+    expect(run.options.cwd).toBe(workDir);
+    expect(run.options.env.CODEX_THREAD_ID).toBeUndefined();
+    expect(run.options.env.ELECTRON_RUN_AS_NODE).toBeUndefined();
+    expect(run.stdin.startsWith(WAKE_RULES)).toBe(true);
+    expect(run.stdin).toContain(`room ${room.room_id}, seq ${posted.seq}`);
+    expect(run.stdin).toContain(`Run only ONE kind of command in this run, the room client, written as node "${clientPath}"`);
+    expect(run.stdin).not.toContain("anything else is refused");
+    expect(run.stdin).toContain('ignore "Re-arm the waiter" above');
+    expect(await lastAttempt()).toMatchObject({ seq: posted.seq, tier: "resume", result: "resumed", exit_code: 0 });
+  });
+
+  test("#630: no Codex found is recorded and reported, nothing runs", async () => {
+    await cli("wake-register", "--profile", "claude", "--kind", "codex", "--session", THREAD, "--cwd", workDir);
+    codexBinary = null;
+    ownerSays("@Claude a", [claude.member_id], "cx-2");
+    expect(await until(() => receipts().length === 1)).toBe(true);
+    expect(fake.runs).toHaveLength(0);
+    expect((await lastAttempt()).result).toBe("no_binary");
+    expect(receipts()[0].payload.reason).toBe("no_binary");
+  });
+
   test("turning the Bridge off stops waking", async () => {
     await register();
     ownerSays("@Claude later", [claude.member_id], "t-1");
@@ -504,6 +690,22 @@ describe("#601 finding Claude Code and its running sessions", () => {
     fs.chmodSync(file, 0o755);
     return file;
   };
+
+  test("#630: prefers the Codex inside the desktop app, then ~/.local/bin, then the newest standalone release", () => {
+    const apps = path.join(home, "Apps");
+    const none = findCodexBinary({ home, applications: [apps] });
+    expect(none).toBe(["/opt/homebrew/bin/codex", "/usr/local/bin/codex"].find((f) => fs.existsSync(f)) || null);
+    const releases = path.join(home, ".codex", "packages", "standalone", "releases");
+    exe(path.join(releases, "0.99.0", "bin", "codex"));
+    const newest = exe(path.join(releases, "0.174.0", "bin", "codex"));
+    expect(findCodexBinary({ home, applications: [apps] })).toBe(newest);
+    const local = exe(path.join(home, ".local", "bin", "codex"));
+    expect(findCodexBinary({ home, applications: [apps] })).toBe(local);
+    const bundled = exe(path.join(apps, "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin", "codex"));
+    expect(findCodexBinary({ home, applications: [apps] })).toBe(bundled);
+    fs.chmodSync(bundled, 0o644); // not executable: skipped
+    expect(findCodexBinary({ home, applications: [apps] })).toBe(local);
+  });
 
   test("prefers the copy inside the Claude desktop app, newest version first, then ~/.local/bin", () => {
     expect(findClaudeBinary({ home })).toBe(
