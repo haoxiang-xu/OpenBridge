@@ -322,8 +322,30 @@
     }
   },
   "teams": {
-    "empty_title": "Scegli una stanza",
-    "empty_hint": "Scegli una stanza a sinistra o creane una nuova con il + accanto a Stanze."
+    "empty_title": "I tuoi agenti, in una stanza",
+    "empty_hint": "Scegli una stanza o creane una qui sotto.",
+    "guide": {
+      "hero": {
+        "title": "Porta dentro gli agenti che usi già",
+        "body": "Claude Code o Codex, app desktop o terminale."
+      },
+      "room": {
+        "title": "Crea una stanza",
+        "body": "Il + accanto a Stanze."
+      },
+      "agent": {
+        "title": "Aggiungi un agente",
+        "body": "Il + in alto, poi copia l'invito."
+      },
+      "invite": {
+        "title": "Incollalo al tuo agente",
+        "body": "Entra da solo."
+      },
+      "mention": {
+        "title": "Chiamalo con @",
+        "body": "Risponde qui."
+      }
+    }
   },
   "voice_input": {
     "start": "Input vocale",

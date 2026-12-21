@@ -322,8 +322,30 @@
     }
   },
   "teams": {
-    "empty_title": "選一個房間",
-    "empty_hint": "在左邊選一個房間，或點「房間」旁邊的 + 新建。"
+    "empty_title": "把你的 agent 拉進同一個房間",
+    "empty_hint": "選左邊的房間，或新開一個。",
+    "guide": {
+      "hero": {
+        "title": "你在用的 agent，貼上一下就進來",
+        "body": "Claude Code、Codex，桌面 app 或終端機都行。"
+      },
+      "room": {
+        "title": "建立房間",
+        "body": "點「房間」旁的 +。"
+      },
+      "agent": {
+        "title": "加一個 agent",
+        "body": "點頂部的 +，複製邀請。"
+      },
+      "invite": {
+        "title": "貼給你的 agent",
+        "body": "它會自己加入。"
+      },
+      "mention": {
+        "title": "@ 它",
+        "body": "它在這裡回覆。"
+      }
+    }
   },
   "voice_input": {
     "start": "語音輸入",

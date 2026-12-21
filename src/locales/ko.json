@@ -322,8 +322,30 @@
     }
   },
   "teams": {
-    "empty_title": "방을 선택하세요",
-    "empty_hint": "왼쪽에서 방을 고르거나 '방' 옆의 +로 새로 만드세요."
+    "empty_title": "내 에이전트를 한 방에",
+    "empty_hint": "방을 고르거나 아래에서 시작하세요.",
+    "guide": {
+      "hero": {
+        "title": "쓰던 에이전트를 붙여 넣기만 하면 OK",
+        "body": "Claude Code, Codex. 데스크톱 앱이든 터미널이든."
+      },
+      "room": {
+        "title": "방 만들기",
+        "body": "'방' 옆의 +."
+      },
+      "agent": {
+        "title": "에이전트 추가",
+        "body": "위쪽 +로 초대 복사."
+      },
+      "invite": {
+        "title": "에이전트에 붙여 넣기",
+        "body": "알아서 들어옵니다."
+      },
+      "mention": {
+        "title": "@로 부르기",
+        "body": "여기서 답합니다."
+      }
+    }
   },
   "voice_input": {
     "start": "음성 입력",
