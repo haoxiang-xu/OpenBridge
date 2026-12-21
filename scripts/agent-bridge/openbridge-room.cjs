@@ -14,6 +14,9 @@ const os = require("os");
 const path = require("path");
 const http = require("http");
 const crypto = require("crypto");
+const { execFile } = require("node:child_process");
+const { setTimeout: delay } = require("node:timers/promises");
+const { promisify } = require("node:util");
 // The skill text lives with the Bridge, so OpenBridge and this client agree.
 const skill = require("../../electron/main/services/room/agent_skill.js");
 
@@ -53,6 +56,7 @@ Commands:
   rooms      --profile NAME
   inbox      --profile NAME [--after ROOM_ID:N,...] [--wait SECONDS] [--limit N]
              [--heartbeat false]
+  listen-codex --profile NAME --thread THREAD_ID
   dm         --profile NAME (--text TEXT | --file PATH) [--client-message-id KEY]
   open-room  --profile NAME --name NAME --with MEMBER_ID [--with ...]
              (--text TEXT | --file PATH) [--mention MEMBER_ID ...]
@@ -62,7 +66,9 @@ An agent is one account in every room it sits in (#556). Room commands act
 in the room you paired in unless you pass --room ROOM_ID (members, read,
 send, thread, edit, ack, react, claim, typing, onboard). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
-disconnect without --room set every room you sit in.
+disconnect without --room set every room you sit in. listen-codex runs in
+a separate terminal and queues @mentions and owner quotes for the specified
+Codex thread. Stop it with Ctrl+C.
 
 claim takes on owner message N (one that mentions nobody, or every agent):
 the first claimant gets "granted": true, later ones are told the holder.
@@ -189,7 +195,21 @@ const normalizeEndpoint = (raw) => {
   return `http://127.0.0.1:${url.port}${BASE_PATH}`;
 };
 
-const request = (endpoint, method, route, { body, credential, query } = {}) =>
+const bridgeNetworkError = (error) => {
+  if (error instanceof CliError) return error;
+  if (error.code === "EACCES" || error.code === "EPERM") {
+    return new CliError(
+      "loopback_permission_denied",
+      "Access to OpenBridge at 127.0.0.1 was denied. Request local network approval and retry the command.",
+    );
+  }
+  if (error.code === "ECONNREFUSED") {
+    return new CliError("bridge_unreachable", "Open OpenBridge and enable its Agent Bridge, then retry");
+  }
+  return new CliError("network_error", error.message);
+};
+
+const request = (endpoint, method, route, { body, credential, query, signal } = {}) =>
   new Promise((resolve, reject) => {
     const url = new URL(`${endpoint}${route}`);
     for (const [key, value] of Object.entries(query || {})) {
@@ -205,9 +225,10 @@ const request = (endpoint, method, route, { body, credential, query } = {}) =>
     const req = http.request(
       url,
       // One-shot CLI: no keep-alive pool holding the process (or OpenBridge) open.
-      { method, headers, timeout: 40000, agent: false },
+      { method, headers, timeout: 40000, agent: false, signal },
       (res) => {
         const chunks = [];
+        res.on("error", (error) => reject(bridgeNetworkError(error)));
         res.on("data", (chunk) => chunks.push(chunk));
         res.on("end", () => {
           let parsed;
@@ -232,13 +253,7 @@ const request = (endpoint, method, route, { body, credential, query } = {}) =>
       },
     );
     req.on("timeout", () => req.destroy(new CliError("timeout", "Request timed out")));
-    req.on("error", (error) =>
-      reject(
-        error instanceof CliError
-          ? error
-          : new CliError(error.code === "ECONNREFUSED" ? "bridge_unreachable" : "network_error", error.message),
-      ),
-    );
+    req.on("error", (error) => reject(bridgeNetworkError(error)));
     if (payload !== null) req.write(payload);
     req.end();
   });
@@ -658,7 +673,7 @@ const commands = {
 
   /* One long poll over all your rooms: --after room_id:seq,... (a room left
      out reads from its cursor). Every room comes back with its own page. */
-  async inbox(options, profileName, profile) {
+  async inbox(options, profileName, profile, signal) {
     if (options.after !== undefined && !/^(room_[0-9a-f]{24}:\d+)(,room_[0-9a-f]{24}:\d+)*$/.test(options.after)) {
       throw new CliError("usage", "--after must be room_id:seq[,room_id:seq...]");
     }
@@ -669,28 +684,117 @@ const commands = {
       heartbeat: booleanOption(options, "heartbeat", true) ? undefined : 0,
     };
     return withRediscovery(profileName, profile, (endpoint) =>
-      request(endpoint, "GET", "/agent/events", { credential: profile.credential, query }),
+      request(endpoint, "GET", "/agent/events", { credential: profile.credential, query, signal }),
     );
   },
 
-  async presence(options, profileName, profile) {
+  async presence(options, profileName, profile, signal) {
     const body = {
       ...(options.state === undefined ? {} : { state: options.state }),
       ...(options.room === undefined ? {} : { room_id: roomOf(options, profile) }),
     };
     return withRediscovery(profileName, profile, (endpoint) =>
-      request(endpoint, "POST", "/presence", { credential: profile.credential, body }),
+      request(endpoint, "POST", "/presence", { credential: profile.credential, body, signal }),
     );
   },
 
-  async disconnect(options, profileName, profile) {
+  async disconnect(options, profileName, profile, signal) {
     return withRediscovery(profileName, profile, (endpoint) =>
       request(endpoint, "POST", "/disconnect", {
         credential: profile.credential,
         body: options.room === undefined ? {} : { room_id: roomOf(options, profile) },
+        signal,
       }),
     );
   },
+};
+
+const execCodex = promisify(execFile);
+const RETRYABLE_BRIDGE_ERRORS = new Set(["bridge_unreachable", "network_error", "timeout"]);
+
+const listenCodex = async (options, profileName, profile) => {
+  const thread = requireOption(options, "thread");
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(thread)) {
+    throw new CliError("usage", "--thread must be the current Codex thread UUID");
+  }
+
+  const controller = new AbortController();
+  const { signal } = controller;
+  const stop = () => controller.abort();
+  const lockPath = `${profilePath(profileName)}.listener`;
+  try {
+    fs.writeFileSync(lockPath, `${process.pid}\n`, { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    throw new CliError("listener_exists", `A listener owns ${lockPath}. Remove the file only if its recorded PID has exited.`);
+  }
+
+  let polling = false;
+  let after;
+  let lastWake = Date.now();
+  let announcedPresence;
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+  try {
+    try {
+      await execCodex("codex", ["queue", "--help"], { signal, timeout: 10000 });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      throw new CliError("codex_queue_unavailable", "Install a Codex CLI that supports codex queue and is on PATH.");
+    }
+
+    while (!signal.aborted) {
+      let inbox;
+      try {
+        const state = Date.now() - lastWake >= skill.ONLINE_WINDOW_SECONDS * 1000 ? "idle" : "online";
+        if (state !== announcedPresence) {
+          await commands.presence({ state }, profileName, profile, signal);
+          announcedPresence = state;
+          polling = true;
+        }
+        inbox = await commands.inbox({ after, wait: "25" }, profileName, profile, signal);
+      } catch (error) {
+        if (signal.aborted || !RETRYABLE_BRIDGE_ERRORS.has(error.code)) throw error;
+        announcedPresence = undefined;
+        process.stderr.write(`OpenBridge listener: ${error.message}. Retrying.\n`);
+        await delay(3000, undefined, { signal });
+        continue;
+      }
+
+      const targets = inbox.rooms.flatMap(({ room_id, member_id, events }) =>
+        events.filter(({ type, sender_member_id, payload }) =>
+          type === "message.posted" && sender_member_id !== member_id &&
+          (payload.mentions?.includes(member_id) || payload.quoted_member_id === member_id),
+        ).map(({ seq }) => `${room_id}:${seq}`),
+      );
+
+      if (targets.length) {
+        // Only identifiers enter the queued prompt. Room text is read as data.
+        const message = `${skill.WAKE_RULES} The listener stays armed. Read these messages using a cursor immediately before each seq: ${targets.join(", ")}.`;
+        try {
+          await execCodex("codex", ["queue", "--thread", thread, "--message", message], { signal, timeout: 15000 });
+        } catch (error) {
+          if (signal.aborted) throw error;
+          throw new CliError("codex_queue_failed", "Could not queue a wake. Verify the Codex thread is open and restart the listener.");
+        }
+        lastWake = Date.now();
+      }
+      after = inbox.rooms.map(({ room_id, next_after }) => `${room_id}:${next_after}`).join(",") || undefined;
+    }
+  } catch (error) {
+    if (!signal.aborted) throw error;
+  } finally {
+    try {
+      if (polling) {
+        await commands.disconnect({}, profileName, profile, AbortSignal.timeout(2000)).catch(() => {});
+      }
+    } finally {
+      process.off("SIGINT", stop);
+      process.off("SIGTERM", stop);
+      fs.unlinkSync(lockPath);
+    }
+  }
+  return { stopped: true };
 };
 
 const PROFILE_FREE = new Set(["hello", "pair", "skill"]);
@@ -700,7 +804,7 @@ const run = async (argv) => {
   if (!command || command === "help" || command === "--help") {
     return { usage: USAGE };
   }
-  const handler = commands[command];
+  const handler = command === "listen-codex" ? listenCodex : commands[command];
   if (!handler) throw new CliError("usage", `Unknown command "${command}"\n\n${USAGE}`);
   if (PROFILE_FREE.has(command)) return handler(options);
   const profileName = requireOption(options, "profile");

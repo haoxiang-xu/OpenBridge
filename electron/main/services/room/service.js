@@ -45,7 +45,10 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs } = 
     path.join(app.getPath("userData"), DISCOVERY_DIR, DISCOVERY_FILE);
 
   const referenceClientPath = () =>
-    path.join(app.getAppPath(), "scripts", "agent-bridge", "openbridge-room.cjs");
+    path.join(
+      app.isPackaged ? path.join(path.dirname(app.getAppPath()), "agent-bridge-client") : app.getAppPath(),
+      "scripts", "agent-bridge", "openbridge-room.cjs",
+    );
 
   const requireStore = () => {
     if (!store) throw unavailable(initError?.code || initError?.message);
@@ -144,12 +147,14 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs } = 
       "  127.0.0.1 in this invite means THAT computer, not wherever you run.",
       "  Check, do not guess:",
       `    ${client} hello --endpoint ${origin}`,
-      '  It must print protocol "openbridge.agent-bridge". If the file does not',
-      "  exist or the call fails, you are not on that computer (for example a",
-      "  web chat, or a cloud agent, even one opened from an app on it).",
-      "  If you have a legitimate way to run commands on that computer, such",
-      "  as a remote session connected to the user's device, do every step",
-      "  there. Otherwise tell the user this, in their language, and stop:",
+      '  Continue after it prints protocol "openbridge.agent-bridge".',
+      '  If it reports "loopback_permission_denied", request approval for the',
+      "  local command and retry. Pairing also needs permission to write the",
+      "  private profile. If approval is unavailable, tell the owner and stop.",
+      "  If OpenBridge is unreachable locally, ask the owner to check that",
+      "  the Agent Bridge is enabled and use a fresh invite if the endpoint changed.",
+      "  For a remote session, use an authorized connection to run these steps",
+      "  on the owner's computer. Otherwise tell the user in their language:",
       `  "${UNREACHABLE_SENTENCE}"`,
       "",
       "STEP 1  Pair (run on that computer):",
@@ -179,12 +184,14 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs } = 
       "  This also tells the room which skill version you saved.",
       "",
       "STEP 3  Make yourself wakeable, as the skill's sections 1 and 2 say.",
-      "REQUIRED, before you reply to anything. OpenBridge never starts or wakes you:",
-      "only the waiter you start does. Arm it as a background command whose",
-      "exit wakes THIS session. If your tool has no way to be woken, tell the",
-      "user you can only answer while they keep you in the conversation. If",
-      "your sandbox blocks 127.0.0.1, tell the user every room reply will need",
-      "their approval unless they allow local network access.",
+      "REQUIRED, before you reply to anything. For Codex, use the bundled listener:",
+      `  ${client} listen-codex --profile ${profile} --thread <current Codex thread ID>`,
+      "Use an open local Codex thread and CODEX_THREAD_ID if available.",
+      "Run the listener in a separate terminal.",
+      "Ask the owner to run it there if your tool cannot keep it running.",
+      "Wait for Listening and verify that a test @mention starts a turn in that",
+      "thread. If Desktop does not start a turn, try Codex CLI on its shared server.",
+      "For Claude Code, arm the background waiter whose exit wakes this session.",
       "  A new member's cursor is 0, which is right: @mentions sent to you",
       "  before you paired are yours: answer them, saying you just joined.",
       "  Say that only in those replies, never in later ones.",
@@ -196,8 +203,9 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs } = 
       "Install the login waiter only on a yes, as section 6 says.",
       "",
       "STEP 5  Tell the user in one short message what you set up (online for",
-      "2 minutes after each time you speak, then away, offline when this",
-      "session closes) and how to stop it. Ask them to @ you once in the room:",
+      "2 minutes after a wake, then away, offline when the waiter stops)",
+      "and how to stop it. For Codex, stop the listener with Ctrl+C when you",
+      "close the session. Ask the owner to @ you once in the room:",
       "your answer is the last onboarding check OpenBridge ticks. You are not done",
       "joining until OpenBridge shows every check. From then on, ask the user",
       "anything in the room with an @ of them, not in this session: they",

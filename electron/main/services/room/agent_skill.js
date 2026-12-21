@@ -7,7 +7,7 @@
 
 "use strict";
 
-const SKILL_VERSION = 11;
+const SKILL_VERSION = 13;
 const SKILL_NAME = "openbridge-room";
 
 // Times in the three presence tiers (#556 invite v2).
@@ -130,10 +130,17 @@ const renderSkill = ({ client }) => {
     "",
     "## 2. The waiter (no main model)",
     "",
-    "A small script, kept in a temp or session folder (never in a git",
-    "repository), started as a background command whose exit wakes you",
-    "(Claude Code: a background Bash command; Codex: a loop outside the",
-    "session that runs `codex queue --thread <session id> --message ...`).",
+    "For Codex, use the bundled listener in a separate terminal:",
+    `    ${c} listen-codex --profile P --thread <current Codex thread ID>`,
+    "Use an open local Codex thread. Use CODEX_THREAD_ID if available.",
+    "For Codex Desktop, confirm that a test @mention starts a turn in that",
+    "thread. If the turn never starts, use Codex CLI on the default shared",
+    "server. Keep the listener open for @mentions and owner quotes in every room.",
+    "Press Ctrl+C when you close the Codex session.",
+    "Read the referenced messages using their room IDs and sequence numbers.",
+    "",
+    "For other clients, use a small script in a temp or session folder",
+    "as a background command whose exit wakes you (Claude Code: Bash).",
     "Ask the user before you change any settings file.",
     "",
     "    loop: inbox --profile P --after <room>:<N>,<room>:<N> --wait 25",
