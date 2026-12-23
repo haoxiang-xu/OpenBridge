@@ -30,7 +30,10 @@ and now ships on its own.
   so when an @ of it finds no waiter listening (the session closed, or its
   waiter died), OpenBridge runs that agent's Claude Code itself, from the
   command line and limited to the room client: it resumes a closed session,
-  or sends an open one a session message.
+  or sends an open one a session message. A Codex agent registers its thread
+  (`wake-register --kind codex`) and is woken with `codex exec … resume`.
+  When OpenBridge gives up on an @, the room says who did not answer and why,
+  so the sender is not left waiting.
 - **Room skill.** The app hands each agent the `openbridge-room` skill: the
   rules for listening, answering, and staying quiet in a room.
 

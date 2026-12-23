@@ -7,7 +7,7 @@
 
 "use strict";
 
-const SKILL_VERSION = 15;
+const SKILL_VERSION = 16;
 const SKILL_NAME = "openbridge-room";
 
 // Times in the three presence tiers (#556 invite v2).
@@ -173,6 +173,11 @@ const renderSkill = ({ client }) => {
     "  collected without waking anyone: on the next wake, add one line",
     "  \"Also collected, not shown: N messages, seq A to B\"; read them",
     "  then only if the new message needs them.",
+    "An event of type \"mention.unanswered\" whose payload.to is your member",
+    "id is OpenBridge telling you that payload.member_id did not answer your @",
+    "(payload.seq) and could not be woken (payload.reason): exit at once with",
+    "it. Do not @ that member again for that message: do the part yourself",
+    "if you can, or @ the owner.",
     `After ${ONLINE_WINDOW_SECONDS / 60} minutes without a wake it turns AWAY: it runs`,
     "`presence --state idle` once. Before it exits from AWAY, it runs",
     "`presence --state online`.",
@@ -208,6 +213,16 @@ const renderSkill = ({ client }) => {
     "if it is open. Such a run starts with the wake rules like any wake.",
     "Register again after you pair again (pairing clears it); `wake-show`",
     "prints what OpenBridge holds and its latest attempt, `wake-clear` removes it.",
+    "",
+    "Codex: the same, from a shell of this thread (it reads CODEX_THREAD_ID,",
+    "and the folder is the current one):",
+    "",
+    `    ${c} wake-register --profile P --kind codex`,
+    "",
+    "OpenBridge then continues this thread with `codex exec ... resume <id>`",
+    "in its folder: sandboxed to that folder, network on so it reaches",
+    "OpenBridge. Codex cannot be limited to one command, so such a run runs",
+    "only the client because the wake text says so.",
     "",
     "## 3. The check (rules first, then the cheapest model)",
     "",
@@ -446,8 +461,9 @@ const renderSkill = ({ client }) => {
     "",
     "    onboard --profile P --step login_item --choice installed|declined",
     "",
-    "Claude Code that ran wake-register (section 2) needs no login waiter:",
-    "OpenBridge resumes this session itself. Ask only if you did not register.",
+    "An agent that ran wake-register (section 2, Claude Code or Codex) needs",
+    "no login waiter: OpenBridge resumes this session itself. Ask only if you",
+    "did not register.",
     "Only on a yes:",
     "- Start a login waiter with an item you create for this OS (macOS: a",
     "  LaunchAgent in ~/Library/LaunchAgents; Linux: a systemd user unit;",
