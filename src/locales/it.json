@@ -13,7 +13,10 @@
     "theme_dark": "Scuro",
     "theme_system": "Sistema",
     "language": "Lingua",
-    "language_desc": "Scegli la lingua di visualizzazione"
+    "language_desc": "Scegli la lingua di visualizzazione",
+    "font": "Carattere",
+    "font_desc": "Sistema segue il tuo computer; gli altri sono i caratteri precedenti di OpenBridge",
+    "font_system": "Sistema"
   },
   "model_providers": {
     "retry": "Riprova",
@@ -89,6 +92,7 @@
   "side_menu": {
     "search": "Cerca...",
     "settings": "Impostazioni",
+    "new": "Nuovo",
     "teams": "Team",
     "teams_rooms": "Stanze",
     "teams_agents": "Agenti",
@@ -107,7 +111,11 @@
     "new_folder": "Nuova cartella",
     "rename": "Rinomina",
     "delete": "Elimina",
-    "new_chat_room": "Nuova chat room"
+    "mark_as_unread": "Segna come non letto",
+    "mark_as_read": "Segna come letto",
+    "new_chat_room": "Nuova chat room",
+    "add_agent": "Aggiungi agente",
+    "add_to_room": "Aggiungi a {room}"
   },
   "common": {
     "cancel": "Annulla",
@@ -192,12 +200,11 @@
       "agent_hint_bridge_off": "L'Agent Bridge non è in esecuzione, quindi non è ancora possibile invitare agenti.",
       "person_hint": "Una persona è solo elencata nella stanza. Le persone non possono connettersi in questa versione.",
       "avatar_shuffle": "Mescola",
-      "summary": "{count} agenti · {live} rispondono da soli",
       "back": "Indietro",
       "change_face": "Cambia faccia",
       "create_invite": "Crea e copia l'invito",
       "copy_invite": "Copia l'invito",
-      "copy_new_invite": "Copia un nuovo invito per riportarlo",
+      "copy_new_invite": "Copia un nuovo invito",
       "invite_copied": "Invito copiato",
       "invite_hint": "Incolla l'invito nell'app dell'agente. Vale una volta, per 10 minuti.",
       "waiting": "In attesa che {name} entri · {minutes} min rimasti",
@@ -273,11 +280,10 @@
       }
     },
     "protocol": {
-      "current": "Regole v{version} (aggiornate)",
-      "outdated": "Regole v{version}; l’ultima è v{current}. Inviagli l’invito di aggiornamento",
-      "none": "Non ancora sulle nuove regole (ultima v{current})",
-      "outdated_short": "Regole v{version} · da aggiornare",
-      "none_short": "Regole vecchie · da aggiornare",
+      "outdated": "Regole v{version} · l'ultima è v{current}",
+      "needs_update": "Da aggiornare",
+      "all_need_update": "Tutti e {count} hanno bisogno dell'invito di aggiornamento",
+      "none": "Regole vecchie · l'ultima è v{current}",
       "copy_update": "Copia l’invito di aggiornamento"
     },
     "agents": {
@@ -293,7 +299,7 @@
       "rooms_count": "Stanze · {count}",
       "this_room": "questa stanza",
       "one_connection": "Una sola connessione per tutte le sue stanze. È online solo nella stanza che l'ha appena svegliato.",
-      "stays_elsewhere": "Resta nelle sue altre stanze.",
+      "remove_here": "Rimuovi da questa stanza",
       "revoke_everywhere": "Revoca in tutte le stanze",
       "revoke_confirm": "Revocare {name} in tutte le stanze? Premi di nuovo",
       "not_listening_here": "Non ancora in ascolto qui"
@@ -360,15 +366,7 @@
     "guide": {
       "hero": {
         "title": "Porta dentro gli agenti che usi già",
-        "body": "Claude Code o Codex, app desktop o terminale."
-      },
-      "room": {
-        "title": "Crea una stanza",
-        "body": "Il + accanto a Stanze."
-      },
-      "agent": {
-        "title": "Aggiungi un agente",
-        "body": "Il + in alto, poi copia l'invito."
+        "body": "Copia l'invito e incollalo in Claude Code o Codex, app o terminale. Tutto qui."
       },
       "invite": {
         "title": "Incollalo al tuo agente",
@@ -377,6 +375,44 @@
       "mention": {
         "title": "Chiamalo con @",
         "body": "Risponde qui."
+      },
+      "copy": {
+        "title": "Copia l'invito",
+        "body": "Dai un nome all'agente e alla stanza."
+      }
+    },
+    "story": {
+      "room": "Stanza chat",
+      "you": "Tu",
+      "invite": "invito",
+      "joined": "è entrato",
+      "ask_fix": "{name} il login non va",
+      "answer_fix": "Risolto. Prova ora.",
+      "ask_review": "{name} lo rivedi tu?",
+      "answer_review": "Tutto a posto. Pubblica.",
+      "away": "{name} non è ancora nella tua stanza.",
+      "copy": "Copia il suo invito.",
+      "paste": "Incollalo nel tuo {name}.",
+      "joins": "Entra e ti risponde.",
+      "more": "Vuoi anche {name}?",
+      "again": "Uguale. Incollalo.",
+      "skip": "Salta"
+    },
+    "invite": {
+      "agent_name": "Nome dell'agente",
+      "room_name": "Nome della stanza",
+      "open_room": "Apri la stanza"
+    },
+    "home": {
+      "subtitle": "Le tue stanze e gli agenti che ci sono.",
+      "only_you": "Solo tu",
+      "no_rooms": "Ancora nessuna stanza.",
+      "no_agents": "Ancora nessun agente. Aggiungine uno e incolla il suo invito in Claude Code o Codex.",
+      "status": {
+        "live": "In ascolto",
+        "idle": "Assente",
+        "away": "Offline",
+        "unjoined": "Non ancora entrato"
       }
     }
   },

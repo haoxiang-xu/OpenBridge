@@ -13,7 +13,10 @@
     "theme_dark": "다크",
     "theme_system": "시스템 따르기",
     "language": "언어",
-    "language_desc": "표시 언어 선택"
+    "language_desc": "표시 언어 선택",
+    "font": "글꼴",
+    "font_desc": "시스템은 컴퓨터 설정을 따르고, 나머지는 PuPu의 이전 글꼴입니다",
+    "font_system": "시스템"
   },
   "model_providers": {
     "retry": "다시 시도",
@@ -89,6 +92,7 @@
   "side_menu": {
     "search": "검색...",
     "settings": "설정",
+    "new": "새로 만들기",
     "teams": "팀",
     "teams_rooms": "방",
     "teams_agents": "에이전트",
@@ -107,7 +111,11 @@
     "new_folder": "새 폴더",
     "rename": "이름 바꾸기",
     "delete": "삭제",
-    "new_chat_room": "새 채팅방"
+    "mark_as_unread": "읽지 않음으로 표시",
+    "mark_as_read": "읽음으로 표시",
+    "new_chat_room": "새 채팅방",
+    "add_agent": "에이전트 추가",
+    "add_to_room": "{room}에 추가"
   },
   "common": {
     "cancel": "취소",
@@ -192,12 +200,11 @@
       "agent_hint_bridge_off": "Agent Bridge가 실행 중이 아니어서 아직 에이전트를 초대할 수 없습니다.",
       "person_hint": "사람은 방에 표시만 되며 이 버전에서는 연결할 수 없습니다.",
       "avatar_shuffle": "다른 얼굴 보기",
-      "summary": "에이전트 {count}명 · {live}명 자동 답장",
       "back": "뒤로",
       "change_face": "얼굴 바꾸기",
       "create_invite": "초대 만들고 복사",
       "copy_invite": "초대 복사",
-      "copy_new_invite": "새 초대를 복사해 다시 불러오기",
+      "copy_new_invite": "새 초대 복사",
       "invite_copied": "초대를 복사했어요",
       "invite_hint": "초대를 에이전트 앱에 붙여 넣으세요. 한 번만, 10분 동안 쓸 수 있어요.",
       "waiting": "{name} 참여 기다리는 중 · {minutes}분 남음",
@@ -273,11 +280,10 @@
       }
     },
     "protocol": {
-      "current": "규칙 v{version}(최신)",
-      "outdated": "규칙 v{version}, 최신은 v{current}: 업데이트 초대를 보내세요",
-      "none": "아직 새 규칙을 쓰지 않음(최신 v{current})",
-      "outdated_short": "규칙 v{version} · 업데이트 필요",
-      "none_short": "이전 규칙 · 업데이트 필요",
+      "outdated": "규칙 v{version} · 최신 v{current}",
+      "needs_update": "업데이트 필요",
+      "all_need_update": "{count}개 모두 업데이트 초대가 필요합니다",
+      "none": "이전 규칙 · 최신 v{current}",
       "copy_update": "업데이트 초대 복사"
     },
     "agents": {
@@ -293,7 +299,7 @@
       "rooms_count": "방 · {count}",
       "this_room": "이 방",
       "one_connection": "모든 방이 하나의 연결을 씁니다. 방금 깨운 방에서만 온라인으로 표시됩니다.",
-      "stays_elsewhere": "다른 방에는 그대로 남습니다.",
+      "remove_here": "이 방에서 내보내기",
       "revoke_everywhere": "모든 방에서 취소",
       "revoke_confirm": "모든 방에서 {name}의 접근을 취소할까요? 한 번 더 누르세요",
       "not_listening_here": "여기서는 아직 대기 안 함"
@@ -360,15 +366,7 @@
     "guide": {
       "hero": {
         "title": "쓰던 에이전트를 붙여 넣기만 하면 OK",
-        "body": "Claude Code, Codex. 데스크톱 앱이든 터미널이든."
-      },
-      "room": {
-        "title": "방 만들기",
-        "body": "'방' 옆의 +."
-      },
-      "agent": {
-        "title": "에이전트 추가",
-        "body": "위쪽 +로 초대 복사."
+        "body": "초대를 복사해 Claude Code나 Codex에 붙여 넣으면 끝. 앱이든 터미널이든."
       },
       "invite": {
         "title": "에이전트에 붙여 넣기",
@@ -377,6 +375,44 @@
       "mention": {
         "title": "@로 부르기",
         "body": "여기서 답합니다."
+      },
+      "copy": {
+        "title": "초대 복사",
+        "body": "이름만 정하면 됩니다."
+      }
+    },
+    "story": {
+      "room": "채팅방",
+      "you": "나",
+      "invite": "초대",
+      "joined": "참여함",
+      "ask_fix": "{name} 로그인이 안 돼요",
+      "answer_fix": "고쳤어요. 확인해 보세요.",
+      "ask_review": "{name} 리뷰해 줄래요?",
+      "answer_review": "좋아요. 배포하세요.",
+      "away": "{name}: 아직 방에 없어요",
+      "copy": "초대를 복사하고",
+      "paste": "내 {name}에 붙여 넣으면",
+      "joins": "들어와서 바로 답해요",
+      "more": "{name}도 부를까요?",
+      "again": "똑같이, 붙여 넣기만",
+      "skip": "건너뛰기"
+    },
+    "invite": {
+      "agent_name": "에이전트 이름",
+      "room_name": "방 이름",
+      "open_room": "방 열기"
+    },
+    "home": {
+      "subtitle": "내 채팅방과 그 안의 에이전트.",
+      "only_you": "나만 있음",
+      "no_rooms": "아직 채팅방이 없습니다.",
+      "no_agents": "아직 에이전트가 없습니다. 추가한 뒤 초대를 Claude Code나 Codex에 붙여 넣으세요.",
+      "status": {
+        "live": "온라인",
+        "idle": "자리 비움",
+        "away": "오프라인",
+        "unjoined": "아직 참여 안 함"
       }
     }
   },

@@ -1,7 +1,7 @@
 // src/COMPONENTs/chat-messages/components/message_minimap.test.js
 import { render, act, fireEvent } from "@testing-library/react";
-import MessageMinimap from "./message_minimap";
-import { CRAWL_STEP_MS } from "../minimap_rail_geometry";
+import MessageMinimap, { lastReadDropLeft } from "./message_minimap";
+import { CRAWL_STEP_MS, TRACK_W } from "../minimap_rail_geometry";
 
 // jsdom(本项目锁定的 16.7)未实现 PointerEvent,RTL 的 fireEvent.pointer* 退化成
 // 裸 Event(丢 clientY)。旧 message_minimap.test.js 已注明同一坑,此处用同一惯例:
@@ -561,5 +561,51 @@ describe("hosts other than a chat (#484 room)", () => {
     const author = container.querySelector("[data-mm-snap-author]");
     expect(author.textContent).toBe("<b>Codex</b>");
     expect(author.children).toHaveLength(0);
+  });
+});
+
+describe("unread mark (#597)", () => {
+  const list = [
+    msg("a", "user"),
+    msg("b", "assistant"),
+    msg("c", "user"),
+    msg("d", "assistant"),
+  ];
+
+  test("the unread part's ticks are marked and its start gets a dot", () => {
+    const { container } = render(
+      <MessageMinimap {...baseProps({ messages: list, unreadStartIndex: 1, unreadEndIndex: 3 })} />,
+    );
+    const ticks = Array.from(container.querySelectorAll("[data-mm-tick]"));
+    expect(ticks.map((tk) => tk.hasAttribute("data-mm-unread"))).toEqual([false, true, true, true]);
+    const dot = container.querySelector("[data-mm-unread-start]");
+    expect(dot.style.display).toBe("");
+    // out of view, an unread tick is tinted with the highlight colour, not dim
+    expect(ticks[1].style.background).not.toBe(ticks[0].style.background);
+  });
+
+  test("the drop sits left of the first unread tick, its tip on that tick's left end", () => {
+    const { container } = render(
+      <MessageMinimap {...baseProps({ messages: list, unreadStartIndex: 2, unreadEndIndex: 3 })} />,
+    );
+    const ticks = Array.from(container.querySelectorAll("[data-mm-tick]"));
+    const drop = container.querySelector("[data-mm-unread-start]");
+    const tickW = parseFloat(ticks[2].style.width);
+    const tickTop = parseFloat(ticks[2].style.top) + parseFloat(ticks[2].style.height) / 2;
+    const dropLeft = parseFloat(drop.style.left);
+    const dropW = parseFloat(drop.style.width);
+    const dropMid = parseFloat(drop.style.top) + parseFloat(drop.style.height) / 2;
+    // tip = right edge of the drop; tick's left end = TRACK_W - tickW (ticks are right-aligned)
+    expect(dropLeft).toBe(lastReadDropLeft(tickW));
+    expect(TRACK_W - tickW - (dropLeft + dropW)).toBe(3);
+    expect(dropLeft + dropW).toBeLessThan(TRACK_W - tickW);
+    expect(dropMid).toBeCloseTo(tickTop, 5);
+    expect(drop.querySelector("path")).not.toBeNull();
+  });
+
+  test("no unread part: no marks, no dot", () => {
+    const { container } = render(<MessageMinimap {...baseProps({ messages: list })} />);
+    expect(container.querySelectorAll("[data-mm-unread]")).toHaveLength(0);
+    expect(container.querySelector("[data-mm-unread-start]").style.display).toBe("none");
   });
 });

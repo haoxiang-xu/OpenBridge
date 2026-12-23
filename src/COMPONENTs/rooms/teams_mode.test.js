@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { ConfigContext, LocaleContext, NavigationContext } from "../../CONTAINERs/config/context";
 import RoomWorkspaceHost from "./room_workspace_host";
 import { buildAgentExplorer } from "../side-menu/side_menu_teams_pane";
@@ -30,42 +30,34 @@ describe("Teams mode", () => {
        in with a pasted invite. */
     expect(screen.getByTestId("teams-guide-hero")).toHaveTextContent("Bring in the agents you already use");
     expect(screen.getByTestId("teams-guide-hero")).toHaveTextContent("Claude Code or Codex");
-    /* The picture guide: four numbered steps, in the order they are done. */
+    /* The picture guide: three numbered steps, in the order they are done. */
     const steps = screen.getAllByTestId("teams-guide-step");
-    expect(steps.map((s) => s.getAttribute("data-step"))).toEqual(["room", "agent", "invite", "mention"]);
+    expect(steps.map((s) => s.getAttribute("data-step"))).toEqual(["copy", "invite", "mention"]);
     /* The drawings are hidden from assistive tech; the words carry each step. */
     for (const drawing of screen.getAllByTestId("teams-guide-drawing")) {
       expect(drawing.getAttribute("aria-hidden")).toBe("true");
     }
     const words = screen.getAllByTestId("teams-guide-words").map((w) => w.textContent);
     expect(words).toEqual([
-      "1Make a room+ next to Rooms.",
-      "2Add an agent+ at the top, then copy the invite.",
-      "3Paste it to your agentIt joins on its own.",
-      "4@ itIt answers here.",
+      "1Copy the inviteName the agent and its room.",
+      "2Paste it to your agentIt joins on its own.",
+      "3@ itIt answers here.",
     ]);
     unmount();
     renderHost("chat");
     expect(screen.queryByTestId("teams-empty-state")).toBeNull();
   });
 
-  test("the guide's lines end as plain closed strokes: no dash is left once drawn", () => {
-    jest.useFakeTimers();
-    try {
-      renderHost("teams");
-      const dashed = () =>
-        screen.getAllByTestId("teams-guide-drawing").flatMap((svg) =>
-          // eslint-disable-next-line testing-library/no-node-access
-          Array.from(svg.querySelectorAll("path")).filter((path) => path.style.strokeDasharray),
-        );
-      expect(dashed().length).toBeGreaterThan(0);
-      act(() => {
-        jest.advanceTimersByTime(10000);
-      });
-      expect(dashed()).toEqual([]);
-    } finally {
-      jest.useRealTimers();
-    }
+  test("the guide is drawn in filled shapes only: no line drawings (#621)", () => {
+    renderHost("teams");
+    // eslint-disable-next-line testing-library/no-node-access
+    const shapes = Array.from(screen.getByTestId("teams-guide").querySelectorAll("svg *"));
+    expect(shapes.length).toBeGreaterThan(0);
+    const stroked = shapes.filter((el) => {
+      const stroke = el.getAttribute("stroke");
+      return (stroke && stroke !== "none") || el.getAttribute("fill") === "none";
+    });
+    expect(stroked).toEqual([]);
   });
 
   test("the Teams agent list: one row per account, filtered by name, opens its contact page", () => {
@@ -143,14 +135,14 @@ describe("Teams side menu lists (#484)", () => {
           roomData={{ "room:r1": { type: "file", label: "Board" } }}
           roomRoot={["room:r1"]}
           agents={[{ agent_id: "agt_a", display_name: "Codex", rooms: [] }]}
-          onNewRoom={jest.fn()}
+          onNewMenu={jest.fn()}
         />
       </ConfigContext.Provider>,
     );
-    // The Explorer root has no test id; the pane's children are its blocks.
-    // eslint-disable-next-line testing-library/no-node-access
-    const lists = [...screen.getByTestId("side-menu-teams-pane").children].filter(
-      (node) => !node.dataset.testid,
+    // Each list sits in its fold; the Explorer root is the fold's content.
+    const lists = ["side-menu-teams-rooms-list", "side-menu-teams-agents-list"].map(
+      // eslint-disable-next-line testing-library/no-node-access
+      (id) => screen.getByTestId(id).firstChild.firstChild,
     );
     expect(lists).toHaveLength(2);
     lists.forEach((list) => expect(list).toHaveStyle({ paddingTop: "4px", paddingBottom: "4px" }));

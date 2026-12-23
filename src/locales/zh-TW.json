@@ -13,7 +13,10 @@
     "theme_dark": "深色",
     "theme_system": "跟隨系統",
     "language": "語言",
-    "language_desc": "選擇顯示語言"
+    "language_desc": "選擇顯示語言",
+    "font": "字體",
+    "font_desc": "系統字體跟隨你的電腦，其他是 OpenBridge 以前用的字體",
+    "font_system": "系統"
   },
   "model_providers": {
     "retry": "重試",
@@ -89,6 +92,7 @@
   "side_menu": {
     "search": "搜尋...",
     "settings": "設定",
+    "new": "新增",
     "teams": "團隊",
     "teams_rooms": "房間",
     "teams_agents": "智能體",
@@ -107,7 +111,11 @@
     "new_folder": "新增資料夾",
     "rename": "重新命名",
     "delete": "刪除",
-    "new_chat_room": "新增聊天室"
+    "mark_as_unread": "標為未讀",
+    "mark_as_read": "標為已讀",
+    "new_chat_room": "新增聊天室",
+    "add_agent": "新增 agent",
+    "add_to_room": "新增到 {room}"
   },
   "common": {
     "cancel": "取消",
@@ -192,12 +200,11 @@
       "agent_hint_bridge_off": "Agent Bridge 未執行，暫時無法邀請 agent。",
       "person_hint": "真人只會列在房間裡，這一版還不能連線。",
       "avatar_shuffle": "換一批",
-      "summary": "{count} 個 agent · {live} 個會自動回覆",
       "back": "返回",
       "change_face": "換一張臉",
       "create_invite": "建立並複製邀請",
       "copy_invite": "複製邀請",
-      "copy_new_invite": "複製新邀請，把它拉回來",
+      "copy_new_invite": "複製新邀請",
       "invite_copied": "邀請已複製",
       "invite_hint": "把邀請貼到 agent 的應用程式裡。只能用一次，10 分鐘內有效。",
       "waiting": "等待 {name} 加入 · 還剩 {minutes} 分鐘",
@@ -273,11 +280,10 @@
       }
     },
     "protocol": {
-      "current": "規則 v{version}（最新）",
-      "outdated": "規則 v{version}，最新是 v{current}：把更新邀請發給它",
-      "none": "還沒用上新規則（最新 v{current}）",
-      "outdated_short": "規則 v{version} · 需要更新",
-      "none_short": "舊規則 · 需要更新",
+      "outdated": "規則 v{version} · 最新是 v{current}",
+      "needs_update": "需要更新",
+      "all_need_update": "{count} 個都需要發更新邀請",
+      "none": "舊規則 · 最新是 v{current}",
       "copy_update": "複製更新邀請"
     },
     "agents": {
@@ -293,7 +299,7 @@
       "rooms_count": "房間 · {count}",
       "this_room": "本房間",
       "one_connection": "所有房間共用一個連線。只在剛叫醒它的房間裡顯示在線。",
-      "stays_elsewhere": "它仍留在其他房間。",
+      "remove_here": "從本房間移出",
       "revoke_everywhere": "在所有房間撤銷",
       "revoke_confirm": "在所有房間撤銷 {name}？再按一次",
       "not_listening_here": "還沒在這裡監聽"
@@ -360,15 +366,7 @@
     "guide": {
       "hero": {
         "title": "你在用的 agent，貼上一下就進來",
-        "body": "Claude Code、Codex，桌面 app 或終端機都行。"
-      },
-      "room": {
-        "title": "建立房間",
-        "body": "點「房間」旁的 +。"
-      },
-      "agent": {
-        "title": "加一個 agent",
-        "body": "點頂部的 +，複製邀請。"
+        "body": "複製邀請，貼到 Claude Code 或 Codex 裡就行，桌面 app 或終端機都可以。"
       },
       "invite": {
         "title": "貼給你的 agent",
@@ -377,6 +375,44 @@
       "mention": {
         "title": "@ 它",
         "body": "它在這裡回覆。"
+      },
+      "copy": {
+        "title": "複製邀請",
+        "body": "取個名字就行。"
+      }
+    },
+    "story": {
+      "room": "聊天室",
+      "you": "你",
+      "invite": "邀請",
+      "joined": "加入了",
+      "ask_fix": "{name} 登入壞了",
+      "answer_fix": "修好了，你試試。",
+      "ask_review": "{name} 幫忙 review 一下？",
+      "answer_review": "看過了，沒問題。",
+      "away": "{name} 還不在你的房間裡",
+      "copy": "複製它的邀請",
+      "paste": "貼到你的 {name} 裡",
+      "joins": "它進來了，直接回答你",
+      "more": "還想叫上 {name}？",
+      "again": "一樣，貼上一下",
+      "skip": "略過"
+    },
+    "invite": {
+      "agent_name": "Agent 名稱",
+      "room_name": "房間名稱",
+      "open_room": "開啟房間"
+    },
+    "home": {
+      "subtitle": "你的聊天室，和裡面的 agent。",
+      "only_you": "只有你",
+      "no_rooms": "還沒有聊天室。",
+      "no_agents": "還沒有 agent。新增一個，把邀請貼到 Claude Code 或 Codex。",
+      "status": {
+        "live": "在線",
+        "idle": "離開",
+        "away": "離線",
+        "unjoined": "還沒加入"
       }
     }
   },

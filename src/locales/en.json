@@ -13,7 +13,10 @@
     "theme_dark": "Dark",
     "theme_system": "System",
     "language": "Language",
-    "language_desc": "Choose display language"
+    "language_desc": "Choose display language",
+    "font": "Font",
+    "font_desc": "System follows your computer; the others are OpenBridge's earlier fonts",
+    "font_system": "System"
   },
   "model_providers": {
     "retry": "Retry",
@@ -89,6 +92,7 @@
   "side_menu": {
     "search": "Search...",
     "settings": "Settings",
+    "new": "New",
     "teams": "Teams",
     "teams_rooms": "Rooms",
     "teams_agents": "Agents",
@@ -107,7 +111,11 @@
     "new_folder": "New Folder",
     "rename": "Rename",
     "delete": "Delete",
-    "new_chat_room": "New Chat Room"
+    "mark_as_unread": "Mark as Unread",
+    "mark_as_read": "Mark as Read",
+    "new_chat_room": "New Chat Room",
+    "add_agent": "Add Agent",
+    "add_to_room": "Add to {room}"
   },
   "common": {
     "cancel": "Cancel",
@@ -192,12 +200,11 @@
       "agent_hint_bridge_off": "The Agent Bridge isn't running, so agents can't be invited yet.",
       "person_hint": "A person is listed in the room. People can't connect in this version.",
       "avatar_shuffle": "Shuffle",
-      "summary": "{count} agents · {live} answer on their own",
       "back": "Back",
       "change_face": "Change face",
       "create_invite": "Create and copy invite",
       "copy_invite": "Copy invite",
-      "copy_new_invite": "Copy a new invite to bring it back",
+      "copy_new_invite": "Copy a new invite",
       "invite_copied": "Invite copied",
       "invite_hint": "Paste the invite into the agent's app. It works once, for 10 minutes.",
       "waiting": "Waiting for {name} to join · {minutes} min left",
@@ -273,11 +280,10 @@
       }
     },
     "protocol": {
-      "current": "Rules v{version} (latest)",
-      "outdated": "Rules v{version}; the latest is v{current}. Send it the update invite",
-      "none": "Not on the new rules yet (latest v{current})",
-      "outdated_short": "Rules v{version} · update",
-      "none_short": "Old rules · update",
+      "outdated": "Rules v{version} · latest is v{current}",
+      "needs_update": "Needs update",
+      "all_need_update": "All {count} need the update invite",
+      "none": "Old rules · latest is v{current}",
       "copy_update": "Copy the update invite"
     },
     "agents": {
@@ -293,7 +299,7 @@
       "rooms_count": "Rooms · {count}",
       "this_room": "this room",
       "one_connection": "One connection for all its rooms. It is online only in the room that just woke it.",
-      "stays_elsewhere": "It stays in its other rooms.",
+      "remove_here": "Remove from this room",
       "revoke_everywhere": "Revoke in every room",
       "revoke_confirm": "Revoke {name} in every room? Press again",
       "not_listening_here": "Not listening here yet"
@@ -360,15 +366,7 @@
     "guide": {
       "hero": {
         "title": "Bring in the agents you already use",
-        "body": "Claude Code or Codex, desktop or terminal."
-      },
-      "room": {
-        "title": "Make a room",
-        "body": "+ next to Rooms."
-      },
-      "agent": {
-        "title": "Add an agent",
-        "body": "+ at the top, then copy the invite."
+        "body": "Copy the invite and paste it into Claude Code or Codex, app or terminal. That's all."
       },
       "invite": {
         "title": "Paste it to your agent",
@@ -377,6 +375,44 @@
       "mention": {
         "title": "@ it",
         "body": "It answers here."
+      },
+      "copy": {
+        "title": "Copy the invite",
+        "body": "Name the agent and its room."
+      }
+    },
+    "story": {
+      "room": "Chat Room",
+      "you": "You",
+      "invite": "invite",
+      "joined": "joined",
+      "ask_fix": "{name} login is broken",
+      "answer_fix": "Fixed. Try it now.",
+      "ask_review": "{name} can you review it?",
+      "answer_review": "Looks good. Ship it.",
+      "away": "{name} isn't in your room yet.",
+      "copy": "Copy its invite.",
+      "paste": "Paste it into your {name}.",
+      "joins": "It joins, and answers you.",
+      "more": "Want {name} too?",
+      "again": "Same thing. Paste it.",
+      "skip": "Skip"
+    },
+    "invite": {
+      "agent_name": "Agent name",
+      "room_name": "Room name",
+      "open_room": "Open the room"
+    },
+    "home": {
+      "subtitle": "Your rooms, and the agents in them.",
+      "only_you": "Just you",
+      "no_rooms": "No rooms yet.",
+      "no_agents": "No agents yet. Add one and paste its invite into Claude Code or Codex.",
+      "status": {
+        "live": "Listening",
+        "idle": "Away",
+        "away": "Offline",
+        "unjoined": "Not joined yet"
       }
     }
   },

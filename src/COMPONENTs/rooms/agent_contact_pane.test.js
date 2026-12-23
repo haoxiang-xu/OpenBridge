@@ -103,7 +103,7 @@ describe("AgentPane (#556)", () => {
     render(<AgentPane agent={agent()} skillVersion={4} onChanged={onChanged} />);
     await act(async () => {});
     expect(screen.queryByTestId("agent-rename-input")).toBeNull();
-    fireEvent.click(screen.getByTestId("agent-rename"));
+    fireEvent.click(screen.getByTestId("agent-name-edit"));
     const input = within(screen.getByTestId("agent-rename-input")).getByRole("textbox");
     expect(input.value).toBe("Codex");
     // Unchanged name: nothing to save.
@@ -114,6 +114,71 @@ describe("AgentPane (#556)", () => {
     });
     expect(window.roomAPI.updateAgent).toHaveBeenCalledWith("agt_c", { display_name: "Reviewer" });
     expect(screen.queryByTestId("agent-rename-input")).toBeNull();
+  });
+
+  test("the pencils by the name and the face edit them in place, at the top (#484)", async () => {
+    window.roomAPI = {
+      listRooms: jest.fn(async () => ({ rooms })),
+      updateAgent: jest.fn(async () => ({ agent: {} })),
+    };
+    render(<AgentPane agent={agent()} skillVersion={4} />);
+    await act(async () => {});
+    const heading = screen.getByTestId("agent-heading");
+    expect(heading.textContent).toContain("Codex");
+
+    // The name's pencil turns the title into the field, focused; Escape and
+    // Cancel both put the title back untouched.
+    fireEvent.click(screen.getByTestId("agent-name-edit"));
+    let input = within(heading).getByRole("textbox");
+    expect(input.value).toBe("Codex");
+    expect(document.activeElement).toBe(input);
+    fireEvent.click(within(heading).getByTestId("agent-rename-cancel"));
+    expect(within(heading).queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByTestId("agent-name-edit"));
+    fireEvent.keyDown(within(heading).getByRole("textbox"), { key: "Escape" });
+    expect(within(heading).queryByRole("textbox")).toBeNull();
+    expect(window.roomAPI.updateAgent).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("agent-name-edit"));
+    input = within(heading).getByRole("textbox");
+    fireEvent.change(input, { target: { value: "Reviewer" } });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: "Enter" });
+    });
+    expect(window.roomAPI.updateAgent).toHaveBeenCalledWith("agt_c", { display_name: "Reviewer" });
+    expect(within(heading).queryByRole("textbox")).toBeNull();
+
+    // The face's pencil opens the faces right under it, not at the bottom.
+    const identity = screen.getByTestId("agent-identity");
+    expect(within(identity).queryByTestId("room-avatar-choices")).toBeNull();
+    fireEvent.click(screen.getByTestId("agent-face-edit"));
+    expect(screen.getByTestId("agent-face-edit").getAttribute("aria-expanded")).toBe("true");
+    expect(within(identity).getByTestId("room-avatar-choices")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(identity).getAllByTestId("room-avatar-choice")[1]);
+    });
+    expect(window.roomAPI.updateAgent).toHaveBeenLastCalledWith("agt_c", { avatar: expect.stringMatching(/^face:/) });
+    expect(within(identity).queryByTestId("room-avatar-choices")).toBeNull();
+  });
+
+  test("the bottom keeps only the update invite: no second rename or face row (#484)", async () => {
+    window.roomAPI = { listRooms: jest.fn(async () => ({ rooms })) };
+    render(<AgentPane agent={agent()} skillVersion={4} />);
+    await act(async () => {});
+    expect(screen.queryByTestId("agent-rename")).toBeNull();
+    expect(screen.queryByTestId("agent-change-face")).toBeNull();
+    expect(within(screen.getByTestId("agent-actions")).getAllByRole("button").map((b) => b.getAttribute("data-testid"))).toEqual([
+      "agent-copy-update",
+    ]);
+  });
+
+  test("an agent with no seat has no actions group at all, not an empty panel (#484)", async () => {
+    window.roomAPI = { listRooms: jest.fn(async () => ({ rooms })) };
+    render(<AgentPane agent={agent({ rooms: [] })} skillVersion={4} />);
+    await act(async () => {});
+    expect(screen.queryByTestId("agent-actions")).toBeNull();
+    expect(screen.getByTestId("agent-name-edit")).toBeTruthy();
+    expect(screen.getByTestId("agent-face-edit")).toBeTruthy();
   });
 
   test("a revoked agent offers no revoke, and says a new invite brings it back", async () => {

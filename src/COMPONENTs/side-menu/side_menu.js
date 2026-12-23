@@ -28,9 +28,15 @@ import { useTranslation } from "../../BUILTIN_COMPONENTs/mini_react/use_translat
 import SuspenseFallback from "../../BUILTIN_COMPONENTs/suspense/suspense_fallback";
 import PanelResizeHandle, {
   RESIZE_HANDLE_WIDTH as PANEL_RESIZE_HANDLE_WIDTH,
+  PILL_WIDTH as PANEL_RESIZE_PILL_WIDTH,
 } from "../../BUILTIN_COMPONENTs/panel/panel_resize_handle";
 import SideMenuBreadcrumb from "./side_menu_breadcrumb";
-import SideMenuTeamsPane from "./side_menu_teams_pane";
+import { SCROLLBAR_THICKNESS } from "../../BUILTIN_COMPONENTs/class/scrollable";
+import SideMenuTeamsPane, { buildTeamsContextMenuItems } from "./side_menu_teams_pane";
+import {
+  SIDE_MENU_ROW_RADIUS,
+  sideMenuNavButtonStyle,
+} from "./side_menu_metrics";
 import useAgentAccounts from "../rooms/use_agent_accounts";
 import {
   SIDE_MENU_WIDTH,
@@ -42,9 +48,13 @@ import {
   closeRoom,
   createRoom,
   deleteRoom,
+  openAgent,
   openRoom,
   refreshRooms,
   renameRoom,
+  requestAddAgent,
+  roomsClient,
+  setRoomRead,
   useRoomsState,
 } from "../../SERVICEs/rooms_store";
 import {
@@ -55,10 +65,21 @@ import {
 import SideMenuMessageResults from "./side_menu_message_results";
 import { requestMessageFocus } from "../../SERVICEs/message_focus";
 
-/* The side menu's resize handle owns its right-hand 12px strip, so the
-   pane's overlay thumb runs in the column just left of it (over the rows'
-   right edge, clear of their text), never on top of the handle's pill. */
-const PANE_SCROLLBAR_WALL = PANEL_RESIZE_HANDLE_WIDTH;
+/* The side menu's resize handle owns its right-hand 12px strip, its pill
+   centred in it. The pane's overlay thumb runs between the rows and that
+   pill, with the same gap on both sides: pill to thumb, and thumb to the
+   rows' highlight (an Explorer row's wash stops 3px short of its box). The
+   search bar shares the pane's content edges. */
+const PANE_SCROLLBAR_GAP = 6;
+const EXPLORER_ROW_WASH_INSET = 3;
+const PILL_LEFT_FROM_EDGE = (PANEL_RESIZE_HANDLE_WIDTH + PANEL_RESIZE_PILL_WIDTH) / 2;
+const PANE_SCROLLBAR_WALL = PILL_LEFT_FROM_EDGE + PANE_SCROLLBAR_GAP;
+const PANE_PADDING_X = 12;
+const PANE_PADDING_RIGHT =
+  PANE_SCROLLBAR_WALL +
+  SCROLLBAR_THICKNESS +
+  PANE_SCROLLBAR_GAP -
+  EXPLORER_ROW_WASH_INSET;
 
 /* eslint-disable import/first -- dynamic import() inside lazy() is not a static import */
 const SettingsModal = lazy(() =>
@@ -106,6 +127,7 @@ const SideMenu = () => {
     ? roomsState.rooms.find((room) => room.room_id === activeRoomId) || null
     : null;
   const teamsAccounts = useAgentAccounts(roomsState.available);
+  const reloadTeamsAccounts = teamsAccounts.reload;
   const teamsAgent = roomsState.activeAgentId
     ? teamsAccounts.agents.find((agent) => agent.agent_id === roomsState.activeAgentId) || null
     : null;
@@ -121,7 +143,7 @@ const SideMenu = () => {
   const platform = usePresentationPlatform();
   const isDarwin = platform === "darwin";
   const reserveDarwinTrafficLights = isDarwin && !isFullScreen;
-  const sidebarFallback = isDark ? "#151515" : "rgb(245, 245, 245)";
+  const sidebarFallback = isDark ? "#252527" : "#ebebee";
   const sideMenuBackgroundColor = `var(--ob-sidebar-glass, ${sidebarFallback})`;
   const sidebarFilter = SIDEBAR_GLASS_FILTER;
   const surface = useSurfaceComposite({
@@ -146,6 +168,18 @@ const SideMenu = () => {
     setContextMenu({ visible: true, x: event.clientX, y: event.clientY, node: storeNode });
   }, []);
 
+  /* A right-click on the pane's empty space, or the + by Rooms, opens the
+     menu of what Teams can make. */
+  const handleTeamsBackgroundContextMenu = useCallback((event) => {
+    event.preventDefault();
+    setContextMenu({ visible: true, x: event.clientX, y: event.clientY, node: null });
+  }, []);
+
+  const handleTeamsNewMenu = useCallback((event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setContextMenu({ visible: true, x: rect.left, y: rect.bottom + 4, node: null });
+  }, []);
+
   const handleNewRoom = useCallback(async () => {
     closeContextMenu();
     try {
@@ -156,6 +190,15 @@ const SideMenu = () => {
       }
     } catch (error) {
       console.error("[side-menu] could not create a chat room:", error);
+    }
+  }, [closeContextMenu, t]);
+
+  const handleAddAgent = useCallback(async () => {
+    closeContextMenu();
+    try {
+      await requestAddAgent({ newRoomName: t("rooms.default_name") });
+    } catch (error) {
+      console.error("[side-menu] could not open Add agent:", error);
     }
   }, [closeContextMenu, t]);
 
@@ -172,6 +215,10 @@ const SideMenu = () => {
       buildRoomExplorer({
         rooms: roomsState.rooms,
         memberPreviews: roomsState.memberPreviews,
+        /* The room on screen counts nothing new (it is being read),
+           unless it was marked unread by hand. */
+        readingRoomId: roomsState.activeRoomId,
+        markedUnread: roomsState.markedUnread,
         query: teamsQuery,
         relativeNow,
         handlers: {
@@ -183,6 +230,8 @@ const SideMenu = () => {
     [
       roomsState.rooms,
       roomsState.memberPreviews,
+      roomsState.activeRoomId,
+      roomsState.markedUnread,
       teamsQuery,
       relativeNow,
       handleContextMenu,
@@ -225,7 +274,33 @@ const SideMenu = () => {
 
   const contextMenuItems = useMemo(
     () =>
-      contextMenu.node?.entity === "room"
+      contextMenu.node?.entity === "agent" || !contextMenu.node
+        ? buildTeamsContextMenuItems({
+            node: contextMenu.node,
+            roomsAvailable: roomsState.available,
+            activeRoom,
+            onNewRoom: handleNewRoom,
+            onAddAgent: handleAddAgent,
+            onOpenAgent: (node) => {
+              closeContextMenu();
+              openAgent(node.agentId);
+            },
+            onEditAgent: (node, field) => {
+              closeContextMenu();
+              openAgent(node.agentId, { edit: field });
+            },
+            onAddAgentToRoom: (node, room) => {
+              closeContextMenu();
+              roomsClient
+                .addAgentToRoom(room.room_id, node.agentId)
+                .then(() => reloadTeamsAccounts())
+                .catch((error) =>
+                  console.error("[side-menu] could not add the agent to the room:", error),
+                );
+            },
+            t,
+          })
+        : contextMenu.node?.entity === "room"
         ? buildRoomContextMenuItems({
             node: contextMenu.node,
             onOpen: (node) => {
@@ -233,6 +308,16 @@ const SideMenu = () => {
               openRoom(node.roomId);
             },
             onRename: handleStartRoomRename,
+            /* Has unread → Mark as Read; otherwise Mark as Unread. */
+            hasUnread:
+              (roomsState.rooms.find((room) => room.room_id === contextMenu.node.roomId)
+                ?.unread_count || 0) > 0,
+            onToggleRead: (node, read) => {
+              closeContextMenu();
+              setRoomRead(node.roomId, read).catch((error) =>
+                console.error("[side-menu] could not change the room's read state:", error),
+              );
+            },
             onDelete: (node) => {
               closeContextMenu();
               setConfirmDelete({ open: true, node });
@@ -240,7 +325,18 @@ const SideMenu = () => {
             t,
           })
         : [],
-    [contextMenu.node, closeContextMenu, handleStartRoomRename, t],
+    [
+      contextMenu.node,
+      closeContextMenu,
+      handleStartRoomRename,
+      roomsState.available,
+      roomsState.rooms,
+      activeRoom,
+      handleNewRoom,
+      handleAddAgent,
+      reloadTeamsAccounts,
+      t,
+    ],
   );
 
 
@@ -339,10 +435,13 @@ const SideMenu = () => {
           each pane keeps its own query. */}
       <label
         data-testid="side-menu-search"
-        style={{ position: "absolute", top: 88, left: 12, right: 12, display: "block" }}
+        /* Same edges as the pane's rows below it: its right edge stops
+           where theirs do, clear of the scrollbar's column. */
+        style={{ position: "absolute", top: 86, left: PANE_PADDING_X, right: PANE_PADDING_RIGHT, display: "block" }}
       >
         <Input
           prefix_icon="search"
+          always_filled
           no_separator
           value={activeQuery}
           set_value={setActiveQuery}
@@ -369,11 +468,11 @@ const SideMenu = () => {
             ) : undefined
           }
           style={{
-            fontSize: 12,
-            height: 32,
+            fontSize: 13.5,
+            height: 36,
             width: "100%",
             boxSizing: "border-box",
-            borderRadius: 6,
+            borderRadius: SIDE_MENU_ROW_RADIUS,
             WebkitAppRegion: "no-drag",
             color: theme?.color || (isDark ? "#CCC" : "#222"),
             outline: {
@@ -393,7 +492,7 @@ const SideMenu = () => {
         data-testid="side-menu-panes"
         style={{
           position: "absolute",
-          top: 124,
+          top: 130,
           left: 0,
           right: 0,
           bottom: 58,
@@ -404,12 +503,14 @@ const SideMenu = () => {
             together, and the last list grows into the space under it. */}
         <div
           data-testid="side-menu-teams-scroll"
+          onContextMenu={handleTeamsBackgroundContextMenu}
           className="scrollable"
           data-sb-wall={PANE_SCROLLBAR_WALL}
           style={{
             height: "100%",
             boxSizing: "border-box",
-            padding: "0 12px",
+            paddingLeft: PANE_PADDING_X,
+            paddingRight: PANE_PADDING_RIGHT,
             overflowX: "hidden",
             overflowY: "auto",
           }}
@@ -426,7 +527,8 @@ const SideMenu = () => {
           activeAgentId={roomsState.activeAgentId}
           agents={teamsAccounts.agents}
           contextMenuNodeId={contextMenu.visible ? contextMenu.node?.id : undefined}
-          onNewRoom={handleNewRoom}
+          onNewMenu={handleTeamsNewMenu}
+          onAgentContextMenu={handleContextMenu}
           messageResults={
             roomsState.available ? (
               <SideMenuMessageResults
@@ -491,11 +593,12 @@ const SideMenu = () => {
         prefix_icon="settings"
         label={t("side_menu.settings")}
         style={{
+          ...sideMenuNavButtonStyle,
+          width: undefined,
           position: "absolute",
           bottom: 12,
           left: 12,
-          fontSize: 14,
-          WebkitAppRegion: "no-drag",
+          marginBottom: 0,
         }}
         onClick={() => setSettingsOpen(true)}
       />

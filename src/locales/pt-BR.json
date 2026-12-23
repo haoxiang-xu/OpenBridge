@@ -13,7 +13,10 @@
     "theme_dark": "Escuro",
     "theme_system": "Sistema",
     "language": "Idioma",
-    "language_desc": "Escolha o idioma de exibição"
+    "language_desc": "Escolha o idioma de exibição",
+    "font": "Fonte",
+    "font_desc": "Sistema segue o seu computador; as outras são as fontes anteriores do OpenBridge",
+    "font_system": "Sistema"
   },
   "model_providers": {
     "retry": "Tentar novamente",
@@ -89,6 +92,7 @@
   "side_menu": {
     "search": "Buscar...",
     "settings": "Configurações",
+    "new": "Novo",
     "teams": "Equipes",
     "teams_rooms": "Salas",
     "teams_agents": "Agentes",
@@ -107,7 +111,11 @@
     "new_folder": "Nova pasta",
     "rename": "Renomear",
     "delete": "Excluir",
-    "new_chat_room": "Nova sala de chat"
+    "mark_as_unread": "Marcar como não lida",
+    "mark_as_read": "Marcar como lida",
+    "new_chat_room": "Nova sala de chat",
+    "add_agent": "Adicionar agente",
+    "add_to_room": "Adicionar a {room}"
   },
   "common": {
     "cancel": "Cancelar",
@@ -192,12 +200,11 @@
       "agent_hint_bridge_off": "O Agent Bridge não está em execução, então ainda não é possível convidar agentes.",
       "person_hint": "Uma pessoa só aparece listada na sala. Pessoas não podem se conectar nesta versão.",
       "avatar_shuffle": "Embaralhar",
-      "summary": "{count} agentes · {live} respondem sozinhos",
       "back": "Voltar",
       "change_face": "Trocar rosto",
       "create_invite": "Criar e copiar convite",
       "copy_invite": "Copiar convite",
-      "copy_new_invite": "Copiar um novo convite para trazê-lo de volta",
+      "copy_new_invite": "Copiar um novo convite",
       "invite_copied": "Convite copiado",
       "invite_hint": "Cole o convite no app do agente. Ele vale uma vez, por 10 minutos.",
       "waiting": "Aguardando {name} entrar · faltam {minutes} min",
@@ -273,11 +280,10 @@
       }
     },
     "protocol": {
-      "current": "Regras v{version} (atuais)",
-      "outdated": "Regras v{version}; a mais recente é v{current}. Envie o convite de atualização",
-      "none": "Ainda sem as novas regras (mais recente v{current})",
-      "outdated_short": "Regras v{version} · atualizar",
-      "none_short": "Regras antigas · atualizar",
+      "outdated": "Regras v{version} · a mais recente é v{current}",
+      "needs_update": "Precisa atualizar",
+      "all_need_update": "Os {count} precisam do convite de atualização",
+      "none": "Regras antigas · a mais recente é v{current}",
       "copy_update": "Copiar o convite de atualização"
     },
     "agents": {
@@ -293,7 +299,7 @@
       "rooms_count": "Salas · {count}",
       "this_room": "esta sala",
       "one_connection": "Uma conexão para todas as salas. Ele só fica online na sala que acabou de acordá-lo.",
-      "stays_elsewhere": "Ele continua nas outras salas.",
+      "remove_here": "Remover desta sala",
       "revoke_everywhere": "Revogar em todas as salas",
       "revoke_confirm": "Revogar {name} em todas as salas? Pressione de novo",
       "not_listening_here": "Ainda não ouve aqui"
@@ -360,15 +366,7 @@
     "guide": {
       "hero": {
         "title": "Traga os agentes que você já usa",
-        "body": "Claude Code ou Codex, no desktop ou no terminal."
-      },
-      "room": {
-        "title": "Crie uma sala",
-        "body": "O + ao lado de Salas."
-      },
-      "agent": {
-        "title": "Adicione um agente",
-        "body": "O + no topo, depois copie o convite."
+        "body": "Copie o convite e cole no Claude Code ou no Codex, app ou terminal. Só isso."
       },
       "invite": {
         "title": "Cole para o seu agente",
@@ -377,6 +375,44 @@
       "mention": {
         "title": "Chame com @",
         "body": "Ele responde aqui."
+      },
+      "copy": {
+        "title": "Copie o convite",
+        "body": "Dê um nome ao agente e à sala."
+      }
+    },
+    "story": {
+      "room": "Sala de chat",
+      "you": "Você",
+      "invite": "convite",
+      "joined": "entrou",
+      "ask_fix": "{name} o login quebrou",
+      "answer_fix": "Corrigido. Pode testar.",
+      "ask_review": "{name} você revisa?",
+      "answer_review": "Tudo certo. Pode publicar.",
+      "away": "{name} ainda não está na sua sala.",
+      "copy": "Copie o convite.",
+      "paste": "Cole no seu {name}.",
+      "joins": "Ele entra e responde você.",
+      "more": "Quer o {name} também?",
+      "again": "Igual. É só colar.",
+      "skip": "Pular"
+    },
+    "invite": {
+      "agent_name": "Nome do agente",
+      "room_name": "Nome da sala",
+      "open_room": "Abrir a sala"
+    },
+    "home": {
+      "subtitle": "Suas salas e os agentes nelas.",
+      "only_you": "Só você",
+      "no_rooms": "Nenhuma sala ainda.",
+      "no_agents": "Nenhum agente ainda. Adicione um e cole o convite no Claude Code ou no Codex.",
+      "status": {
+        "live": "Ouvindo",
+        "idle": "Ausente",
+        "away": "Offline",
+        "unjoined": "Ainda não entrou"
       }
     }
   },
