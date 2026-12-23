@@ -276,8 +276,8 @@ const parseOperations = (raw) => {
 };
 
 /* Wake recipes (#601, BC-01): what an agent may register, closed. Only
-   Claude Code for now; its session ids are UUIDs. */
-const WAKE_KINDS = Object.freeze(["claude-code"]);
+   Claude Code session ids and Codex thread ids (#630) are both UUIDs. */
+const WAKE_KINDS = Object.freeze(["claude-code", "codex"]);
 const WAKE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const WAKE_CWD_MAX_BYTES = 1024;
 
@@ -2487,7 +2487,7 @@ const createRoomStore = ({
     v.closedObject(input, "wake recipe", ["kind", "session_id", "cwd"], ["kind", "session_id", "cwd"]);
     v.oneOf(input.kind, "kind", WAKE_KINDS);
     if (typeof input.session_id !== "string" || !WAKE_SESSION_ID.test(input.session_id)) {
-      throw invalid("invalid_field", "session_id must be a Claude Code session id (a lowercase UUID)");
+      throw invalid("invalid_field", "session_id must be a Claude Code session id or a Codex thread id (a lowercase UUID)");
     }
     const cwd = input.cwd;
     if (
@@ -2563,6 +2563,35 @@ const createRoomStore = ({
       .map((seat) => ({ room_id: room.room_id, member_id: seat.member_id, agent_id: seat.agent_id }));
   };
 
+  /* OpenBridge gave up on an @ (PuPu #629 BC-01): one `mention.unanswered` in the
+     room, from nobody, addressed to the @'s sender. Closed payload; a
+     second report of the same (message, member) writes nothing. */
+  const UNANSWERED_REASONS = ["not_registered", "no_binary", "cwd_missing", "rate_limited", "failed", "no_answer"];
+  const reportUnanswered = (roomId, input) => {
+    v.closedObject(input, "unanswered", ["member_id", "seq", "reason"], ["member_id", "seq", "reason"]);
+    const room = requireRoom(roomId);
+    const memberId = v.id(input.member_id, "member", "member_id");
+    const seq = v.integer(input.seq, "seq", { min: 1 });
+    const reason = v.oneOf(input.reason, "reason", UNANSWERED_REASONS);
+    const member = memberRow(room.room_id, memberId);
+    if (!member || member.status !== "active" || member.kind !== "agent") return { reported: false };
+    const row = db
+      .prepare("SELECT * FROM room_events WHERE room_id = ? AND seq = ? AND type = 'message.posted'")
+      .get(room.room_id, seq);
+    if (!row || !row.sender_member_id) return { reported: false };
+    const already = db
+      .prepare(
+        `SELECT 1 FROM room_events
+          WHERE room_id = ? AND type = 'mention.unanswered'
+            AND json_extract(payload, '$.seq') = ? AND json_extract(payload, '$.member_id') = ?`,
+      )
+      .get(room.room_id, seq, memberId);
+    if (already) return { reported: false };
+    const payload = { member_id: memberId, seq, to: row.sender_member_id, reason };
+    const at = writeTx(room.room_id, () => appendEvent(room.room_id, { type: "mention.unanswered", payload }));
+    return { reported: true, seq: at };
+  };
+
   const onAppend = (listener) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
@@ -2634,6 +2663,7 @@ const createRoomStore = ({
     clearWakeRecipe,
     noteWakeAttempt,
     wakeTargets,
+    reportUnanswered,
     onAppend,
     getMeta,
     setMeta,
