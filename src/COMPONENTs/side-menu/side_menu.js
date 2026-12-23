@@ -30,6 +30,7 @@ import PanelResizeHandle, {
   RESIZE_HANDLE_WIDTH as PANEL_RESIZE_HANDLE_WIDTH,
 } from "../../BUILTIN_COMPONENTs/panel/panel_resize_handle";
 import SideMenuBreadcrumb from "./side_menu_breadcrumb";
+import { SCROLLBAR_THICKNESS } from "../../BUILTIN_COMPONENTs/class/scrollable";
 import SideMenuTeamsPane from "./side_menu_teams_pane";
 import {
   SIDE_MENU_ROW_RADIUS,
@@ -61,9 +62,14 @@ import SideMenuMessageResults from "./side_menu_message_results";
 import { requestMessageFocus } from "../../SERVICEs/message_focus";
 
 /* The side menu's resize handle owns its right-hand 12px strip, so the
-   pane's overlay thumb runs in the column just left of it (over the rows'
-   right edge, clear of their text), never on top of the handle's pill. */
+   pane's overlay thumb runs in the column just left of it, never on top of
+   the handle's pill. The pane's right padding then clears that column too:
+   the rows end a small gap before the thumb, so the two never overlap. */
 const PANE_SCROLLBAR_WALL = PANEL_RESIZE_HANDLE_WIDTH;
+const PANE_SCROLLBAR_GAP = 4;
+const PANE_PADDING_X = 12;
+const PANE_PADDING_RIGHT =
+  PANE_SCROLLBAR_WALL + SCROLLBAR_THICKNESS + PANE_SCROLLBAR_GAP;
 
 /* eslint-disable import/first -- dynamic import() inside lazy() is not a static import */
 const SettingsModal = lazy(() =>
@@ -430,7 +436,8 @@ const SideMenu = () => {
           style={{
             height: "100%",
             boxSizing: "border-box",
-            padding: "0 12px",
+            paddingLeft: PANE_PADDING_X,
+            paddingRight: PANE_PADDING_RIGHT,
             overflowX: "hidden",
             overflowY: "auto",
           }}
