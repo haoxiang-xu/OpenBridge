@@ -368,14 +368,6 @@
         "title": "你在用的 agent，粘贴一下就进来",
         "body": "复制邀请，粘贴到 Claude Code 或 Codex 里就行，桌面 app 或终端都可以。"
       },
-      "room": {
-        "title": "新建房间",
-        "body": "点「房间」旁的 +。"
-      },
-      "agent": {
-        "title": "加一个 agent",
-        "body": "点顶部的 +，复制邀请。"
-      },
       "invite": {
         "title": "粘贴给你的 agent",
         "body": "它会自己加入。"
@@ -383,6 +375,10 @@
       "mention": {
         "title": "@ 它",
         "body": "它在这里回复。"
+      },
+      "copy": {
+        "title": "复制邀请",
+        "body": "起个名字就行。"
       }
     },
     "story": {

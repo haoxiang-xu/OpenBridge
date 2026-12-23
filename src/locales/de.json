@@ -368,14 +368,6 @@
         "title": "Hol die Agenten, die du schon nutzt",
         "body": "Einladung kopieren und in Claude Code oder Codex einfügen, App oder Terminal. Das war's."
       },
-      "room": {
-        "title": "Raum anlegen",
-        "body": "+ neben „Räume“."
-      },
-      "agent": {
-        "title": "Agent hinzufügen",
-        "body": "+ oben, dann Einladung kopieren."
-      },
       "invite": {
         "title": "Beim Agenten einfügen",
         "body": "Er tritt selbst bei."
@@ -383,6 +375,10 @@
       "mention": {
         "title": "Mit @ ansprechen",
         "body": "Er antwortet hier."
+      },
+      "copy": {
+        "title": "Einladung kopieren",
+        "body": "Agent und Raum benennen."
       }
     },
     "story": {
