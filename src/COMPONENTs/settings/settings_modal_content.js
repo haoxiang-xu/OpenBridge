@@ -66,11 +66,9 @@ export const SettingsModalContent = ({ onClose }) => {
       >
         <div
           style={{
-            fontSize: 12,
-            textTransform: "uppercase",
-            letterSpacing: "1.5px",
-            color: "var(--ob-text)",
-            opacity: 0.3,
+            fontSize: 13,
+            fontWeight: 600,
+            color: "var(--ob-text-muted)",
             padding: "8px 12px 12px",
           }}
         >

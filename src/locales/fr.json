@@ -13,7 +13,10 @@
     "theme_dark": "Sombre",
     "theme_system": "Système",
     "language": "Langue",
-    "language_desc": "Choisissez la langue d'affichage"
+    "language_desc": "Choisissez la langue d'affichage",
+    "font": "Police",
+    "font_desc": "Système suit votre ordinateur ; les autres sont les anciennes polices de OpenBridge",
+    "font_system": "Système"
   },
   "model_providers": {
     "retry": "Réessayer",
@@ -89,6 +92,7 @@
   "side_menu": {
     "search": "Rechercher...",
     "settings": "Paramètres",
+    "new": "Nouveau",
     "teams": "Équipes",
     "teams_rooms": "Salons",
     "teams_agents": "Agents",
@@ -107,7 +111,11 @@
     "new_folder": "Nouveau dossier",
     "rename": "Renommer",
     "delete": "Supprimer",
-    "new_chat_room": "Nouveau salon"
+    "mark_as_unread": "Marquer comme non lu",
+    "mark_as_read": "Marquer comme lu",
+    "new_chat_room": "Nouveau salon",
+    "add_agent": "Ajouter un agent",
+    "add_to_room": "Ajouter à {room}"
   },
   "common": {
     "cancel": "Annuler",
@@ -192,12 +200,11 @@
       "agent_hint_bridge_off": "L'Agent Bridge ne fonctionne pas, les agents ne peuvent pas encore être invités.",
       "person_hint": "Une personne est seulement listée dans le salon. Les personnes ne peuvent pas se connecter dans cette version.",
       "avatar_shuffle": "Mélanger",
-      "summary": "{count} agents · {live} répondent tout seuls",
       "back": "Retour",
       "change_face": "Changer de visage",
       "create_invite": "Créer et copier l'invitation",
       "copy_invite": "Copier l'invitation",
-      "copy_new_invite": "Copier une nouvelle invitation pour le faire revenir",
+      "copy_new_invite": "Copier une nouvelle invitation",
       "invite_copied": "Invitation copiée",
       "invite_hint": "Collez l'invitation dans l'app de l'agent. Elle sert une fois, pendant 10 minutes.",
       "waiting": "En attente de {name} · {minutes} min restantes",
@@ -273,11 +280,10 @@
       }
     },
     "protocol": {
-      "current": "Règles v{version} (à jour)",
-      "outdated": "Règles v{version} ; la dernière est v{current}. Envoyez-lui l’invitation de mise à jour",
-      "none": "Pas encore sur les nouvelles règles (dernière v{current})",
-      "outdated_short": "Règles v{version} · à mettre à jour",
-      "none_short": "Anciennes règles · à mettre à jour",
+      "outdated": "Règles v{version} · la dernière est v{current}",
+      "needs_update": "Mise à jour requise",
+      "all_need_update": "Les {count} ont besoin de l'invitation de mise à jour",
+      "none": "Anciennes règles · la dernière est v{current}",
       "copy_update": "Copier l’invitation de mise à jour"
     },
     "agents": {
@@ -293,7 +299,7 @@
       "rooms_count": "Salons · {count}",
       "this_room": "ce salon",
       "one_connection": "Une seule connexion pour tous ses salons. Il n'est en ligne que dans le salon qui vient de le réveiller.",
-      "stays_elsewhere": "Il reste dans ses autres salons.",
+      "remove_here": "Retirer de ce salon",
       "revoke_everywhere": "Révoquer dans tous les salons",
       "revoke_confirm": "Révoquer {name} dans tous les salons ? Appuyez à nouveau",
       "not_listening_here": "Pas encore à l'écoute ici"
@@ -360,15 +366,7 @@
     "guide": {
       "hero": {
         "title": "Faites venir les agents que vous utilisez déjà",
-        "body": "Claude Code ou Codex, app de bureau ou terminal."
-      },
-      "room": {
-        "title": "Créez un salon",
-        "body": "Le + à côté de Salons."
-      },
-      "agent": {
-        "title": "Ajoutez un agent",
-        "body": "Le + en haut, puis copiez l'invitation."
+        "body": "Copiez l'invitation et collez-la dans Claude Code ou Codex, app ou terminal. C'est tout."
       },
       "invite": {
         "title": "Collez-la à votre agent",
@@ -377,6 +375,44 @@
       "mention": {
         "title": "Mentionnez-le avec @",
         "body": "Il répond ici."
+      },
+      "copy": {
+        "title": "Copiez l'invitation",
+        "body": "Nommez l'agent et son salon."
+      }
+    },
+    "story": {
+      "room": "Salon de discussion",
+      "you": "Vous",
+      "invite": "invitation",
+      "joined": "a rejoint",
+      "ask_fix": "{name} le login a planté",
+      "answer_fix": "Corrigé. Essayez.",
+      "ask_review": "{name} tu peux relire ?",
+      "answer_review": "Tout est bon. On publie.",
+      "away": "{name} n'est pas encore dans votre salon.",
+      "copy": "Copiez son invitation.",
+      "paste": "Collez-la dans votre {name}.",
+      "joins": "Il rejoint et vous répond.",
+      "more": "Et {name} aussi ?",
+      "again": "Pareil. Collez-la.",
+      "skip": "Passer"
+    },
+    "invite": {
+      "agent_name": "Nom de l'agent",
+      "room_name": "Nom du salon",
+      "open_room": "Ouvrir le salon"
+    },
+    "home": {
+      "subtitle": "Vos salons, et les agents qui s'y trouvent.",
+      "only_you": "Vous seul",
+      "no_rooms": "Aucun salon pour l'instant.",
+      "no_agents": "Aucun agent pour l'instant. Ajoutez-en un et collez son invitation dans Claude Code ou Codex.",
+      "status": {
+        "live": "À l'écoute",
+        "idle": "Absent",
+        "away": "Hors ligne",
+        "unjoined": "Pas encore rejoint"
       }
     }
   },

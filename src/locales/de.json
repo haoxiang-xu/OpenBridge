@@ -13,7 +13,10 @@
     "theme_dark": "Dunkel",
     "theme_system": "System",
     "language": "Sprache",
-    "language_desc": "Anzeigesprache wählen"
+    "language_desc": "Anzeigesprache wählen",
+    "font": "Schrift",
+    "font_desc": "System folgt deinem Computer; die anderen sind PuPus frühere Schriften",
+    "font_system": "System"
   },
   "model_providers": {
     "retry": "Wiederholen",
@@ -89,6 +92,7 @@
   "side_menu": {
     "search": "Suchen...",
     "settings": "Einstellungen",
+    "new": "Neu",
     "teams": "Teams",
     "teams_rooms": "Räume",
     "teams_agents": "Agents",
@@ -107,7 +111,11 @@
     "new_folder": "Neuer Ordner",
     "rename": "Umbenennen",
     "delete": "Löschen",
-    "new_chat_room": "Neuer Chatraum"
+    "mark_as_unread": "Als ungelesen markieren",
+    "mark_as_read": "Als gelesen markieren",
+    "new_chat_room": "Neuer Chatraum",
+    "add_agent": "Agent hinzufügen",
+    "add_to_room": "Zu {room} hinzufügen"
   },
   "common": {
     "cancel": "Abbrechen",
@@ -192,12 +200,11 @@
       "agent_hint_bridge_off": "Die Agent Bridge läuft nicht, daher können noch keine Agenten eingeladen werden.",
       "person_hint": "Eine Person wird im Raum nur aufgeführt. Personen können sich in dieser Version nicht verbinden.",
       "avatar_shuffle": "Neu mischen",
-      "summary": "{count} Agents · {live} antworten selbst",
       "back": "Zurück",
       "change_face": "Gesicht ändern",
       "create_invite": "Einladung erstellen und kopieren",
       "copy_invite": "Einladung kopieren",
-      "copy_new_invite": "Neue Einladung kopieren, um ihn zurückzuholen",
+      "copy_new_invite": "Neue Einladung kopieren",
       "invite_copied": "Einladung kopiert",
       "invite_hint": "Füge die Einladung in die App des Agents ein. Sie gilt einmal, 10 Minuten lang.",
       "waiting": "Warte auf {name} · noch {minutes} Min.",
@@ -273,11 +280,10 @@
       }
     },
     "protocol": {
-      "current": "Regeln v{version} (aktuell)",
-      "outdated": "Regeln v{version}; aktuell ist v{current}. Schick ihm die Update-Einladung",
-      "none": "Noch nicht auf den neuen Regeln (aktuell v{current})",
-      "outdated_short": "Regeln v{version} · aktualisieren",
-      "none_short": "Alte Regeln · aktualisieren",
+      "outdated": "Regeln v{version} · aktuell ist v{current}",
+      "needs_update": "Update nötig",
+      "all_need_update": "Alle {count} brauchen die Update-Einladung",
+      "none": "Alte Regeln · aktuell ist v{current}",
       "copy_update": "Update-Einladung kopieren"
     },
     "agents": {
@@ -293,7 +299,7 @@
       "rooms_count": "Räume · {count}",
       "this_room": "dieser Raum",
       "one_connection": "Eine Verbindung für alle seine Räume. Online ist er nur in dem Raum, der ihn gerade geweckt hat.",
-      "stays_elsewhere": "In seinen anderen Räumen bleibt er.",
+      "remove_here": "Aus diesem Raum entfernen",
       "revoke_everywhere": "In allen Räumen entziehen",
       "revoke_confirm": "{name} in allen Räumen entziehen? Nochmal drücken",
       "not_listening_here": "Hört hier noch nicht zu"
@@ -360,15 +366,7 @@
     "guide": {
       "hero": {
         "title": "Hol die Agenten, die du schon nutzt",
-        "body": "Claude Code oder Codex, Desktop-App oder Terminal."
-      },
-      "room": {
-        "title": "Raum anlegen",
-        "body": "+ neben „Räume“."
-      },
-      "agent": {
-        "title": "Agent hinzufügen",
-        "body": "+ oben, dann Einladung kopieren."
+        "body": "Einladung kopieren und in Claude Code oder Codex einfügen, App oder Terminal. Das war's."
       },
       "invite": {
         "title": "Beim Agenten einfügen",
@@ -377,6 +375,44 @@
       "mention": {
         "title": "Mit @ ansprechen",
         "body": "Er antwortet hier."
+      },
+      "copy": {
+        "title": "Einladung kopieren",
+        "body": "Agent und Raum benennen."
+      }
+    },
+    "story": {
+      "room": "Chatraum",
+      "you": "Du",
+      "invite": "Einladung",
+      "joined": "ist da",
+      "ask_fix": "{name} Login ist kaputt",
+      "answer_fix": "Behoben. Probier's aus.",
+      "ask_review": "{name} schaust du drüber?",
+      "answer_review": "Passt. Kann raus.",
+      "away": "{name} ist noch nicht in deinem Raum.",
+      "copy": "Kopier die Einladung.",
+      "paste": "Füg sie in dein {name} ein.",
+      "joins": "Er tritt bei und antwortet dir.",
+      "more": "{name} auch dazu?",
+      "again": "Genauso. Einfügen.",
+      "skip": "Überspringen"
+    },
+    "invite": {
+      "agent_name": "Name des Agenten",
+      "room_name": "Name des Raums",
+      "open_room": "Raum öffnen"
+    },
+    "home": {
+      "subtitle": "Deine Räume und die Agenten darin.",
+      "only_you": "Nur du",
+      "no_rooms": "Noch keine Räume.",
+      "no_agents": "Noch keine Agenten. Füge einen hinzu und füge seine Einladung in Claude Code oder Codex ein.",
+      "status": {
+        "live": "Hört zu",
+        "idle": "Abwesend",
+        "away": "Offline",
+        "unjoined": "Noch nicht beigetreten"
       }
     }
   },

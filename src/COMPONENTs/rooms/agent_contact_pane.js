@@ -1,8 +1,8 @@
-import { Children, Fragment, useCallback, useEffect, useState } from "react";
+import { Children, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Icon from "../../BUILTIN_COMPONENTs/icon/icon";
 import { useTranslation } from "../../BUILTIN_COMPONENTs/mini_react/use_translation";
 import { REGION_RADIUS, statusColor } from "../../BUILTIN_COMPONENTs/panel/panel_style";
-import { refreshRooms, roomsClient, useRoomsState } from "../../SERVICEs/rooms_store";
+import { consumeRoomsIntent, refreshRooms, roomsClient, useRoomsState } from "../../SERVICEs/rooms_store";
 import {
   AVATAR_PREFIX,
   PILL,
@@ -15,8 +15,10 @@ import {
   useRoomPalette,
 } from "./room_atoms";
 import { onboardingChecks, protocolOf } from "./room_transcript";
-import { FacePicker, SmallButton, checkLabel } from "./room_members_popover";
+import { FaceButton, FacePicker, SmallButton, checkLabel } from "./room_members_popover";
 import PanelInput from "../../BUILTIN_COMPONENTs/panel/panel_input";
+import { CONTROL_RADIUS } from "../../BUILTIN_COMPONENTs/panel/panel_style";
+import { PaneHeading } from "../../BUILTIN_COMPONENTs/panel/pane_heading";
 
 /**
  * AgentPane — one paired agent's contact page (#556 BC-009), in the Model
@@ -26,12 +28,13 @@ import PanelInput from "../../BUILTIN_COMPONENTs/panel/panel_input";
  *
  * Laid out as inset groups, the way iOS Settings draws them: each section
  * is a rounded panel on its own fill, rows inside split by an inset
- * hairline, a small caption above and a note below. Top to bottom: who it
- * is; how it stands (connection, room rules, auto-start); its setup,
- * checked step by step (OpenBridge's own checks and the agent's reports told
- * apart); the rooms it sits in, with adding to another as the group's last
- * row; a merge offer for a twin account; the face and the update invite;
- * revoking everywhere, alone at the bottom. Credentials never reach this
+ * hairline, a small caption above and a note below. Top to bottom: its
+ * name and who it is, each with a pencil that edits it in place, the only
+ * place either is edited (#484); how it stands (connection, room rules,
+ * auto-start); its setup, checked step by step (OpenBridge's own checks and the
+ * agent's reports told apart); the rooms it sits in, with adding to another
+ * as the group's last row; a merge offer for a twin account; the update
+ * invite; revoking everywhere, alone at the bottom. Credentials never reach this
  * page: the list comes from the owner's IPC, which carries none.
  */
 
@@ -155,15 +158,49 @@ const ActionRow = ({ icon, label, value, onClick, disabled, danger, tint, testId
   );
 };
 
+/* The pencil beside the name: quiet until pointed at. */
+const EditButton = ({ label, onClick, testId }) => {
+  const c = useRoomPalette();
+  const [hover, setHover] = useState(false);
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        width: 26,
+        height: 26,
+        flexShrink: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 0,
+        border: "none",
+        borderRadius: CONTROL_RADIUS,
+        background: hover ? "var(--ob-overlay-hover)" : "transparent",
+        cursor: "pointer",
+      }}
+    >
+      <Icon src="edit_pen" style={{ width: 15, height: 15 }} color={hover ? c.text : c.muted} />
+    </button>
+  );
+};
+
 export const AgentPane = ({ agent, twins = [], agents = [], skillVersion = null, onChanged }) => {
   const c = useRoomPalette();
   const { t } = useTranslation();
   const rooms = useRoomsState();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /* The face choices, open under the face. */
   const [faces, setFaces] = useState(false);
   /* The name being typed, while renaming (null when not). */
   const [naming, setNaming] = useState(null);
+  const nameInputRef = useRef(null);
   const [picking, setPicking] = useState(false);
   const [confirm, setConfirm] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -181,6 +218,17 @@ export const AgentPane = ({ agent, twins = [], agents = [], skillVersion = null,
     setCopied(false);
     setError("");
   }, [agent.agent_id]);
+
+  /* Rename or Change Face picked on the agent's row in the side menu
+     (#484): the page opens with that edit started. After the reset above,
+     so a newly opened agent keeps it. */
+  const roomsIntent = rooms.intent;
+  useEffect(() => {
+    if (roomsIntent?.kind !== "edit_agent" || roomsIntent.agentId !== agent.agent_id) return;
+    consumeRoomsIntent(roomsIntent);
+    if (roomsIntent.field === "face") setFaces(true);
+    else setNaming(agent.display_name || "");
+  }, [roomsIntent, agent.agent_id, agent.display_name]);
 
   const run = useCallback(
     async (fn) => {
@@ -245,6 +293,53 @@ export const AgentPane = ({ agent, twins = [], agents = [], skillVersion = null,
     });
   };
 
+  /* The field takes the caret as it opens. */
+  const renaming = naming !== null;
+  useEffect(() => {
+    if (renaming) nameInputRef.current?.focus?.();
+  }, [renaming]);
+
+  /* Only the name changes: the agent keeps its id, its seats, its history
+     and every @ of it, which OpenBridge keys by id. */
+  const nameEditor = () => (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ flex: 1, minWidth: 0 }} data-testid="agent-rename-input">
+        <PanelInput
+          aria_label={t("model_providers.agents.rename")}
+          value={naming}
+          placeholder=""
+          max_length={80}
+          input_ref={nameInputRef}
+          set_value={(next) => setNaming(next)}
+          on_key_down={(e) => {
+            if (e.key === "Escape") setNaming(null);
+            if (e.key === "Enter") saveName();
+          }}
+          style={{ width: "100%", fontSize: 13 }}
+        />
+      </div>
+      <SmallButton testId="agent-rename-cancel" label={t("common.cancel")} disabled={busy} onClick={() => setNaming(null)} />
+      <SmallButton
+        testId="agent-rename-save"
+        primary
+        label={t("model_providers.agents.rename_save")}
+        disabled={busy || !naming.trim() || naming.trim() === agent.display_name}
+        onClick={() => saveName()}
+      />
+    </div>
+  );
+
+  const facePicker = (
+    <FacePicker
+      seedOf={(batch) => avatarChoices({ member_id: memberAvatar(face) }, batch)}
+      selected={memberAvatar(face)}
+      onPick={(seed) =>
+        run(() => roomsClient.updateAgent(agent.agent_id, { avatar: `${AVATAR_PREFIX}${seed}` })).then(() => setFaces(false))
+      }
+      disabled={busy}
+    />
+  );
+
   /* Destructive steps ask once: the first press arms, the second acts. */
   const armed = (key, act) => () => {
     if (confirm !== key) {
@@ -257,9 +352,19 @@ export const AgentPane = ({ agent, twins = [], agents = [], skillVersion = null,
 
   return (
     <div data-testid="agent-pane" data-agent-id={agent.agent_id} style={{ color: c.text, fontFamily: c.font, paddingBottom: 8 }}>
+      <div data-testid="agent-heading" style={{ paddingBottom: 12 }}>
+        <PaneHeading
+          title={agent.display_name}
+          titleAction={
+            <EditButton testId="agent-name-edit" label={t("model_providers.agents.rename")} onClick={() => setNaming(agent.display_name)} />
+          }
+          editor={renaming ? nameEditor() : null}
+        />
+      </div>
+
       <Group testId="agent-identity">
-        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px" }}>
-          <RoomAvatar member={face} size={44} dot={false} />
+        <div key="who" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px" }}>
+          <FaceButton face={face} label={t("rooms.members.change_face")} expanded={faces} onClick={() => setFaces((v) => !v)} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14 }}>{platformLabel(agent.platform) || t("model_providers.agents.kind")}</div>
             {Number.isFinite(agent.created_at) && (
@@ -269,6 +374,11 @@ export const AgentPane = ({ agent, twins = [], agents = [], skillVersion = null,
             )}
           </div>
         </div>
+        {faces && (
+          <div key="faces-top" style={{ padding: "10px 14px 12px" }}>
+            {facePicker}
+          </div>
+        )}
       </Group>
 
       <Group testId="agent-status" title={t("model_providers.agents.status")}>
@@ -402,17 +512,17 @@ export const AgentPane = ({ agent, twins = [], agents = [], skillVersion = null,
         </Group>
       )}
 
-      <Group
-        testId="agent-actions"
-        inset={ICON_INSET}
-        footer={
-          seat && (protocol.outdated || !agent.connected) && !copied && !(roomsNote && agent.connected)
-            ? t(agent.connected ? "model_providers.agents.update_hint" : "model_providers.agents.revoked_hint")
-            : null
-        }
-        footerTone="wait"
-      >
-        {seat && (
+      {seat && (
+        <Group
+          testId="agent-actions"
+          inset={ICON_INSET}
+          footer={
+            (protocol.outdated || !agent.connected) && !copied && !(roomsNote && agent.connected)
+              ? t(agent.connected ? "model_providers.agents.update_hint" : "model_providers.agents.revoked_hint")
+              : null
+          }
+          footerTone="wait"
+        >
           <ActionRow
             key="update"
             testId="agent-copy-update"
@@ -421,64 +531,8 @@ export const AgentPane = ({ agent, twins = [], agents = [], skillVersion = null,
             disabled={busy}
             onClick={copyUpdate}
           />
-        )}
-        <ActionRow
-          key="rename"
-          testId="agent-rename"
-          icon="rename"
-          label={t("model_providers.agents.rename")}
-          value={naming === null ? agent.display_name : null}
-          expanded={naming !== null}
-          onClick={() => setNaming((v) => (v === null ? agent.display_name : null))}
-        />
-        {naming !== null && (
-          /* Only the name changes: the agent keeps its id, its seats, its
-             history and every @ of it, which OpenBridge keys by id. */
-          <div key="naming" style={{ display: "flex", alignItems: "center", gap: 8, padding: `6px 14px 10px ${ICON_INSET}px` }}>
-            <div style={{ flex: 1, minWidth: 0 }} data-testid="agent-rename-input">
-              <PanelInput
-                aria_label={t("model_providers.agents.rename")}
-                value={naming}
-                placeholder=""
-                max_length={80}
-                set_value={(next) => setNaming(next)}
-                on_key_down={(e) => {
-                  if (e.key === "Escape") setNaming(null);
-                  if (e.key === "Enter") saveName();
-                }}
-                style={{ width: "100%", fontSize: 13 }}
-              />
-            </div>
-            <SmallButton
-              testId="agent-rename-save"
-              primary
-              label={t("model_providers.agents.rename_save")}
-              disabled={busy || !naming.trim() || naming.trim() === agent.display_name}
-              onClick={() => saveName()}
-            />
-          </div>
-        )}
-        <ActionRow
-          key="face"
-          testId="agent-change-face"
-          icon="refresh"
-          label={t("rooms.members.change_face")}
-          expanded={faces}
-          onClick={() => setFaces((v) => !v)}
-        />
-        {faces && (
-          <div key="faces" style={{ padding: `8px 14px 12px ${ICON_INSET}px` }}>
-            <FacePicker
-              seedOf={(batch) => avatarChoices({ member_id: memberAvatar(face) }, batch)}
-              selected={memberAvatar(face)}
-              onPick={(seed) =>
-                run(() => roomsClient.updateAgent(agent.agent_id, { avatar: `${AVATAR_PREFIX}${seed}` })).then(() => setFaces(false))
-              }
-              disabled={busy}
-            />
-          </div>
-        )}
-      </Group>
+        </Group>
+      )}
 
       {agent.connected && (
         <Group testId="agent-danger" footer={t("model_providers.agents.revoke_footer")}>
