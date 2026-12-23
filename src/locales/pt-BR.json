@@ -16,8 +16,7 @@
     "language_desc": "Escolha o idioma de exibição",
     "font": "Fonte",
     "font_desc": "Sistema segue o seu computador; as outras são as fontes anteriores do OpenBridge",
-    "font_system": "Sistema",
-    "font_classic": "Clássica (por idioma)"
+    "font_system": "Sistema"
   },
   "model_providers": {
     "retry": "Tentar novamente",
