@@ -13,7 +13,11 @@
     "theme_dark": "Escuro",
     "theme_system": "Sistema",
     "language": "Idioma",
-    "language_desc": "Escolha o idioma de exibição"
+    "language_desc": "Escolha o idioma de exibição",
+    "font": "Fonte",
+    "font_desc": "Sistema segue o seu computador; as outras são as fontes anteriores do OpenBridge",
+    "font_system": "Sistema",
+    "font_classic": "Clássica (por idioma)"
   },
   "model_providers": {
     "retry": "Tentar novamente",
