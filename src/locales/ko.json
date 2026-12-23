@@ -107,6 +107,8 @@
     "new_folder": "새 폴더",
     "rename": "이름 바꾸기",
     "delete": "삭제",
+    "mark_as_unread": "읽지 않음으로 표시",
+    "mark_as_read": "읽음으로 표시",
     "new_chat_room": "새 채팅방"
   },
   "common": {

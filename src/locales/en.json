@@ -107,6 +107,8 @@
     "new_folder": "New Folder",
     "rename": "Rename",
     "delete": "Delete",
+    "mark_as_unread": "Mark as Unread",
+    "mark_as_read": "Mark as Read",
     "new_chat_room": "New Chat Room"
   },
   "common": {

@@ -107,6 +107,8 @@
     "new_folder": "新增資料夾",
     "rename": "重新命名",
     "delete": "刪除",
+    "mark_as_unread": "標為未讀",
+    "mark_as_read": "標為已讀",
     "new_chat_room": "新增聊天室"
   },
   "common": {

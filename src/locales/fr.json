@@ -107,6 +107,8 @@
     "new_folder": "Nouveau dossier",
     "rename": "Renommer",
     "delete": "Supprimer",
+    "mark_as_unread": "Marquer comme non lu",
+    "mark_as_read": "Marquer comme lu",
     "new_chat_room": "Nouveau salon"
   },
   "common": {

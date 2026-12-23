@@ -107,6 +107,8 @@
     "new_folder": "Neuer Ordner",
     "rename": "Umbenennen",
     "delete": "Löschen",
+    "mark_as_unread": "Als ungelesen markieren",
+    "mark_as_read": "Als gelesen markieren",
     "new_chat_room": "Neuer Chatraum"
   },
   "common": {
