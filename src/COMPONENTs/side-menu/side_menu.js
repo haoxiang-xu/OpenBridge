@@ -32,7 +32,7 @@ import PanelResizeHandle, {
 } from "../../BUILTIN_COMPONENTs/panel/panel_resize_handle";
 import SideMenuBreadcrumb from "./side_menu_breadcrumb";
 import { SCROLLBAR_THICKNESS } from "../../BUILTIN_COMPONENTs/class/scrollable";
-import SideMenuTeamsPane from "./side_menu_teams_pane";
+import SideMenuTeamsPane, { buildTeamsContextMenuItems } from "./side_menu_teams_pane";
 import {
   SIDE_MENU_ROW_RADIUS,
   sideMenuNavButtonStyle,
@@ -48,9 +48,12 @@ import {
   closeRoom,
   createRoom,
   deleteRoom,
+  openAgent,
   openRoom,
   refreshRooms,
   renameRoom,
+  requestAddAgent,
+  roomsClient,
   setRoomRead,
   useRoomsState,
 } from "../../SERVICEs/rooms_store";
@@ -124,6 +127,7 @@ const SideMenu = () => {
     ? roomsState.rooms.find((room) => room.room_id === activeRoomId) || null
     : null;
   const teamsAccounts = useAgentAccounts(roomsState.available);
+  const reloadTeamsAccounts = teamsAccounts.reload;
   const teamsAgent = roomsState.activeAgentId
     ? teamsAccounts.agents.find((agent) => agent.agent_id === roomsState.activeAgentId) || null
     : null;
@@ -164,6 +168,18 @@ const SideMenu = () => {
     setContextMenu({ visible: true, x: event.clientX, y: event.clientY, node: storeNode });
   }, []);
 
+  /* A right-click on the pane's empty space, or the + by Rooms, opens the
+     menu of what Teams can make. */
+  const handleTeamsBackgroundContextMenu = useCallback((event) => {
+    event.preventDefault();
+    setContextMenu({ visible: true, x: event.clientX, y: event.clientY, node: null });
+  }, []);
+
+  const handleTeamsNewMenu = useCallback((event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setContextMenu({ visible: true, x: rect.left, y: rect.bottom + 4, node: null });
+  }, []);
+
   const handleNewRoom = useCallback(async () => {
     closeContextMenu();
     try {
@@ -174,6 +190,15 @@ const SideMenu = () => {
       }
     } catch (error) {
       console.error("[side-menu] could not create a chat room:", error);
+    }
+  }, [closeContextMenu, t]);
+
+  const handleAddAgent = useCallback(async () => {
+    closeContextMenu();
+    try {
+      await requestAddAgent({ newRoomName: t("rooms.default_name") });
+    } catch (error) {
+      console.error("[side-menu] could not open Add agent:", error);
     }
   }, [closeContextMenu, t]);
 
@@ -249,7 +274,33 @@ const SideMenu = () => {
 
   const contextMenuItems = useMemo(
     () =>
-      contextMenu.node?.entity === "room"
+      contextMenu.node?.entity === "agent" || !contextMenu.node
+        ? buildTeamsContextMenuItems({
+            node: contextMenu.node,
+            roomsAvailable: roomsState.available,
+            activeRoom,
+            onNewRoom: handleNewRoom,
+            onAddAgent: handleAddAgent,
+            onOpenAgent: (node) => {
+              closeContextMenu();
+              openAgent(node.agentId);
+            },
+            onEditAgent: (node, field) => {
+              closeContextMenu();
+              openAgent(node.agentId, { edit: field });
+            },
+            onAddAgentToRoom: (node, room) => {
+              closeContextMenu();
+              roomsClient
+                .addAgentToRoom(room.room_id, node.agentId)
+                .then(() => reloadTeamsAccounts())
+                .catch((error) =>
+                  console.error("[side-menu] could not add the agent to the room:", error),
+                );
+            },
+            t,
+          })
+        : contextMenu.node?.entity === "room"
         ? buildRoomContextMenuItems({
             node: contextMenu.node,
             onOpen: (node) => {
@@ -274,7 +325,18 @@ const SideMenu = () => {
             t,
           })
         : [],
-    [contextMenu.node, closeContextMenu, handleStartRoomRename, roomsState.rooms, t],
+    [
+      contextMenu.node,
+      closeContextMenu,
+      handleStartRoomRename,
+      roomsState.available,
+      roomsState.rooms,
+      activeRoom,
+      handleNewRoom,
+      handleAddAgent,
+      reloadTeamsAccounts,
+      t,
+    ],
   );
 
 
@@ -441,6 +503,7 @@ const SideMenu = () => {
             together, and the last list grows into the space under it. */}
         <div
           data-testid="side-menu-teams-scroll"
+          onContextMenu={handleTeamsBackgroundContextMenu}
           className="scrollable"
           data-sb-wall={PANE_SCROLLBAR_WALL}
           style={{
@@ -464,7 +527,8 @@ const SideMenu = () => {
           activeAgentId={roomsState.activeAgentId}
           agents={teamsAccounts.agents}
           contextMenuNodeId={contextMenu.visible ? contextMenu.node?.id : undefined}
-          onNewRoom={handleNewRoom}
+          onNewMenu={handleTeamsNewMenu}
+          onAgentContextMenu={handleContextMenu}
           messageResults={
             roomsState.available ? (
               <SideMenuMessageResults

@@ -92,6 +92,7 @@
   "side_menu": {
     "search": "搜尋...",
     "settings": "設定",
+    "new": "新增",
     "teams": "團隊",
     "teams_rooms": "房間",
     "teams_agents": "智能體",
@@ -112,7 +113,9 @@
     "delete": "刪除",
     "mark_as_unread": "標為未讀",
     "mark_as_read": "標為已讀",
-    "new_chat_room": "新增聊天室"
+    "new_chat_room": "新增聊天室",
+    "add_agent": "新增 agent",
+    "add_to_room": "新增到 {room}"
   },
   "common": {
     "cancel": "取消",

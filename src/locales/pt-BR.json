@@ -92,6 +92,7 @@
   "side_menu": {
     "search": "Buscar...",
     "settings": "Configurações",
+    "new": "Novo",
     "teams": "Equipes",
     "teams_rooms": "Salas",
     "teams_agents": "Agentes",
@@ -112,7 +113,9 @@
     "delete": "Excluir",
     "mark_as_unread": "Marcar como não lida",
     "mark_as_read": "Marcar como lida",
-    "new_chat_room": "Nova sala de chat"
+    "new_chat_room": "Nova sala de chat",
+    "add_agent": "Adicionar agente",
+    "add_to_room": "Adicionar a {room}"
   },
   "common": {
     "cancel": "Cancelar",
