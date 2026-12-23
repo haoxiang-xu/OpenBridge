@@ -49,6 +49,7 @@ import {
   openRoom,
   refreshRooms,
   renameRoom,
+  setRoomRead,
   useRoomsState,
 } from "../../SERVICEs/rooms_store";
 import {
@@ -176,6 +177,10 @@ const SideMenu = () => {
       buildRoomExplorer({
         rooms: roomsState.rooms,
         memberPreviews: roomsState.memberPreviews,
+        /* The room on screen counts nothing new (it is being read),
+           unless it was marked unread by hand. */
+        readingRoomId: roomsState.activeRoomId,
+        markedUnread: roomsState.markedUnread,
         query: teamsQuery,
         relativeNow,
         handlers: {
@@ -187,6 +192,8 @@ const SideMenu = () => {
     [
       roomsState.rooms,
       roomsState.memberPreviews,
+      roomsState.activeRoomId,
+      roomsState.markedUnread,
       teamsQuery,
       relativeNow,
       handleContextMenu,
@@ -237,6 +244,16 @@ const SideMenu = () => {
               openRoom(node.roomId);
             },
             onRename: handleStartRoomRename,
+            /* Has unread → Mark as Read; otherwise Mark as Unread. */
+            hasUnread:
+              (roomsState.rooms.find((room) => room.room_id === contextMenu.node.roomId)
+                ?.unread_count || 0) > 0,
+            onToggleRead: (node, read) => {
+              closeContextMenu();
+              setRoomRead(node.roomId, read).catch((error) =>
+                console.error("[side-menu] could not change the room's read state:", error),
+              );
+            },
             onDelete: (node) => {
               closeContextMenu();
               setConfirmDelete({ open: true, node });
@@ -244,7 +261,7 @@ const SideMenu = () => {
             t,
           })
         : [],
-    [contextMenu.node, closeContextMenu, handleStartRoomRename, t],
+    [contextMenu.node, closeContextMenu, handleStartRoomRename, roomsState.rooms, t],
   );
 
 

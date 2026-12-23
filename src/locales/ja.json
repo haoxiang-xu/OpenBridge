@@ -107,6 +107,8 @@
     "new_folder": "新規フォルダ",
     "rename": "名前変更",
     "delete": "削除",
+    "mark_as_unread": "未読にする",
+    "mark_as_read": "既読にする",
     "new_chat_room": "新しいチャットルーム"
   },
   "common": {

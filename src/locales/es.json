@@ -107,6 +107,8 @@
     "new_folder": "Nueva carpeta",
     "rename": "Renombrar",
     "delete": "Eliminar",
+    "mark_as_unread": "Marcar como no leído",
+    "mark_as_read": "Marcar como leído",
     "new_chat_room": "Nueva sala de chat"
   },
   "common": {
