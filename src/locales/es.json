@@ -368,14 +368,6 @@
         "title": "Trae los agentes que ya usas",
         "body": "Copia la invitación y pégala en Claude Code o Codex, app o terminal. Eso es todo."
       },
-      "room": {
-        "title": "Crea una sala",
-        "body": "El + junto a Salas."
-      },
-      "agent": {
-        "title": "Añade un agente",
-        "body": "El + de arriba y copia la invitación."
-      },
       "invite": {
         "title": "Pégasela a tu agente",
         "body": "Se une solo."
@@ -383,6 +375,10 @@
       "mention": {
         "title": "Menciónalo con @",
         "body": "Responde aquí."
+      },
+      "copy": {
+        "title": "Copia la invitación",
+        "body": "Ponles nombre al agente y a su sala."
       }
     },
     "story": {
