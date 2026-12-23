@@ -92,6 +92,7 @@
   "side_menu": {
     "search": "検索...",
     "settings": "設定",
+    "new": "新規作成",
     "teams": "チーム",
     "teams_rooms": "ルーム",
     "teams_agents": "エージェント",
@@ -112,7 +113,9 @@
     "delete": "削除",
     "mark_as_unread": "未読にする",
     "mark_as_read": "既読にする",
-    "new_chat_room": "新しいチャットルーム"
+    "new_chat_room": "新しいチャットルーム",
+    "add_agent": "エージェントを追加",
+    "add_to_room": "{room} に追加"
   },
   "common": {
     "cancel": "キャンセル",

@@ -92,6 +92,7 @@
   "side_menu": {
     "search": "검색...",
     "settings": "설정",
+    "new": "새로 만들기",
     "teams": "팀",
     "teams_rooms": "방",
     "teams_agents": "에이전트",
@@ -112,7 +113,9 @@
     "delete": "삭제",
     "mark_as_unread": "읽지 않음으로 표시",
     "mark_as_read": "읽음으로 표시",
-    "new_chat_room": "새 채팅방"
+    "new_chat_room": "새 채팅방",
+    "add_agent": "에이전트 추가",
+    "add_to_room": "{room}에 추가"
   },
   "common": {
     "cancel": "취소",
