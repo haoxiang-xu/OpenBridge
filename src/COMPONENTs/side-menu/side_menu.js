@@ -31,6 +31,10 @@ import PanelResizeHandle, {
 } from "../../BUILTIN_COMPONENTs/panel/panel_resize_handle";
 import SideMenuBreadcrumb from "./side_menu_breadcrumb";
 import SideMenuTeamsPane from "./side_menu_teams_pane";
+import {
+  SIDE_MENU_ROW_RADIUS,
+  sideMenuNavButtonStyle,
+} from "./side_menu_metrics";
 import useAgentAccounts from "../rooms/use_agent_accounts";
 import {
   SIDE_MENU_WIDTH,
@@ -121,7 +125,7 @@ const SideMenu = () => {
   const platform = usePresentationPlatform();
   const isDarwin = platform === "darwin";
   const reserveDarwinTrafficLights = isDarwin && !isFullScreen;
-  const sidebarFallback = isDark ? "#151515" : "rgb(245, 245, 245)";
+  const sidebarFallback = isDark ? "#252527" : "#ebebee";
   const sideMenuBackgroundColor = `var(--ob-sidebar-glass, ${sidebarFallback})`;
   const sidebarFilter = SIDEBAR_GLASS_FILTER;
   const surface = useSurfaceComposite({
@@ -339,7 +343,7 @@ const SideMenu = () => {
           each pane keeps its own query. */}
       <label
         data-testid="side-menu-search"
-        style={{ position: "absolute", top: 88, left: 12, right: 12, display: "block" }}
+        style={{ position: "absolute", top: 86, left: 12, right: 12, display: "block" }}
       >
         <Input
           prefix_icon="search"
@@ -369,11 +373,11 @@ const SideMenu = () => {
             ) : undefined
           }
           style={{
-            fontSize: 12,
-            height: 32,
+            fontSize: 13.5,
+            height: 36,
             width: "100%",
             boxSizing: "border-box",
-            borderRadius: 6,
+            borderRadius: SIDE_MENU_ROW_RADIUS,
             WebkitAppRegion: "no-drag",
             color: theme?.color || (isDark ? "#CCC" : "#222"),
             outline: {
@@ -393,7 +397,7 @@ const SideMenu = () => {
         data-testid="side-menu-panes"
         style={{
           position: "absolute",
-          top: 124,
+          top: 130,
           left: 0,
           right: 0,
           bottom: 58,
@@ -491,11 +495,12 @@ const SideMenu = () => {
         prefix_icon="settings"
         label={t("side_menu.settings")}
         style={{
+          ...sideMenuNavButtonStyle,
+          width: undefined,
           position: "absolute",
           bottom: 12,
           left: 12,
-          fontSize: 14,
-          WebkitAppRegion: "no-drag",
+          marginBottom: 0,
         }}
         onClick={() => setSettingsOpen(true)}
       />

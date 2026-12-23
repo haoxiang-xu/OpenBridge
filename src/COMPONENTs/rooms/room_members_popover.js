@@ -8,7 +8,6 @@ import { useTranslation } from "../../BUILTIN_COMPONENTs/mini_react/use_translat
 import PanelInput from "../../BUILTIN_COMPONENTs/panel/panel_input";
 import { CONTROL_RADIUS, statusColor } from "../../BUILTIN_COMPONENTs/panel/panel_style";
 import { DETAIL_RADIUS } from "../../BUILTIN_COMPONENTs/panel/radius";
-import { NODE_ICON_RADIUS } from "../../BUILTIN_COMPONENTs/panel/radius";
 import { openAgent, roomsClient } from "../../SERVICEs/rooms_store";
 import useAgentAccounts from "./use_agent_accounts";
 import {
@@ -234,7 +233,7 @@ export const FacePicker = ({ seedOf, selected, onPick, disabled, count, initial 
             height: FACE,
             padding: 0,
             border: "none",
-            borderRadius: NODE_ICON_RADIUS,
+            borderRadius: FACE,
             overflow: "hidden",
             boxShadow: selected === seed ? `0 0 0 2px ${c.accent}` : "none",
             cursor: disabled ? "default" : "pointer",
@@ -535,7 +534,7 @@ const AddPage = ({ roomId, members, bridge, run, busy, onBack, onDone, onClose, 
           style={{
             width: 28,
             height: 28,
-            borderRadius: NODE_ICON_RADIUS,
+            borderRadius: 999,
             border: `1.5px dashed ${c.muted}`,
             boxSizing: "border-box",
             display: "flex",

@@ -168,7 +168,7 @@ const ThemeBootScreen = ({ isDark }) => {
      set --ob-background/--ob-text synchronously, so preferring the
      CSS var keeps this in visual lockstep with the overlay above it; the
      literal fallback only matters if that var somehow never got set. */
-  const backgroundColor = `var(--ob-background, ${isDark ? "#121212" : "#FFFFFF"})`;
+  const backgroundColor = `var(--ob-background, ${isDark ? "#1c1c1e" : "#f5f5f7"})`;
   const foregroundColor = `var(--ob-text, ${
     isDark ? "rgba(255,255,255,0.75)" : "rgba(0,0,0,0.65)"
   })`;
@@ -532,7 +532,7 @@ const ConfigContainer = ({ children }) => {
              the message list used to lag until the picker closed. */
           background: `var(--ob-background, ${
             theme?.backgroundColor ||
-            (onThemeMode === "dark_mode" ? "#121212" : "#FFFFFF")
+            (onThemeMode === "dark_mode" ? "#1c1c1e" : "#f5f5f7")
           })`,
         }}
       >
