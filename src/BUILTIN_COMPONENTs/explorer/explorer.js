@@ -1029,7 +1029,7 @@ const ExplorerRowBase = ({
             position: "relative",
             zIndex: 1,
             flexShrink: 0,
-            opacity: showFull ? 0 : 0.5,
+            opacity: showFull ? 0 : 0.65,
             fontSize: fontSize - 1,
             transition: "opacity 0.15s ease",
           }}
@@ -1078,7 +1078,8 @@ const ExplorerRowBase = ({
             position: "relative",
             zIndex: 1,
             flexShrink: 0,
-            opacity: showFull ? 0 : 0.4,
+            /* #484: 0.4 read too faint; 0.6 is the faint label step. */
+            opacity: showFull ? 0 : 0.6,
             fontSize: fontSize - 1,
             transition: "opacity 0.15s ease",
           }}
