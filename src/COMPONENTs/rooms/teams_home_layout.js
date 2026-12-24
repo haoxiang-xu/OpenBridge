@@ -14,7 +14,7 @@ export function StoreLargeTitle({ children, subtitle, isDark, trailing }) {
     <div style={{ display: "flex", alignItems: "flex-end", gap: 12, marginBottom: 22 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.6, lineHeight: 1.15 }}>{children}</div>
-        {subtitle && <div style={{ fontSize: 14, color: storeSecondary(isDark), marginTop: 4 }}>{subtitle}</div>}
+        {subtitle && <div style={{ fontSize: 14, color: `var(--ob-text-muted, ${storeSecondary(isDark)})`, marginTop: 4 }}>{subtitle}</div>}
       </div>
       {trailing}
     </div>
@@ -34,7 +34,7 @@ export function StoreTextAction({ label, onAction, isDark, style }) {
         padding: 0,
         fontSize: 14,
         fontFamily: "inherit",
-        color: storeBlue(isDark),
+        color: `var(--ob-accent, ${storeBlue(isDark)})`,
         cursor: "pointer",
         ...style,
       }}
