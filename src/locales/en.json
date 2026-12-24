@@ -162,7 +162,8 @@
       "handoff": "Handoff",
       "status": "Starting",
       "waiting": "Waiting",
-      "task": "Task"
+      "task": "Task",
+      "poll": "Poll"
     },
     "composer": {
       "placeholder": "Message the Chat Room… type @ to mention",
@@ -352,6 +353,17 @@
     "task": {
       "open_thread": "Open the thread",
       "more": "{count} more in the thread"
+    },
+    "poll": {
+      "pick_one": "Poll · pick one",
+      "pick_any": "Poll · pick any",
+      "closed": "Closed",
+      "close": "Close poll",
+      "voted": "{count} voted",
+      "waiting_on": "waiting on {names}",
+      "closed_by": "closed by {name}",
+      "failed": "Could not save that",
+      "you": "you"
     }
   },
   "emoji": {
