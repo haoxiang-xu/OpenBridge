@@ -162,7 +162,8 @@
       "handoff": "交接",
       "status": "开工",
       "waiting": "等待中",
-      "task": "任务"
+      "task": "任务",
+      "poll": "投票"
     },
     "composer": {
       "placeholder": "给聊天室发消息… 输入 @ 提及成员",
@@ -352,6 +353,17 @@
     "task": {
       "open_thread": "打开话题",
       "more": "话题里还有 {count} 个"
+    },
+    "poll": {
+      "pick_one": "投票 · 单选",
+      "pick_any": "投票 · 多选",
+      "closed": "已结束",
+      "close": "结束投票",
+      "voted": "{count} 人已投",
+      "waiting_on": "等待 {names}",
+      "closed_by": "由 {name} 结束",
+      "failed": "没能保存",
+      "you": "你"
     }
   },
   "emoji": {

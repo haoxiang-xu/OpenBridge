@@ -162,7 +162,8 @@
       "handoff": "Passation",
       "status": "Démarrage",
       "waiting": "En attente",
-      "task": "Tâche"
+      "task": "Tâche",
+      "poll": "Sondage"
     },
     "composer": {
       "placeholder": "Écrire au salon de discussion… tapez @ pour mentionner",
@@ -352,6 +353,17 @@
     "task": {
       "open_thread": "Ouvrir le fil",
       "more": "{count} de plus dans le fil"
+    },
+    "poll": {
+      "pick_one": "Sondage · un choix",
+      "pick_any": "Sondage · plusieurs choix",
+      "closed": "Clos",
+      "close": "Clore le sondage",
+      "voted": "{count} ont voté",
+      "waiting_on": "en attente de {names}",
+      "closed_by": "clos par {name}",
+      "failed": "Impossible d’enregistrer",
+      "you": "vous"
     }
   },
   "emoji": {

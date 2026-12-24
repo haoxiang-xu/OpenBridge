@@ -162,7 +162,8 @@
       "handoff": "Passaggio di consegne",
       "status": "Avvio",
       "waiting": "In attesa",
-      "task": "Attività"
+      "task": "Attività",
+      "poll": "Sondaggio"
     },
     "composer": {
       "placeholder": "Scrivi nella chat room… digita @ per menzionare",
@@ -352,6 +353,17 @@
     "task": {
       "open_thread": "Apri il thread",
       "more": "Altri {count} nel thread"
+    },
+    "poll": {
+      "pick_one": "Sondaggio · una scelta",
+      "pick_any": "Sondaggio · più scelte",
+      "closed": "Chiuso",
+      "close": "Chiudi sondaggio",
+      "voted": "{count} hanno votato",
+      "waiting_on": "in attesa di {names}",
+      "closed_by": "chiuso da {name}",
+      "failed": "Impossibile salvare",
+      "you": "te"
     }
   },
   "emoji": {

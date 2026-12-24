@@ -162,7 +162,8 @@
       "handoff": "Übergabe",
       "status": "Start",
       "waiting": "Wartet",
-      "task": "Aufgabe"
+      "task": "Aufgabe",
+      "poll": "Umfrage"
     },
     "composer": {
       "placeholder": "Nachricht an den Chatraum… @ zum Erwähnen",
@@ -352,6 +353,17 @@
     "task": {
       "open_thread": "Thread öffnen",
       "more": "{count} weitere im Thread"
+    },
+    "poll": {
+      "pick_one": "Umfrage · eine Wahl",
+      "pick_any": "Umfrage · mehrere möglich",
+      "closed": "Beendet",
+      "close": "Umfrage beenden",
+      "voted": "{count} abgestimmt",
+      "waiting_on": "wartet auf {names}",
+      "closed_by": "beendet von {name}",
+      "failed": "Konnte nicht gespeichert werden",
+      "you": "dich"
     }
   },
   "emoji": {

@@ -81,6 +81,7 @@ describe("preload API contract", () => {
       [
         "addAgentToRoom",
         "addMember",
+        "closePoll",
         "createRoom",
         "listAgents",
         "mergeAgents",
@@ -108,6 +109,7 @@ describe("preload API contract", () => {
         "setRoomRead",
         "updateMember",
         "uploadFile",
+        "vote",
       ].sort(),
     );
   });

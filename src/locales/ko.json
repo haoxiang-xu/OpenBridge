@@ -162,7 +162,8 @@
       "handoff": "인계",
       "status": "착수",
       "waiting": "대기 중",
-      "task": "작업"
+      "task": "작업",
+      "poll": "투표"
     },
     "composer": {
       "placeholder": "채팅방에 메시지… @로 멘션",
@@ -352,6 +353,17 @@
     "task": {
       "open_thread": "스레드 열기",
       "more": "스레드에 {count}개 더"
+    },
+    "poll": {
+      "pick_one": "투표 · 하나 선택",
+      "pick_any": "투표 · 여러 개 선택",
+      "closed": "종료됨",
+      "close": "투표 종료",
+      "voted": "{count}명 투표함",
+      "waiting_on": "{names} 기다리는 중",
+      "closed_by": "{name} 님이 종료",
+      "failed": "저장하지 못했습니다",
+      "you": "나"
     }
   },
   "emoji": {
