@@ -206,6 +206,28 @@ export const calibratedGlass = (
   return `rgba(${channels.join(", ")}, ${a})`;
 };
 
+/* Navigation fills are derived presentation details, never stored settings.
+   Clear them on a live palette change so custom themes can fall back to
+   their own surface, ink and accent. */
+const navigationFills = {
+  dark_mode: {
+    "--ob-crumb": "#232326",
+    "--ob-crumb-hover": "#303035",
+    "--ob-crumb-current": "#39393f",
+    "--ob-sidebar-selection": "#202b40",
+    "--ob-sidebar-selection-text": "#d9e7ff",
+    "--ob-sidebar-search": "#18181b",
+  },
+  light_mode: {
+    "--ob-crumb": "#d3d5dd",
+    "--ob-crumb-hover": "#c5c8d1",
+    "--ob-crumb-current": "#ffffff",
+    "--ob-sidebar-selection": "#262933",
+    "--ob-sidebar-selection-text": "#ffffff",
+    "--ob-sidebar-search": "#f9fafc",
+  },
+};
+
 export const semanticCssVars = (palette, detailsResolved) => {
   const vars = {};
   const rgbByKey = {};
@@ -247,6 +269,17 @@ export const semanticCssVars = (palette, detailsResolved) => {
       rgbByKey.sidebar,
       rgbByKey.background,
     );
+  }
+
+  if (rgbByKey.sidebar) {
+    const mode = Object.keys(navigationFills).find((key) =>
+      ["sidebar", "surface", "text", "accent"].every(
+        (token) => palette[token]?.toLowerCase() === SEMANTIC_DEFAULTS[key][token],
+      ),
+    );
+    for (const name of Object.keys(navigationFills.dark_mode)) {
+      vars[name] = mode ? navigationFills[mode][name] : "";
+    }
   }
 
   if (detailsResolved) {
