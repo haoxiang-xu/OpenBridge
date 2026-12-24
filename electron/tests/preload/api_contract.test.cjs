@@ -81,6 +81,7 @@ describe("preload API contract", () => {
       [
         "addAgentToRoom",
         "addMember",
+        "closePoll",
         "createRoom",
         "listAgents",
         "mergeAgents",
@@ -88,6 +89,7 @@ describe("preload API contract", () => {
         "updateAgent",
         "deleteRoom",
         "discardFile",
+        "getAgentFocus",
         "getBridgeStatus",
         "issueInvite",
         "listInvites",
@@ -101,11 +103,13 @@ describe("preload API contract", () => {
         "renameRoom",
         "revokeInvite",
         "revokeMemberAccess",
+        "runAgentFocus",
         "searchMessages",
         "setBridgeEnabled",
         "setRoomRead",
         "updateMember",
         "uploadFile",
+        "vote",
       ].sort(),
     );
   });

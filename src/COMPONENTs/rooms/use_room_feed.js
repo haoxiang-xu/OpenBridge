@@ -11,6 +11,10 @@ import { answeredMentionsFromEvents, claimsFromEvents } from "./room_transcript"
 export const EVENT_POLL_MS = 1500;
 export const MEMBER_POLL_MS = 5000;
 const MAX_PAGES_PER_TICK = 20;
+/* Opening a room reads its whole log before the transcript shows it
+   (#655): a long room drawn a few pages a tick showed its bottom over and
+   over as each tick landed (400, 800, 1200, then 1500 messages). Later
+   ticks only read what is new, a few pages at most. */
 
 const MEMBER_EVENT_TYPES = new Set([
   "member.added",
@@ -46,6 +50,47 @@ export const reactionsFromEvents = (events) => {
   for (const [target, emojis] of byTarget) {
     if (emojis.size === 0) continue;
     out[target] = [...emojis].map(([emoji, memberIds]) => ({ emoji, memberIds }));
+  }
+  return out;
+};
+
+/* Where each poll stands (#647), replayed from vote.changed and
+   poll.closed events in log order: { [target_seq]: { votes: [{ memberId,
+   choices }], closedBy, closedAt } }, votes in the order last cast. A vote
+   taken back ([]) drops out. Main stores the same state; the log is how
+   the renderer learns it. */
+export const pollsFromEvents = (events) => {
+  const byTarget = new Map();
+  const entry = (target) => {
+    let found = byTarget.get(target);
+    if (!found) byTarget.set(target, (found = { votes: new Map(), closedBy: null, closedAt: null }));
+    return found;
+  };
+  for (const event of events) {
+    const target = event?.payload?.target_seq;
+    if (!Number.isInteger(target)) continue;
+    if (event.type === "vote.changed") {
+      const choices = Array.isArray(event.payload.choices)
+        ? event.payload.choices.filter((c) => Number.isInteger(c) && c >= 0)
+        : [];
+      const poll = entry(target);
+      poll.votes.delete(event.sender_member_id);
+      if (choices.length) poll.votes.set(event.sender_member_id, choices);
+    } else if (event.type === "poll.closed") {
+      const poll = entry(target);
+      if (poll.closedBy === null) {
+        poll.closedBy = event.sender_member_id;
+        poll.closedAt = event.created_at ?? null;
+      }
+    }
+  }
+  const out = {};
+  for (const [target, poll] of byTarget) {
+    out[target] = {
+      votes: [...poll.votes].map(([memberId, choices]) => ({ memberId, choices })),
+      closedBy: poll.closedBy,
+      closedAt: poll.closedAt,
+    };
   }
   return out;
 };
@@ -99,6 +144,7 @@ export const useRoomFeed = (roomId, active) => {
   const roomRef = useRef(roomId);
   const busyRef = useRef(false);
   const againRef = useRef(false);
+  const caughtUpRef = useRef(false);
 
   const loadMembers = useCallback(async () => {
     const id = roomRef.current;
@@ -156,7 +202,8 @@ export const useRoomFeed = (roomId, active) => {
     try {
       const fresh = [];
       let after = lastSeqRef.current;
-      for (let page = 0; page < MAX_PAGES_PER_TICK; page += 1) {
+      const pages = caughtUpRef.current ? MAX_PAGES_PER_TICK : Infinity;
+      for (let page = 0; page < pages; page += 1) {
         const result = await roomsClient.readEvents(id, { after, limit: 100 });
         if (roomRef.current !== id) return;
         fresh.push(...(result?.events || []));
@@ -164,6 +211,7 @@ export const useRoomFeed = (roomId, active) => {
         if (!result?.has_more) break;
       }
       lastSeqRef.current = after;
+      caughtUpRef.current = true;
       const touchesMembers = fresh.some((e) => MEMBER_EVENT_TYPES.has(e.type) || INVITE_EVENT_TYPES.has(e.type));
       const landed = new Set(fresh.map((e) => e.client_message_id).filter(Boolean));
       setFeed((prev) => {
@@ -201,6 +249,7 @@ export const useRoomFeed = (roomId, active) => {
   useEffect(() => {
     roomRef.current = roomId;
     lastSeqRef.current = 0;
+    caughtUpRef.current = false;
     busyRef.current = false;
     againRef.current = false;
     setFeed(initialFeed());
@@ -306,7 +355,25 @@ export const useRoomFeed = (roomId, active) => {
     [pollEvents],
   );
 
+  /* The owner's vote on poll `seq` (#647): option indexes, [] takes it
+     back. Closing ends the poll for everyone. Both arrive as events. */
+  const vote = useCallback(
+    async (seq, choices) => {
+      await roomsClient.vote(roomRef.current, { seq, choices });
+      await pollEvents();
+    },
+    [pollEvents],
+  );
+  const closePoll = useCallback(
+    async (seq) => {
+      await roomsClient.closePoll(roomRef.current, seq);
+      await pollEvents();
+    },
+    [pollEvents],
+  );
+
   const reactions = useMemo(() => reactionsFromEvents(feed.events), [feed.events]);
+  const polls = useMemo(() => pollsFromEvents(feed.events), [feed.events]);
   const claims = useMemo(() => claimsFromEvents(feed.events), [feed.events]);
   const ownerId = feed.members.find((m) => m.role === "owner")?.member_id || null;
   const answeredMentions = useMemo(
@@ -317,10 +384,13 @@ export const useRoomFeed = (roomId, active) => {
   return {
     ...feed,
     reactions,
+    polls,
     claims,
     answeredMentions,
     send,
     react,
+    vote,
+    closePoll,
     reloadMembers: loadMembers,
     reloadEvents: pollEvents,
   };

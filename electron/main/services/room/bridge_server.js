@@ -13,6 +13,7 @@
 
 const { RoomError, invalid, forbidden } = require("./errors");
 const v = require("./validate");
+const { SKILL_VERSION } = require("./agent_skill");
 
 // Throttle for presence heartbeats implied by ordinary Bridge calls.
 const ACTIVITY_HEARTBEAT_MS = 15 * 1000;
@@ -56,6 +57,23 @@ const CAPABILITIES = Object.freeze([
   /* #601: an account registers how OpenBridge may wake it (PUT /agent/wake);
      it does so only when an @ of it finds no long poll of its open. */
   "wake",
+  /* #644: a message of kind "waiting" (one wait block) says the agent
+     stopped in its own app; an account registers the script that brings
+     that app's window forward (PUT /agent/focus), run only by the owner. */
+  "waiting",
+  "focus",
+  /* #645: a message of kind "task" (exactly one progress block) is a lead
+     agent's tracker for team work and the root of the team's thread. */
+  "tasks",
+  /* #647: a message of kind "poll" (one poll block) @s everyone; members
+     vote (POST /rooms/{id}/votes), read where it stands and close it
+     (GET/POST /rooms/{id}/polls). */
+  "polls",
+  /* #484: with the owner's auto-update switch on, an inbox answer carries
+     skill_update { saved, current } once per version when the account's
+     saved skill is older. Only the number travels: the agent saves the
+     text from its own reference client (skill --update true). */
+  "skill_updates",
 ]);
 const UNSUPPORTED = Object.freeze(["push", "steer", "delete"]);
 /* A waiter re-polls at once after each answer; this long after its last
@@ -65,7 +83,10 @@ const LISTEN_GRACE_MS = 10 * 1000;
    for whoever looks at the room, it is not news. Hidden from every page and
    skipped by the cursor, so an agent busy editing its progress costs other
    agents no read and no wake. */
-const AGENT_HIDDEN_EVENTS = new Set(["message.edited"]);
+/* Votes and a poll's closing (#647) are hidden the same way: a busy poll
+   would otherwise wake every agent once per vote. An agent reads where a
+   poll stands with GET /rooms/{id}/polls. */
+const AGENT_HIDDEN_EVENTS = new Set(["message.edited", "vote.changed", "poll.closed"]);
 
 const createAgentBridgeServer = ({
   store,
@@ -77,6 +98,7 @@ const createAgentBridgeServer = ({
   host = "127.0.0.1",
   logger = console,
   ownerQuietMs = OWNER_QUIET_MS,
+  skillVersion = SKILL_VERSION,
 } = {}) => {
   if (!store || !http || !fs || !path || !discoveryPath) {
     throw new Error("createAgentBridgeServer: missing dependencies");
@@ -466,6 +488,19 @@ const createAgentBridgeServer = ({
       return { wake: store.setWakeRecipe(actor.agent_id, body) };
     }
 
+    /* The script OpenBridge runs to bring this account's own window forward
+       (#644, BC-01). PUT sets it (closed body), GET shows it with whether
+       the owner approved this content, DELETE removes it. Accounts only.
+       Nothing here runs it: only the owner, from OpenBridge's window. */
+    if (route === "/agent/focus" && ["GET", "PUT", "DELETE"].includes(method)) {
+      if (!actor.agent_id) throw forbidden("no_account", "This credential has no agent account");
+      parseQuery(url, []);
+      if (method === "GET") return { focus: store.getFocusScript(actor.agent_id) };
+      if (method === "DELETE") return store.clearFocusScript(actor.agent_id);
+      const body = await readBody(req);
+      return { focus: store.setFocusScript(actor.agent_id, body) };
+    }
+
     /* One long poll over all the agent's rooms. `after` is room_id:seq,...
        (a room left out reads from its cursor). Returns every room it sits
        in, each with its own page as /rooms/{id}/events would give it, and
@@ -509,11 +544,14 @@ const createAgentBridgeServer = ({
           }
         }
       }
+      /* A live waiter (not a login waiter's quiet read) hears of a newer
+         skill at once, before any wait (#484). */
+      const skillUpdate = heartbeat ? store.pendingSkillUpdate(actor.agent_id, skillVersion) : null;
       const deadline = Date.now() + wait * 1000;
       const any = () => current.some(({ page }) => page.events.length > 0);
-      const release = wait > 0 ? holdPoll(actor) : () => {};
+      const release = wait > 0 && !skillUpdate ? holdPoll(actor) : () => {};
       try {
-        while (!any() && Date.now() < deadline && !res.destroyed) {
+        while (!skillUpdate && !any() && Date.now() < deadline && !res.destroyed) {
           const remaining = deadline - Date.now();
           const releaseAt = current.map(({ page }) => page.releaseAt).filter(Boolean);
           const rooms = new Map(current.map(({ room, page }) => [room.room_id, page.next_after]));
@@ -526,7 +564,7 @@ const createAgentBridgeServer = ({
       } finally {
         release();
       }
-      return {
+      const answer = {
         rooms: current.map(({ room, here, page }) => {
           delete page.releaseAt;
           if (!res.destroyed) markRead(room.room_id, here.member_id, page.events);
@@ -534,6 +572,11 @@ const createAgentBridgeServer = ({
           return { ...room, ...page };
         }),
       };
+      if (skillUpdate && !res.destroyed) {
+        store.markSkillOffered(actor.agent_id, skillUpdate.current);
+        answer.skill_update = skillUpdate;
+      }
+      return answer;
     }
 
     if (method === "GET" && route === "/me") {
@@ -607,7 +650,7 @@ const createAgentBridgeServer = ({
       return result;
     }
 
-    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads)$/.exec(route);
+    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads|votes|polls)$/.exec(route);
     if (!match) throw new RoomError("not_found", "Unknown route", 404);
     const roomId = decodeURIComponent(match[1]);
     actor = store.actorForRoom(actor, roomId);
@@ -706,6 +749,34 @@ const createAgentBridgeServer = ({
       const body = await readBody(req);
       noteActivity(actor);
       return { reaction: store.react(roomId, actor.member_id, body) };
+    }
+
+    /* A vote on a poll (#647, BC-P2): needs "post", like a reaction. It is
+       the answer a poll's @ asks for, so it ends the "writing" the @ set. */
+    if (method === "POST" && resource === "votes") {
+      requireOperation(actor, "post");
+      const body = await readBody(req);
+      noteActivity(actor);
+      const result = store.vote(roomId, actor.member_id, body);
+      if (pendingReplies.get(actor.member_id) === result.target_seq) {
+        pendingReplies.delete(actor.member_id);
+        store.setTyping(roomId, actor.member_id, false);
+      }
+      return { vote: result };
+    }
+
+    /* Where a poll stands (GET, read only, moves no cursor) and closing it
+       (POST, its sender or the owner) (#647, BC-P3). */
+    if (method === "GET" && resource === "polls") {
+      requireOperation(actor, "read");
+      const query = parseQuery(url, ["seq"]);
+      if (query.seq === undefined) throw invalid("missing_field", "seq is required");
+      return { poll: store.getPoll(roomId, actor.member_id, query.seq) };
+    }
+    if (method === "POST" && resource === "polls") {
+      requireOperation(actor, "post");
+      const body = await readBody(req);
+      return store.closePoll(roomId, actor.member_id, body);
     }
 
     // Taking on an owner message (BC-007): needs "post", like a reply. The

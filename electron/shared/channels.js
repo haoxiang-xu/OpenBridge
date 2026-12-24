@@ -45,6 +45,9 @@ const CHANNELS = Object.freeze({
     // { room_id, unread_count, first_unread_seq, before }.
     SET_ROOM_READ: "room:set-room-read",
     REACT: "room:react",
+    // Polls (#647): the owner's vote, and closing a poll.
+    VOTE: "room:vote",
+    CLOSE_POLL: "room:close-poll",
     LIST_TYPING: "room:list-typing",
     GET_BRIDGE_STATUS: "room:get-bridge-status",
     SET_BRIDGE_ENABLED: "room:set-bridge-enabled",
@@ -53,6 +56,10 @@ const CHANNELS = Object.freeze({
     UPDATE_AGENT: "room:update-agent",
     REVOKE_AGENT: "room:revoke-agent",
     MERGE_AGENTS: "room:merge-agents",
+    // Jumping to an agent's own window (#644): read its focus script, then
+    // run it once the owner approved that exact content.
+    GET_AGENT_FOCUS: "room:get-agent-focus",
+    RUN_AGENT_FOCUS: "room:run-agent-focus",
   }),
   UPDATE: Object.freeze({
     GET_STATE: "update:get-state",

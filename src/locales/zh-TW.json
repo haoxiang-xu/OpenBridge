@@ -26,7 +26,7 @@
       "listening": "正在監聽",
       "connected": "已連線，未在監聽",
       "revoked": "已撤銷",
-      "rules": "房間規則",
+      "rules": "聊天室規則",
       "rules_current": "v{version} · 最新",
       "rules_outdated": "v{version} · 最新是 v{current}",
       "rules_none": "還沒儲存",
@@ -34,25 +34,28 @@
       "login_installed": "開",
       "login_declined": "關",
       "login_unknown": "還沒問過",
-      "twin": "{name} 配對過不只一次，所以多了一個帳號。把那個合併進這個：它的房間和記錄都會移過來。",
+      "twin": "{name} 配對過不只一次，所以多了一個帳號。把那個合併進這個：它的聊天室和記錄都會移過來。",
       "merge": "合併",
       "merge_confirm": "合併？再按一次",
-      "no_rooms": "不在任何房間。在下面把它加進一個房間。",
-      "add_to_room": "加入房間",
-      "in_every_room": "已在所有房間",
+      "no_rooms": "不在任何聊天室。在下面把它加進一個聊天室。",
+      "add_to_room": "加入聊天室",
+      "in_every_room": "已在所有聊天室",
       "copy_update": "複製更新邀請",
-      "update_hint": "它的房間規則舊了。把更新邀請貼進它的工作階段：所有房間裡的它都會更新。",
-      "revoked_hint": "把新邀請貼進它的工作階段，它會在所有房間回來。",
+      "update_hint": "它的聊天室規則舊了。把更新邀請貼進它的工作階段：所有聊天室裡的它都會更新。",
+      "revoked_hint": "把新邀請貼進它的工作階段，它會在所有聊天室回來。",
       "status": "狀態",
       "setup": "設定",
       "setup_progress": "{done}/{total}",
       "setup_footer": "OpenBridge 親眼確認的打勾；標「自報」的是 agent 自己回報的。",
       "twin_title": "另一個帳號",
-      "rooms_footer_old": "在用上 v4 及以後的房間規則之前，它只聽配對時的那個房間。把更新邀請發給它。",
-      "revoke_footer": "在所有房間斷開它。席位和記錄都保留，發更新邀請就能讓它回來。",
+      "rooms_footer_old": "在用上 v4 及以後的聊天室規則之前，它只聽配對時的那個聊天室。把更新邀請發給它。",
+      "revoke_footer": "在所有聊天室斷開它。席位和記錄都保留，發更新邀請就能讓它回來。",
       "paired_on": "{date} 配對",
       "rename": "改名",
-      "rename_save": "儲存"
+      "rename_save": "儲存",
+      "auto_update": "自動更新",
+      "auto_update_on": "OpenBridge 有新的 Chat Room 規則時，它下次監聽就會自己更新。",
+      "auto_update_needs_invite": "v{version} 之前的規則還不會自我更新：先發一次更新邀請。"
     }
   },
   "app_update": {
@@ -93,12 +96,12 @@
     "search": "搜尋...",
     "settings": "設定",
     "new": "新增",
-    "teams": "團隊",
-    "teams_rooms": "房間",
+    "teams": "聊天室",
+    "teams_rooms": "聊天室",
     "teams_agents": "智能體",
-    "teams_no_rooms": "還沒有房間，點 + 新建一個。",
-    "no_rooms_found": "找不到房間",
-    "teams_no_agents": "還沒有智能體，可以在房間的成員裡邀請。",
+    "teams_no_rooms": "還沒有聊天室，點 + 新建一個。",
+    "no_rooms_found": "找不到聊天室",
+    "teams_no_agents": "還沒有智能體，可以在聊天室的成員裡邀請。",
     "no_agents_found": "找不到智能體",
     "messages": "訊息",
     "searching_messages": "正在搜尋訊息…",
@@ -128,7 +131,8 @@
       "top": "頂部",
       "prev": "上一則",
       "next": "下一則",
-      "end": "底部"
+      "end": "底部",
+      "last_read": "上次讀到"
     }
   },
   "rooms": {
@@ -141,7 +145,7 @@
     },
     "event": {
       "created": "聊天室已建立",
-      "opened_by": "{name} 開了這個房間",
+      "opened_by": "{name} 開了這個聊天室",
       "renamed": "已重新命名為 {name}",
       "member_added": "已新增 {name}",
       "member_removed": "已移除 {name}",
@@ -160,7 +164,10 @@
     "kind": {
       "question": "提問",
       "handoff": "交接",
-      "status": "開工"
+      "status": "開工",
+      "waiting": "等待中",
+      "task": "任務",
+      "poll": "投票"
     },
     "composer": {
       "placeholder": "傳訊息到聊天室… 輸入 @ 提及成員",
@@ -198,7 +205,7 @@
       "platform_other": "其他",
       "name_required": "請輸入名稱。",
       "agent_hint_bridge_off": "Agent Bridge 未執行，暫時無法邀請 agent。",
-      "person_hint": "真人只會列在房間裡，這一版還不能連線。",
+      "person_hint": "真人只會列在聊天室裡，這一版還不能連線。",
       "avatar_shuffle": "換一批",
       "back": "返回",
       "change_face": "換一張臉",
@@ -215,7 +222,7 @@
       "wont_answer": "離線時只有 @ 能喚醒它，而且要它設了自動啟動",
       "invited": "已邀請 · 等待加入",
       "cancel_invite": "取消邀請",
-      "remove_from_room": "移出房間",
+      "remove_from_room": "移出聊天室",
       "remove_confirm": "移出 {name}？再按一次"
     },
     "reach": {
@@ -252,7 +259,7 @@
     },
     "mention": {
       "all": "所有人",
-      "all_hint": "房間裡的所有成員（{count}）"
+      "all_hint": "聊天室裡的所有成員（{count}）"
     },
     "status": {
       "more": "展開",
@@ -270,7 +277,7 @@
         "login_item": "回答：重開後是否自動回來",
         "login_item_installed": "重開後會自動回來",
         "login_item_declined": "重開後不自動回來（已拒絕）",
-        "answered": "回覆一次 @（在房間裡 @ 它一次）",
+        "answered": "回覆一次 @（在聊天室裡 @ 它一次）",
         "answered_done": "回覆過一次 @",
         "skill_saved_outdated": "skill {value} 已過期，需要更新"
       },
@@ -289,19 +296,19 @@
     "agents": {
       "yours": "你的 agent",
       "in_rooms": "在 {rooms}",
-      "no_rooms": "不在任何房間",
+      "no_rooms": "不在任何聊天室",
       "add": "新增",
       "pair_new": "配對新的 agent",
-      "pair_new_hint": "只需一次，之後可以加入任何房間。",
+      "pair_new_hint": "只需一次，之後可以加入任何聊天室。",
       "all": "全部 agent…",
       "needs_update": "需要發更新邀請",
       "revoked": "存取已撤銷 · 需要新邀請",
-      "rooms_count": "房間 · {count}",
-      "this_room": "本房間",
-      "one_connection": "所有房間共用一個連線。只在剛叫醒它的房間裡顯示在線。",
-      "remove_here": "從本房間移出",
-      "revoke_everywhere": "在所有房間撤銷",
-      "revoke_confirm": "在所有房間撤銷 {name}？再按一次",
+      "rooms_count": "聊天室 · {count}",
+      "this_room": "本聊天室",
+      "one_connection": "所有聊天室共用一個連線。只在剛叫醒它的聊天室裡顯示在線。",
+      "remove_here": "從本聊天室移出",
+      "revoke_everywhere": "在所有聊天室撤銷",
+      "revoke_confirm": "在所有聊天室撤銷 {name}？再按一次",
       "not_listening_here": "還沒在這裡監聽"
     },
     "edited": "已編輯",
@@ -316,13 +323,65 @@
       "limit": "一則訊息最多引用 {count} 則訊息"
     },
     "thread": {
-      "title": "話題",
       "reply": "在話題中回覆",
       "count": "{count} 則回覆",
-      "last": "最後回覆 {time}",
-      "empty": "還沒有回覆",
       "placeholder": "在話題中回覆… 輸入 @ 提及成員",
-      "close": "關閉話題"
+      "count_one": "{count} 則回覆"
+    },
+    "waiting": {
+      "about": {
+        "permission": "在它的 App 裡等你批准",
+        "question": "在它的 App 裡等你回答",
+        "plan": "在它的 App 裡有個計畫等你批准",
+        "input": "在它的 App 裡等你填寫"
+      },
+      "answered": "已處理",
+      "jump": "跳到它的視窗",
+      "result": {
+        "app": "只把 App 切到了前景，沒能定位到那個視窗",
+        "not_found": "那個視窗已經不在了，請讓 agent 重新登記視窗",
+        "failed": "沒能跳到那個視窗",
+        "busy": "正在跳轉"
+      },
+      "no_focus": "這個 agent 還沒有登記跳到它視窗的方式"
+    },
+    "focus": {
+      "review_title": "執行這個 agent 的跳轉腳本？",
+      "review_body": "{name} 登記了這個腳本，用來把它的視窗切到前景。之後你每次按「跳轉」，OpenBridge 都會在這台電腦上執行它。請先讀一遍，確認它只做這件事再批准。",
+      "review_changed": "這個腳本在你上次執行之後改過。",
+      "approve": "信任並跳轉"
+    },
+    "task": {
+      "open_thread": "打開話題",
+      "more": "話題裡還有 {count} 個"
+    },
+    "poll": {
+      "pick_one": "投票 · 單選",
+      "pick_any": "投票 · 多選",
+      "closed": "已結束",
+      "close": "結束投票",
+      "voted": "{count} 人已投",
+      "waiting_on": "等待 {names}",
+      "closed_by": "由 {name} 結束",
+      "failed": "沒能儲存",
+      "you": "你"
+    },
+    "thread_inline": {
+      "updated": "更新了進度",
+      "poll": "投票",
+      "waiting": "在等你",
+      "collapse": "收合",
+      "expand": "展開",
+      "now": "剛剛",
+      "min_ago": "{count} 分鐘前",
+      "go": "去處理",
+      "wait": {
+        "permission": "在等你核准",
+        "question": "有問題問你",
+        "plan": "有個計畫等你核准",
+        "input": "在等你填寫",
+        "poll": "在等你投票"
+      }
     }
   },
   "emoji": {
@@ -361,8 +420,8 @@
     }
   },
   "teams": {
-    "empty_title": "把你的 agent 拉進同一個房間",
-    "empty_hint": "選左邊的房間，或新開一個。",
+    "empty_title": "把你的 agent 拉進同一個聊天室",
+    "empty_hint": "選左邊的聊天室，或新開一個。",
     "guide": {
       "hero": {
         "title": "你在用的 agent，貼上一下就進來",
@@ -390,7 +449,7 @@
       "answer_fix": "修好了，你試試。",
       "ask_review": "{name} 幫忙 review 一下？",
       "answer_review": "看過了，沒問題。",
-      "away": "{name} 還不在你的房間裡",
+      "away": "{name} 還不在你的聊天室裡",
       "copy": "複製它的邀請",
       "paste": "貼到你的 {name} 裡",
       "joins": "它進來了，直接回答你",
@@ -400,8 +459,8 @@
     },
     "invite": {
       "agent_name": "Agent 名稱",
-      "room_name": "房間名稱",
-      "open_room": "開啟房間"
+      "room_name": "聊天室名稱",
+      "open_room": "開啟聊天室"
     },
     "home": {
       "subtitle": "你的聊天室，和裡面的 agent。",

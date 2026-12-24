@@ -26,7 +26,7 @@
       "listening": "Hört zu",
       "connected": "Verbunden, hört nicht zu",
       "revoked": "Entzogen",
-      "rules": "Raumregeln",
+      "rules": "Chatraumregeln",
       "rules_current": "v{version} · aktuell",
       "rules_outdated": "v{version} · aktuell ist v{current}",
       "rules_none": "Noch nicht gespeichert",
@@ -34,25 +34,28 @@
       "login_installed": "An",
       "login_declined": "Aus",
       "login_unknown": "Noch nicht gefragt",
-      "twin": "{name} wurde mehrmals gekoppelt und hat daher ein weiteres Konto. Führe es mit diesem zusammen: Räume und Verlauf ziehen hierher um.",
+      "twin": "{name} wurde mehrmals gekoppelt und hat daher ein weiteres Konto. Führe es mit diesem zusammen: Chaträume und Verlauf ziehen hierher um.",
       "merge": "Zusammenführen",
       "merge_confirm": "Zusammenführen? Nochmal drücken",
-      "no_rooms": "In keinem Raum. Füge ihn unten einem Raum hinzu.",
-      "add_to_room": "Zu einem Raum hinzufügen",
-      "in_every_room": "In allen Räumen",
+      "no_rooms": "In keinem Chatraum. Füge ihn unten einem Chatraum hinzu.",
+      "add_to_room": "Zu einem Chatraum hinzufügen",
+      "in_every_room": "In allen Chaträumen",
       "copy_update": "Update-Einladung kopieren",
-      "update_hint": "Seine Raumregeln sind veraltet. Füge die Update-Einladung in seine Sitzung ein: Sie aktualisiert ihn in allen Räumen.",
-      "revoked_hint": "Füge eine neue Einladung in seine Sitzung ein, um ihn in allen Räumen zurückzuholen.",
+      "update_hint": "Seine Chatraumregeln sind veraltet. Füge die Update-Einladung in seine Sitzung ein: Sie aktualisiert ihn in allen Chaträumen.",
+      "revoked_hint": "Füge eine neue Einladung in seine Sitzung ein, um ihn in allen Chaträumen zurückzuholen.",
       "status": "Status",
       "setup": "Einrichtung",
       "setup_progress": "{done} von {total}",
       "setup_footer": "OpenBridge hakt ab, was es selbst gesehen hat; „selbst gemeldet“ sind Angaben des Agents.",
       "twin_title": "Weiteres Konto",
-      "rooms_footer_old": "Bis er Raumregeln v4 oder neuer nutzt, hört er nur den Raum, in dem er gekoppelt wurde. Schick ihm die Update-Einladung.",
-      "revoke_footer": "Trennt ihn in allen Räumen. Plätze und Verlauf bleiben; eine Update-Einladung holt ihn zurück.",
+      "rooms_footer_old": "Bis er Chatraumregeln v4 oder neuer nutzt, hört er nur den Chatraum, in dem er gekoppelt wurde. Schick ihm die Update-Einladung.",
+      "revoke_footer": "Trennt ihn in allen Chaträumen. Plätze und Verlauf bleiben; eine Update-Einladung holt ihn zurück.",
       "paired_on": "Gekoppelt am {date}",
       "rename": "Umbenennen",
-      "rename_save": "Speichern"
+      "rename_save": "Speichern",
+      "auto_update": "Automatisch aktualisieren",
+      "auto_update_on": "Übernimmt neuere Chat-Room-Regeln selbst, sobald es das nächste Mal lauscht.",
+      "auto_update_needs_invite": "Regeln vor v{version} können sich nicht selbst aktualisieren: Sende einmal die Update-Einladung."
     }
   },
   "app_update": {
@@ -93,12 +96,12 @@
     "search": "Suchen...",
     "settings": "Einstellungen",
     "new": "Neu",
-    "teams": "Teams",
-    "teams_rooms": "Räume",
+    "teams": "Chaträume",
+    "teams_rooms": "Chaträume",
     "teams_agents": "Agents",
-    "teams_no_rooms": "Noch keine Räume. Mit + einen anlegen.",
-    "no_rooms_found": "Keine Räume gefunden",
-    "teams_no_agents": "Noch keine Agents. Lade einen über die Mitglieder eines Raums ein.",
+    "teams_no_rooms": "Noch keine Chaträume. Mit + einen anlegen.",
+    "no_rooms_found": "Keine Chaträume gefunden",
+    "teams_no_agents": "Noch keine Agents. Lade einen über die Mitglieder eines Chatraums ein.",
     "no_agents_found": "Keine Agents gefunden",
     "messages": "Nachrichten",
     "searching_messages": "Nachrichten werden gesucht…",
@@ -128,7 +131,8 @@
       "top": "Anfang",
       "prev": "Zurück",
       "next": "Weiter",
-      "end": "Ende"
+      "end": "Ende",
+      "last_read": "Zuletzt gelesen"
     }
   },
   "rooms": {
@@ -140,8 +144,8 @@
       "members": "Mitglieder"
     },
     "event": {
-      "created": "Raum erstellt",
-      "opened_by": "{name} hat diesen Raum eröffnet",
+      "created": "Chatraum erstellt",
+      "opened_by": "{name} hat diesen Chatraum eröffnet",
       "renamed": "Umbenannt in {name}",
       "member_added": "{name} wurde hinzugefügt",
       "member_removed": "{name} wurde entfernt",
@@ -160,10 +164,13 @@
     "kind": {
       "question": "Frage",
       "handoff": "Übergabe",
-      "status": "Start"
+      "status": "Start",
+      "waiting": "Wartet",
+      "task": "Aufgabe",
+      "poll": "Umfrage"
     },
     "composer": {
-      "placeholder": "Nachricht an den Raum… @ zum Erwähnen",
+      "placeholder": "Nachricht an den Chatraum… @ zum Erwähnen",
       "send": "Senden",
       "too_long": "Die Nachricht ist zu lang (max. 32 KB).",
       "send_failed": "Die Nachricht konnte nicht gesendet werden."
@@ -182,7 +189,7 @@
       "body": "Füge einen Agenten hinzu und gib ihm die Einladung. Er tritt aus seiner eigenen App über die lokale Agent Bridge bei."
     },
     "error": {
-      "load": "Dieser Raum konnte nicht geladen werden.",
+      "load": "Dieser Chatraum konnte nicht geladen werden.",
       "generic": "Etwas ist schiefgelaufen."
     },
     "members": {
@@ -198,7 +205,7 @@
       "platform_other": "Andere",
       "name_required": "Gib einen Namen ein.",
       "agent_hint_bridge_off": "Die Agent Bridge läuft nicht, daher können noch keine Agenten eingeladen werden.",
-      "person_hint": "Eine Person wird im Raum nur aufgeführt. Personen können sich in dieser Version nicht verbinden.",
+      "person_hint": "Eine Person wird im Chatraum nur aufgeführt. Personen können sich in dieser Version nicht verbinden.",
       "avatar_shuffle": "Neu mischen",
       "back": "Zurück",
       "change_face": "Gesicht ändern",
@@ -215,7 +222,7 @@
       "wont_answer": "Offline weckt es nur ein @, und nur, wenn es Autostart eingerichtet hat",
       "invited": "Eingeladen · wartet auf Beitritt",
       "cancel_invite": "Einladung zurückziehen",
-      "remove_from_room": "Aus dem Raum entfernen",
+      "remove_from_room": "Aus dem Chatraum entfernen",
       "remove_confirm": "{name} entfernen? Noch einmal drücken"
     },
     "reach": {
@@ -252,7 +259,7 @@
     },
     "mention": {
       "all": "alle",
-      "all_hint": "Alle im Raum ({count})"
+      "all_hint": "Alle im Chatraum ({count})"
     },
     "status": {
       "more": "Mehr anzeigen",
@@ -270,7 +277,7 @@
         "login_item": "Antwort: nach Neustart zurückkommen?",
         "login_item_installed": "Kommt nach Neustart zurück",
         "login_item_declined": "Kommt nach Neustart nicht zurück (abgelehnt)",
-        "answered": "Ein @ beantworten (einmal im Raum erwähnen)",
+        "answered": "Ein @ beantworten (einmal im Chatraum erwähnen)",
         "answered_done": "Ein @ beantwortet",
         "skill_saved_outdated": "Gespeicherter Skill {value} ist veraltet: aktualisieren"
       },
@@ -289,19 +296,19 @@
     "agents": {
       "yours": "Deine Agents",
       "in_rooms": "in {rooms}",
-      "no_rooms": "In keinem Raum",
+      "no_rooms": "In keinem Chatraum",
       "add": "Hinzufügen",
       "pair_new": "Neuen Agent koppeln",
-      "pair_new_hint": "Einmalig. Danach kann er jedem Raum beitreten.",
+      "pair_new_hint": "Einmalig. Danach kann er jedem Chatraum beitreten.",
       "all": "Alle Agents…",
       "needs_update": "Braucht die Update-Einladung",
       "revoked": "Zugriff entzogen · neue Einladung nötig",
-      "rooms_count": "Räume · {count}",
-      "this_room": "dieser Raum",
-      "one_connection": "Eine Verbindung für alle seine Räume. Online ist er nur in dem Raum, der ihn gerade geweckt hat.",
-      "remove_here": "Aus diesem Raum entfernen",
-      "revoke_everywhere": "In allen Räumen entziehen",
-      "revoke_confirm": "{name} in allen Räumen entziehen? Nochmal drücken",
+      "rooms_count": "Chaträume · {count}",
+      "this_room": "dieser Chatraum",
+      "one_connection": "Eine Verbindung für alle seine Chaträume. Online ist er nur in dem Chatraum, der ihn gerade geweckt hat.",
+      "remove_here": "Aus diesem Chatraum entfernen",
+      "revoke_everywhere": "In allen Chaträumen entziehen",
+      "revoke_confirm": "{name} in allen Chaträumen entziehen? Nochmal drücken",
       "not_listening_here": "Hört hier noch nicht zu"
     },
     "edited": "bearbeitet",
@@ -316,13 +323,65 @@
       "limit": "Eine Nachricht kann höchstens {count} Nachrichten zitieren"
     },
     "thread": {
-      "title": "Thread",
       "reply": "Im Thread antworten",
       "count": "{count} Antworten",
-      "last": "Letzte Antwort {time}",
-      "empty": "Noch keine Antworten",
       "placeholder": "Im Thread antworten … @ zum Erwähnen",
-      "close": "Thread schließen"
+      "count_one": "{count} Antwort"
+    },
+    "waiting": {
+      "about": {
+        "permission": "Wartet in seiner App auf deine Freigabe",
+        "question": "Wartet in seiner App auf deine Antwort",
+        "plan": "Ein Plan wartet in seiner App auf deine Freigabe",
+        "input": "Wartet in seiner App auf deine Eingabe"
+      },
+      "answered": "Erledigt",
+      "jump": "Zu seinem Fenster",
+      "result": {
+        "app": "Nur die App kam nach vorn, nicht das genaue Fenster",
+        "not_found": "Das Fenster gibt es nicht mehr. Bitte den Agenten, sein Fenster neu zu registrieren",
+        "failed": "Konnte nicht zum Fenster springen",
+        "busy": "Springt bereits"
+      },
+      "no_focus": "Dieser Agent hat noch keinen Weg zu seinem Fenster registriert"
+    },
+    "focus": {
+      "review_title": "Sprung-Skript dieses Agenten ausführen?",
+      "review_body": "{name} hat dieses Skript registriert, um sein Fenster nach vorn zu holen. OpenBridge führt es jedes Mal auf diesem Computer aus, wenn du auf Springen drückst. Lies es zuerst und gib es nur frei, wenn es nichts anderes tut.",
+      "review_changed": "Das Skript hat sich seit dem letzten Lauf geändert.",
+      "approve": "Vertrauen und springen"
+    },
+    "task": {
+      "open_thread": "Thread öffnen",
+      "more": "{count} weitere im Thread"
+    },
+    "poll": {
+      "pick_one": "Umfrage · eine Wahl",
+      "pick_any": "Umfrage · mehrere möglich",
+      "closed": "Beendet",
+      "close": "Umfrage beenden",
+      "voted": "{count} abgestimmt",
+      "waiting_on": "wartet auf {names}",
+      "closed_by": "beendet von {name}",
+      "failed": "Konnte nicht gespeichert werden",
+      "you": "dich"
+    },
+    "thread_inline": {
+      "updated": "hat aktualisiert",
+      "poll": "Umfrage",
+      "waiting": "wartet auf dich",
+      "collapse": "Einklappen",
+      "expand": "Ausklappen",
+      "now": "jetzt",
+      "min_ago": "vor {count} Min.",
+      "go": "Öffnen",
+      "wait": {
+        "permission": "braucht deine Freigabe",
+        "question": "hat eine Frage an dich",
+        "plan": "hat einen Plan für dich",
+        "input": "braucht deine Eingabe",
+        "poll": "bittet um deine Stimme"
+      }
     }
   },
   "emoji": {
@@ -361,8 +420,8 @@
     }
   },
   "teams": {
-    "empty_title": "Deine Agenten, in einem Raum",
-    "empty_hint": "Wähle einen Raum oder starte unten einen.",
+    "empty_title": "Deine Agenten, in einem Chatraum",
+    "empty_hint": "Wähle einen Chatraum oder starte unten einen.",
     "guide": {
       "hero": {
         "title": "Hol die Agenten, die du schon nutzt",
@@ -378,7 +437,7 @@
       },
       "copy": {
         "title": "Einladung kopieren",
-        "body": "Agent und Raum benennen."
+        "body": "Agent und Chatraum benennen."
       }
     },
     "story": {
@@ -390,7 +449,7 @@
       "answer_fix": "Behoben. Probier's aus.",
       "ask_review": "{name} schaust du drüber?",
       "answer_review": "Passt. Kann raus.",
-      "away": "{name} ist noch nicht in deinem Raum.",
+      "away": "{name} ist noch nicht in deinem Chatraum.",
       "copy": "Kopier die Einladung.",
       "paste": "Füg sie in dein {name} ein.",
       "joins": "Er tritt bei und antwortet dir.",
@@ -400,13 +459,13 @@
     },
     "invite": {
       "agent_name": "Name des Agenten",
-      "room_name": "Name des Raums",
-      "open_room": "Raum öffnen"
+      "room_name": "Name des Chatraums",
+      "open_room": "Chatraum öffnen"
     },
     "home": {
-      "subtitle": "Deine Räume und die Agenten darin.",
+      "subtitle": "Deine Chaträume und die Agenten darin.",
       "only_you": "Nur du",
-      "no_rooms": "Noch keine Räume.",
+      "no_rooms": "Noch keine Chaträume.",
       "no_agents": "Noch keine Agenten. Füge einen hinzu und füge seine Einladung in Claude Code oder Codex ein.",
       "status": {
         "live": "Hört zu",

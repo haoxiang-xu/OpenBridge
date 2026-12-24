@@ -14,10 +14,33 @@ export function StoreLargeTitle({ children, subtitle, isDark, trailing }) {
     <div style={{ display: "flex", alignItems: "flex-end", gap: 12, marginBottom: 22 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.6, lineHeight: 1.15 }}>{children}</div>
-        {subtitle && <div style={{ fontSize: 14, color: storeSecondary(isDark), marginTop: 4 }}>{subtitle}</div>}
+        {subtitle && <div style={{ fontSize: 14, color: `var(--ob-text-muted, ${storeSecondary(isDark)})`, marginTop: 4 }}>{subtitle}</div>}
       </div>
       {trailing}
     </div>
+  );
+}
+
+/* A shelf's blue text action ("See All", "New Chat Room"); also a large
+   title's `trailing`, when the title already names the shelf below it. */
+export function StoreTextAction({ label, onAction, isDark, style }) {
+  return (
+    <button
+      type="button"
+      onClick={onAction}
+      style={{
+        border: "none",
+        background: "none",
+        padding: 0,
+        fontSize: 14,
+        fontFamily: "inherit",
+        color: `var(--ob-accent, ${storeBlue(isDark)})`,
+        cursor: "pointer",
+        ...style,
+      }}
+    >
+      {label}
+    </button>
   );
 }
 
@@ -26,22 +49,7 @@ export function StoreShelfHeader({ title, actionLabel, onAction, isDark }) {
     <div style={{ display: "flex", alignItems: "baseline", margin: "34px 0 6px" }}>
       <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.3 }}>{title}</div>
       {actionLabel && onAction && (
-        <button
-          type="button"
-          onClick={onAction}
-          style={{
-            marginLeft: "auto",
-            border: "none",
-            background: "none",
-            padding: 0,
-            fontSize: 14,
-            fontFamily: "inherit",
-            color: storeBlue(isDark),
-            cursor: "pointer",
-          }}
-        >
-          {actionLabel}
-        </button>
+        <StoreTextAction label={actionLabel} onAction={onAction} isDark={isDark} style={{ marginLeft: "auto" }} />
       )}
     </div>
   );

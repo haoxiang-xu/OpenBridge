@@ -324,6 +324,24 @@ describe("Explorer", () => {
     expect(screen.queryByTestId("explorer-scope-indicator")).toBeNull();
   });
 
+  test("selection changes the row ink for the label and time without increasing weight", () => {
+    renderExplorer({
+      active_node_id: "current",
+      root: ["current", "other"],
+      data: {
+        current: { label: "Current", type: "file", postfix: "2m" },
+        other: { label: "Other", type: "file" },
+      },
+    });
+    const current = screen.getByText("Current");
+    const other = screen.getByText("Other");
+    expect(current.style.fontWeight).toBe(other.style.fontWeight);
+    expect(current.parentElement.style.fontWeight).toBe(other.parentElement.style.fontWeight);
+    expect(current.parentElement).toContainElement(screen.getByText("2m"));
+    expect(current.parentElement.style.getPropertyValue("--ob-explorer-row-ink")).toBe("var(--ob-explorer-selection-text)");
+    expect(other.parentElement.style.getPropertyValue("--ob-explorer-row-ink")).toBe("");
+  });
+
   test("selection-less usage: no active_node_id renders rows without crashing or highlighting", () => {
     expect(() =>
       renderExplorer({
@@ -933,7 +951,7 @@ describe("render_highlight", () => {
   });
 });
 
-describe("unread count badge (#597)", () => {
+describe("unread mark (#597, #484)", () => {
   const renderRows = (data, root, theme = { highlightColor: "#3b82f6" }, mode = "light_mode") =>
     render(
       <ConfigContext.Provider value={{ theme, onThemeMode: mode }}>
@@ -941,7 +959,7 @@ describe("unread count badge (#597)", () => {
       </ConfigContext.Provider>,
     );
 
-  test("a chat row shows its count on a soft tint of the theme's highlight colour", () => {
+  test("a chat row shows its count in a solid capsule of the theme's highlight colour", () => {
     const { container } = renderRows(
       {
         chat: { type: "file", label: "Chat", unread_count: 3, has_unread_generated_reply: true, postfix: "2m" },
@@ -952,11 +970,11 @@ describe("unread count badge (#597)", () => {
     );
     const badges = container.querySelectorAll("[data-explorer-unread-badge]");
     expect(Array.from(badges).map((b) => b.textContent)).toEqual(["3", "99+"]);
-    expect(badges[0].style.backgroundColor).toBe("rgba(59, 130, 246, 0.12)");
-    expect(badges[0].style.color).toBe("rgb(59, 130, 246)");
+    expect(badges[0].style.backgroundColor).toBe("rgb(59, 130, 246)");
+    expect(badges[0].style.color).toBe("rgb(255, 255, 255)");
   });
 
-  test("dark mode deepens the tint so the count still reads on a dark ground", () => {
+  test("the capsule is the same in dark mode", () => {
     const { container } = renderRows(
       { chat: { type: "file", label: "Chat", unread_count: 2 } },
       ["chat"],
@@ -964,7 +982,44 @@ describe("unread count badge (#597)", () => {
       "dark_mode",
     );
     const badge = container.querySelector("[data-explorer-unread-badge]");
-    expect(badge.style.backgroundColor).toBe("rgba(59, 130, 246, 0.24)");
+    expect(badge.style.backgroundColor).toBe("rgb(59, 130, 246)");
+  });
+
+  test("a light highlight colour gets dark digits so the count stays readable", () => {
+    const { container } = renderRows(
+      { chat: { type: "file", label: "Chat", unread_count: 2 } },
+      ["chat"],
+      { highlightColor: "#ffd60a" },
+    );
+    const badge = container.querySelector("[data-explorer-unread-badge]");
+    expect(badge.style.color).toBe("rgba(0, 0, 0, 0.86)");
+  });
+
+  test("an unread row trades its timestamp for the mark and steps its title up", () => {
+    const { container, getByText, queryByText } = renderRows(
+      {
+        chat: { type: "file", label: "Chat", unread_count: 3, postfix: "2m" },
+        read: { type: "file", label: "Read", unread_count: 0, postfix: "3h" },
+      },
+      ["chat", "read"],
+    );
+    expect(queryByText("2m")).toBeNull();
+    expect(getByText("3h")).toBeTruthy();
+    expect(getByText("Chat").style.fontWeight).toBe("500");
+    expect(getByText("Read").style.fontWeight).toBe("");
+    expect(container.querySelectorAll("[data-explorer-unread-badge]")).toHaveLength(1);
+  });
+
+  test("a row marked unread without a count shows a solid dot in the timestamp's place", () => {
+    const { container, queryByText } = renderRows(
+      { chat: { type: "file", label: "Chat", has_unread_generated_reply: true, postfix: "1d" } },
+      ["chat"],
+    );
+    const dot = container.querySelector("[data-explorer-unread-dot]");
+    expect(dot).not.toBeNull();
+    expect(dot.style.backgroundColor).toBe("rgb(59, 130, 246)");
+    expect(container.querySelector("[data-explorer-unread-badge]")).toBeNull();
+    expect(queryByText("1d")).toBeNull();
   });
 
   test("a collapsed folder shows its chats' total; an open one does not", () => {

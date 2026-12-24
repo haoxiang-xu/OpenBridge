@@ -41,7 +41,47 @@ const DEFAULT_INVITE_TTL_MS = 10 * 60 * 1000;
 const MAX_INVITE_TTL_MS = 60 * 60 * 1000;
 const PRESENCE_STALE_MS = 90 * 1000;
 const AGENT_OPERATIONS = Object.freeze(["read", "post", "ack", "presence"]);
-const MESSAGE_KINDS = Object.freeze(["message", "question", "handoff", "status"]);
+const MESSAGE_KINDS = Object.freeze(["message", "question", "handoff", "status", "waiting", "task", "poll"]);
+
+/* A "waiting" message (#644, BC-03) is an agent saying it stopped in its
+   own app: it carries exactly one wait block, and only it may carry one.
+   The same rule holds for its edits, so the card never loses its state. */
+const checkWaitBlocks = (kind, blocks) => {
+  const waits = Array.isArray(blocks) ? blocks.filter((b) => b.type === "wait").length : 0;
+  if (kind === "waiting") {
+    if (!Array.isArray(blocks) || blocks.length !== 1 || waits !== 1) {
+      throw invalid("invalid_field", 'a "waiting" message needs blocks: exactly one wait block');
+    }
+  } else if (waits) {
+    throw invalid("invalid_field", 'only a "waiting" message may carry a wait block');
+  }
+};
+
+/* A "task" message (#645, BC-01) is the lead agent's tracker for a piece
+   of team work: the overall progress bar, kept by the lead, and the root
+   of the thread the team talks in. It carries exactly one progress block
+   (the overall bar), and its edits keep one, so the card never loses its
+   bar; a plan checklist may sit beside it. */
+const checkTaskBlocks = (kind, blocks) => {
+  if (kind !== "task") return;
+  const bars = Array.isArray(blocks) ? blocks.filter((b) => b.type === "progress").length : 0;
+  if (bars !== 1) {
+    throw invalid("invalid_field", 'a "task" message needs blocks with exactly one progress block');
+  }
+};
+/* A "poll" message (#647, BC-P1) carries exactly one poll block, and only
+   it may carry one. A poll is not edited: votes name its options by index,
+   so its question and options stay as posted. */
+const checkPollBlocks = (kind, blocks) => {
+  const polls = Array.isArray(blocks) ? blocks.filter((b) => b.type === "poll").length : 0;
+  if (kind === "poll") {
+    if (!Array.isArray(blocks) || blocks.length !== 1 || polls !== 1) {
+      throw invalid("invalid_field", 'a "poll" message needs blocks: exactly one poll block');
+    }
+  } else if (polls) {
+    throw invalid("invalid_field", 'only a "poll" message may carry a poll block');
+  }
+};
 const MEMBER_KINDS = Object.freeze(["human", "agent"]);
 const AGENT_MANAGEMENT = Object.freeze(["external", "managed"]);
 /* Agent clients a member's platform tag can name. At pairing the agent says
@@ -257,6 +297,32 @@ CREATE TABLE IF NOT EXISTS agent_wake (
   registered_at INTEGER NOT NULL,
   last_attempt  TEXT
 );
+
+-- Each member's current vote on a poll (#647, BC-P2): choices is a JSON
+-- array of option indexes, never empty (taking a vote back deletes the row).
+-- Every change is also a vote.changed event; additive.
+CREATE TABLE IF NOT EXISTS poll_votes (
+  room_id    TEXT NOT NULL,
+  target_seq INTEGER NOT NULL,
+  member_id  TEXT NOT NULL,
+  choices    TEXT NOT NULL,
+  voted_at   INTEGER NOT NULL,
+  PRIMARY KEY (room_id, target_seq, member_id)
+);
+
+-- The script that brings an agent's own window forward (#644, BC-01),
+-- registered by the agent. OpenBridge runs it only while approved_sha256, set by
+-- the owner after reading it, equals sha256. One per account; additive.
+CREATE TABLE IF NOT EXISTS agent_focus (
+  agent_id        TEXT PRIMARY KEY,
+  host            TEXT NOT NULL,
+  label           TEXT NOT NULL,
+  script          TEXT NOT NULL,
+  sha256          TEXT NOT NULL,
+  registered_at   INTEGER NOT NULL,
+  approved_sha256 TEXT,
+  last_run        TEXT
+);
 `;
 
 const sha256 = (value) =>
@@ -349,6 +415,10 @@ const createRoomStore = ({
     ["credentials", "agent_id"],
     ["rooms", "opened_by"],
     ["rooms", "direct_agent_id"],
+    /* The owner's auto-update switch (#484): "1" on, anything else off. */
+    ["agents", "auto_update"],
+    /* The skill version it was last told about, so it is told once. */
+    ["agents", "skill_offered"],
   ]) {
     if (!hasColumn(table, column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
   }
@@ -712,9 +782,40 @@ const createRoomStore = ({
           display_name: row.display_name,
           avatar: agentFace(row),
           platform: row.platform ?? null,
+          auto_update: row.auto_update === "1",
           created_at: row.created_at,
         }
       : null;
+
+  /* The skill version an account last said it saved, in any of its rooms
+     (the latest report wins), or null. */
+  const savedSkillVersion = (agentId) => {
+    const row = db
+      .prepare(
+        `SELECT o.value FROM onboarding o JOIN members m ON m.member_id = o.member_id
+          WHERE m.agent_id = ? AND o.step = 'skill_saved' ORDER BY o.at DESC LIMIT 1`,
+      )
+      .get(agentId);
+    const match = /^v(\d+)$/.exec(row?.value || "");
+    return match ? Number(match[1]) : null;
+  };
+
+  /* With the owner's auto-update switch on (#484), an account whose saved
+     skill is older than `current` is told so, once per version: the
+     answer is { saved, current } until markSkillOffered records it. Only
+     the version travels; the agent reads the text from its own client. */
+  const pendingSkillUpdate = (agentId, current) => {
+    const row = agentRow(agentId);
+    if (!row || row.status !== "active" || row.auto_update !== "1") return null;
+    if (row.skill_offered === String(current)) return null;
+    const saved = savedSkillVersion(agentId);
+    if (saved != null && saved >= current) return null;
+    return { saved, current };
+  };
+
+  const markSkillOffered = (agentId, version) => {
+    db.prepare("UPDATE agents SET skill_offered = ? WHERE agent_id = ?").run(String(version), agentId);
+  };
 
   /* The rooms an agent sits in, as it may know them. */
   const agentRooms = (agentId) =>
@@ -1014,9 +1115,12 @@ const createRoomStore = ({
      Each room logs member.updated, so agents read the new name there. */
   const updateAgent = (agentId, input) => {
     const agent = requireAgent(agentId);
-    v.closedObject(input, "agent update", ["avatar", "display_name"]);
-    if (input.avatar === undefined && input.display_name === undefined) {
+    v.closedObject(input, "agent update", ["avatar", "display_name", "auto_update"]);
+    if (input.avatar === undefined && input.display_name === undefined && input.auto_update === undefined) {
       throw invalid("missing_field", "Nothing to update");
+    }
+    if (input.auto_update !== undefined && typeof input.auto_update !== "boolean") {
+      throw invalid("invalid_field", "auto_update must be a boolean");
     }
     const avatar =
       input.avatar === undefined || input.avatar === null
@@ -1040,6 +1144,14 @@ const createRoomStore = ({
     }
     const at = now();
     db.tx(() => {
+      if (input.auto_update !== undefined) {
+        /* Turning it on (again) tells the agent afresh. */
+        db.prepare("UPDATE agents SET auto_update = ?, skill_offered = NULL, updated_at = ? WHERE agent_id = ?").run(
+          input.auto_update ? "1" : null,
+          at,
+          agent.agent_id,
+        );
+      }
       if (avatar !== undefined) {
         db.prepare("UPDATE agents SET avatar = ?, updated_at = ? WHERE agent_id = ?").run(avatar, at, agent.agent_id);
       }
@@ -1055,8 +1167,10 @@ const createRoomStore = ({
     const changes = {};
     if (avatar !== undefined) changes.avatar = avatar;
     if (name !== undefined) changes.display_name = name;
-    for (const seat of seats) {
-      updateMember(seat.room_id, seat.member_id, changes);
+    if (Object.keys(changes).length) {
+      for (const seat of seats) {
+        updateMember(seat.room_id, seat.member_id, changes);
+      }
     }
     return agentProjection(agentRow(agent.agent_id));
   };
@@ -1073,6 +1187,8 @@ const createRoomStore = ({
       );
       // A revoked agent is never woken (#601 AC-08).
       db.prepare("DELETE FROM agent_wake WHERE agent_id = ?").run(agent.agent_id);
+      // Nor is its script run again (#644 SEQ-01).
+      db.prepare("DELETE FROM agent_focus WHERE agent_id = ?").run(agent.agent_id);
     });
     for (const seat of activeSeats(agent.agent_id)) {
       writeTx(seat.room_id, () => {
@@ -1500,6 +1616,8 @@ const createRoomStore = ({
         ).run(at, member.agent_id);
         // Pairing again usually means another session: it registers anew (#601).
         db.prepare("DELETE FROM agent_wake WHERE agent_id = ?").run(member.agent_id);
+        // Another session lives in another window, too (#644).
+        db.prepare("DELETE FROM agent_focus WHERE agent_id = ?").run(member.agent_id);
       }
       // The agent names its own client; the owner no longer picks one.
       const platform = member.kind === "agent" ? reportedPlatform(normalizedConnector) : null;
@@ -1668,6 +1786,19 @@ const createRoomStore = ({
         ? null
         : v.integer(input.reply_to, "reply_to", { min: 1 });
     let mentions = [];
+    /* A poll @s everyone (#647, BC-P1): every other active member of the
+       room, set here. A sender may not name its own list. */
+    if (kind === "poll" && input.mentions !== undefined) {
+      throw invalid("invalid_field", "a poll @s everyone itself: leave mentions out");
+    }
+    if (kind === "poll") {
+      mentions = db
+        .prepare(
+          "SELECT member_id FROM members WHERE room_id = ? AND status = 'active' AND member_id != ? ORDER BY created_at, member_id",
+        )
+        .all(room.room_id, sender.member_id)
+        .map((r) => r.member_id);
+    }
     if (input.mentions !== undefined) {
       if (!Array.isArray(input.mentions) || input.mentions.length > v.LIMITS.MENTIONS) {
         throw invalid(
@@ -1746,12 +1877,22 @@ const createRoomStore = ({
     if (quotes.length) payload.quotes = quotes;
     // Only in a thread, and only on a quote of an agent: a plain message keeps its shape.
     if (threadRoot !== null) payload.thread_root = threadRoot;
+    /* A task is the root of its team's thread (#645 BC-01): it lives in the
+       room, never inside another thread. */
+    if (kind === "task" && threadRoot !== null) {
+      throw invalid("invalid_field", 'a "task" message must be a room message, not one in a thread');
+    }
     if (quotedMemberId !== null) payload.quoted_author_id = quotedMemberId;
     // Live blocks (BC-010) only when sent, so a plain message keeps its shape.
     if (input.blocks !== undefined) payload.blocks = v.messageBlocks(input.blocks);
+    checkWaitBlocks(kind, payload.blocks);
+    checkTaskBlocks(kind, payload.blocks);
+    checkPollBlocks(kind, payload.blocks);
     // Files only when sent, so a plain message keeps its shape and digest.
     if (attachments.length) payload.attachments = attachments;
-    const digest = sha256(canonicalJson(payload));
+    /* A poll's @s are the room's, not the sender's: a retry after someone
+       joined is still the same poll. */
+    const digest = sha256(canonicalJson(kind === "poll" ? { ...payload, mentions: "everyone" } : payload));
 
     const existing = db
       .prepare(
@@ -1828,7 +1969,7 @@ const createRoomStore = ({
           )
           .get(room.room_id, replyTo, sender.member_id);
         if (claim && claim.state !== "done") {
-          const next = kind === "status" ? "working" : "done";
+          const next = kind === "status" || kind === "task" ? "working" : "done";
           if (next !== claim.state) {
             db.prepare(
               "UPDATE claims SET state = ? WHERE room_id = ? AND target_seq = ?",
@@ -1885,6 +2026,14 @@ const createRoomStore = ({
         )
         .all(room.room_id, targetSeq);
       const posted = JSON.parse(target.payload);
+      if (posted.kind === "poll") {
+        throw conflict("poll_locked", "A poll is not edited: close it and start another");
+      }
+      if (nextBlocks !== undefined) {
+        checkWaitBlocks(posted.kind || "message", nextBlocks);
+        checkTaskBlocks(posted.kind || "message", nextBlocks);
+        checkPollBlocks(posted.kind || "message", nextBlocks);
+      }
       const current = edits.length
         ? JSON.parse(edits[0].payload)
         : { text: posted.text, blocks: posted.blocks || null };
@@ -2124,15 +2273,28 @@ const createRoomStore = ({
   };
   const ownerUnreadOf = (room) => {
     const readSeq = Math.min(ownerReadSeq(room), room.last_seq);
+    /* The team's own talk in a task's thread (#645 BC-02) is not news for
+       the owner: the task card in the room shows where the work stands.
+       A reply there that @s the owner still counts. */
     const rows = db
       .prepare(
-        `SELECT seq, json_extract(payload, '$.thread_root') AS thread_root
-           FROM room_events
-          WHERE room_id = ? AND seq > ? AND type = 'message.posted'
-            AND sender_member_id IS NOT ?
-          ORDER BY seq ASC`,
+        `SELECT e.seq, json_extract(e.payload, '$.thread_root') AS thread_root
+           FROM room_events e
+           LEFT JOIN room_events r
+             ON r.room_id = e.room_id
+            AND r.seq = json_extract(e.payload, '$.thread_root')
+            AND r.type = 'message.posted'
+          WHERE e.room_id = ? AND e.seq > ? AND e.type = 'message.posted'
+            AND e.sender_member_id IS NOT ?
+            AND NOT (
+              COALESCE(json_extract(r.payload, '$.kind'), '') = 'task'
+              AND NOT EXISTS (
+                SELECT 1 FROM json_each(e.payload, '$.mentions') m WHERE m.value = ?
+              )
+            )
+          ORDER BY e.seq ASC`,
       )
-      .all(room.room_id, readSeq, room.owner_member_id);
+      .all(room.room_id, readSeq, room.owner_member_id, room.owner_member_id);
     let landing = null;
     for (const row of rows) {
       const root =
@@ -2164,11 +2326,21 @@ const createRoomStore = ({
     } else if (before.unread_count === 0) {
       const last = db
         .prepare(
-          `SELECT seq FROM room_events
-            WHERE room_id = ? AND type = 'message.posted' AND sender_member_id IS NOT ?
-            ORDER BY seq DESC LIMIT 1`,
+          `SELECT e.seq FROM room_events e
+             LEFT JOIN room_events r
+               ON r.room_id = e.room_id
+              AND r.seq = json_extract(e.payload, '$.thread_root')
+              AND r.type = 'message.posted'
+            WHERE e.room_id = ? AND e.type = 'message.posted' AND e.sender_member_id IS NOT ?
+              AND NOT (
+                COALESCE(json_extract(r.payload, '$.kind'), '') = 'task'
+                AND NOT EXISTS (
+                  SELECT 1 FROM json_each(e.payload, '$.mentions') m WHERE m.value = ?
+                )
+              )
+            ORDER BY e.seq DESC LIMIT 1`,
         )
-        .get(room.room_id, room.owner_member_id);
+        .get(room.room_id, room.owner_member_id, room.owner_member_id);
       if (last) next = last.seq - 1;
     }
     if (next !== null && next !== before.read_seq) {
@@ -2310,6 +2482,156 @@ const createRoomStore = ({
       changed = true;
     });
     return { target_seq: targetSeq, emoji, on, changed };
+  };
+
+  /* ---------- polls (#647) ---------- */
+
+  /* The poll message at seq, as posted (a poll is never edited), and
+     whether it was closed. Null when seq names no poll of the room. */
+  const pollAt = (roomId, seq) => {
+    const row = db
+      .prepare("SELECT * FROM room_events WHERE room_id = ? AND seq = ?")
+      .get(roomId, seq);
+    if (!row || row.type !== "message.posted") return null;
+    const payload = JSON.parse(row.payload);
+    if (payload.kind !== "poll") return null;
+    const block = (payload.blocks || []).find((b) => b.type === "poll");
+    if (!block) return null;
+    const closed = db
+      .prepare(
+        `SELECT sender_member_id, created_at FROM room_events
+          WHERE room_id = ? AND type = 'poll.closed'
+            AND json_extract(payload, '$.target_seq') = ?
+          ORDER BY seq LIMIT 1`,
+      )
+      .get(roomId, seq);
+    return { row, payload, block, closed: closed || null };
+  };
+
+  const requirePoll = (roomId, seq) => {
+    const poll = pollAt(roomId, seq);
+    if (!poll) throw invalid("invalid_target", "seq must name a poll in this room");
+    return poll;
+  };
+
+  /* What a poll stands at (BC-P3), for agents, which never see vote
+     events: the question, options, every current vote, counts per option,
+     and who it @ed that is still in the room and has not voted. */
+  const pollProjection = (roomId, seq) => {
+    const { row, payload, block, closed } = requirePoll(roomId, seq);
+    const votes = db
+      .prepare(
+        `SELECT member_id, choices, voted_at FROM poll_votes
+          WHERE room_id = ? AND target_seq = ? ORDER BY voted_at, member_id`,
+      )
+      .all(roomId, seq)
+      .map((r) => ({ member_id: r.member_id, choices: JSON.parse(r.choices), voted_at: r.voted_at }));
+    const counts = block.options.map((_, i) => votes.filter((vote) => vote.choices.includes(i)).length);
+    const voted = new Set(votes.map((vote) => vote.member_id));
+    const active = new Set(
+      db
+        .prepare("SELECT member_id FROM members WHERE room_id = ? AND status = 'active'")
+        .all(roomId)
+        .map((r) => r.member_id),
+    );
+    const asked = (payload.mentions || []).filter((id) => active.has(id) && !voted.has(id));
+    return {
+      seq,
+      sender_member_id: row.sender_member_id,
+      question: payload.text,
+      options: block.options,
+      multiple: block.multiple === true,
+      closed: Boolean(closed),
+      closed_by: closed ? closed.sender_member_id : null,
+      closed_at: closed ? closed.created_at : null,
+      votes,
+      counts,
+      waiting_on: asked,
+    };
+  };
+
+  const getPoll = (roomId, memberId, seq) => {
+    const room = requireRoom(roomId);
+    requireActiveMember(room.room_id, memberId);
+    return pollProjection(room.room_id, v.integer(seq, "seq", { min: 1 }));
+  };
+
+  /* A member's vote (BC-P2): choices are option indexes; [] takes the vote
+     back. One choice unless the poll allows several. A vote may change
+     while the poll is open; a closed poll takes none. A vote that says
+     what the member already said appends nothing. */
+  const vote = (roomId, memberId, input) => {
+    const room = requireRoom(roomId);
+    const member = requireActiveMember(room.room_id, memberId);
+    v.closedObject(input, "vote", ["seq", "choices"], ["seq", "choices"]);
+    const targetSeq = v.integer(input.seq, "seq", { min: 1 });
+    if (!Array.isArray(input.choices)) throw invalid("invalid_field", "choices must be an array of option indexes");
+    let result = null;
+    writeTx(room.room_id, () => {
+      const { block, closed } = requirePoll(room.room_id, targetSeq);
+      if (closed) throw conflict("poll_closed", "This poll is closed");
+      const choices = input.choices.map((c, i) =>
+        v.integer(c, `choices[${i}]`, { min: 0, max: block.options.length - 1 }),
+      );
+      if (new Set(choices).size !== choices.length) throw invalid("invalid_field", "choices must be distinct");
+      if (!block.multiple && choices.length > 1) {
+        throw invalid("invalid_field", "This poll takes one choice");
+      }
+      choices.sort((a, b) => a - b);
+      const held = db
+        .prepare("SELECT choices FROM poll_votes WHERE room_id = ? AND target_seq = ? AND member_id = ?")
+        .get(room.room_id, targetSeq, member.member_id);
+      const before = held ? JSON.parse(held.choices) : [];
+      if (canonicalJson(before) === canonicalJson(choices)) {
+        result = { target_seq: targetSeq, choices, changed: false };
+        return;
+      }
+      if (choices.length) {
+        db.prepare(
+          `INSERT INTO poll_votes(room_id, target_seq, member_id, choices, voted_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(room_id, target_seq, member_id) DO UPDATE SET choices = excluded.choices,
+             voted_at = excluded.voted_at`,
+        ).run(room.room_id, targetSeq, member.member_id, JSON.stringify(choices), now());
+      } else {
+        db.prepare("DELETE FROM poll_votes WHERE room_id = ? AND target_seq = ? AND member_id = ?").run(
+          room.room_id,
+          targetSeq,
+          member.member_id,
+        );
+      }
+      appendEvent(room.room_id, {
+        type: "vote.changed",
+        sender: member.member_id,
+        payload: { target_seq: targetSeq, choices },
+      });
+      result = { target_seq: targetSeq, choices, changed: true };
+    });
+    return result;
+  };
+
+  /* Ending a poll (BC-P3): its sender or the room's owner. Closing a
+     closed poll changes nothing. The votes stay as they were. */
+  const closePoll = (roomId, memberId, input) => {
+    const room = requireRoom(roomId);
+    const member = requireActiveMember(room.room_id, memberId);
+    v.closedObject(input, "poll", ["seq"], ["seq"]);
+    const targetSeq = v.integer(input.seq, "seq", { min: 1 });
+    let changed = false;
+    writeTx(room.room_id, () => {
+      const { row, closed } = requirePoll(room.room_id, targetSeq);
+      if (row.sender_member_id !== member.member_id && room.owner_member_id !== member.member_id) {
+        throw forbidden("not_poll_owner", "Only who started a poll, or the room's owner, can close it");
+      }
+      if (closed) return;
+      appendEvent(room.room_id, {
+        type: "poll.closed",
+        sender: member.member_id,
+        payload: { target_seq: targetSeq },
+      });
+      changed = true;
+    });
+    return { changed, poll: pollProjection(room.room_id, targetSeq) };
   };
 
   /* ---------- claims (#556, BC-007) ---------- */
@@ -2640,6 +2962,68 @@ const createRoomStore = ({
     );
   };
 
+  /* ---------- focus scripts (#644) ---------- */
+
+  const focusProjection = (row, { withScript = true } = {}) =>
+    row
+      ? {
+          host: row.host,
+          label: row.label,
+          sha256: row.sha256,
+          registered_at: row.registered_at,
+          approved: row.approved_sha256 === row.sha256,
+          last_run: row.last_run ? JSON.parse(row.last_run) : null,
+          ...(withScript ? { script: row.script } : {}),
+        }
+      : null;
+
+  const focusRow = (agentId) =>
+    db
+      .prepare(
+        `SELECT f.* FROM agent_focus f JOIN agents a ON a.agent_id = f.agent_id
+          WHERE f.agent_id = ? AND a.status = 'active'`,
+      )
+      .get(agentId);
+
+  /* The agent's own script (BC-01, closed). Registering the same content
+     again keeps the owner's approval; any change needs a new one, because
+     the approval is of a hash, not of the agent. */
+  const setFocusScript = (agentId, input) => {
+    const agent = requireAgent(agentId);
+    if (agent.status !== "active") throw unauthorized();
+    const focus = v.focusRegistration(input);
+    const digest = sha256(focus.script);
+    db.prepare(
+      `INSERT INTO agent_focus(agent_id, host, label, script, sha256, registered_at, approved_sha256, last_run)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)
+       ON CONFLICT(agent_id) DO UPDATE SET host = excluded.host, label = excluded.label,
+         script = excluded.script, sha256 = excluded.sha256, registered_at = excluded.registered_at`,
+    ).run(agent.agent_id, focus.host, focus.label, focus.script, digest, now());
+    return focusProjection(focusRow(agent.agent_id));
+  };
+
+  const getFocusScript = (agentId, options) => focusProjection(focusRow(agentId), options);
+
+  const clearFocusScript = (agentId) => ({
+    cleared: db.prepare("DELETE FROM agent_focus WHERE agent_id = ?").run(agentId).changes > 0,
+  });
+
+  /* The owner read this exact content (BC-02). A hash that is no longer
+     the registered one approves nothing: the script changed meanwhile. */
+  const approveFocusScript = (agentId, digest) => {
+    const row = focusRow(agentId);
+    if (!row) throw notFound("no_focus", "This agent has registered no focus script");
+    if (typeof digest !== "string" || digest !== row.sha256) {
+      throw conflict("focus_changed", "The agent changed its focus script; read it again");
+    }
+    db.prepare("UPDATE agent_focus SET approved_sha256 = ? WHERE agent_id = ?").run(row.sha256, row.agent_id);
+    return focusProjection(focusRow(agentId));
+  };
+
+  const noteFocusRun = (agentId, run) => {
+    db.prepare("UPDATE agent_focus SET last_run = ? WHERE agent_id = ?").run(JSON.stringify(run), agentId);
+  };
+
   /* Who a posted message asks to act, for OpenBridge's wake (#601 AC-02): the
      agent seats it @mentions, other than its sender. An owner's @all is
      settled by a claim, so it names nobody here. */
@@ -2734,6 +3118,9 @@ const createRoomStore = ({
     actorForRoom,
     agentRooms,
     listAgents,
+    savedSkillVersion,
+    pendingSkillUpdate,
+    markSkillOffered,
     addAgentToRoom,
     openDirectRoom,
     openRoom,
@@ -2765,6 +3152,14 @@ const createRoomStore = ({
     setWakeRecipe,
     getWakeRecipe,
     clearWakeRecipe,
+    getPoll,
+    vote,
+    closePoll,
+    setFocusScript,
+    getFocusScript,
+    clearFocusScript,
+    approveFocusScript,
+    noteFocusRun,
     noteWakeAttempt,
     wakeTargets,
     reportUnanswered,
