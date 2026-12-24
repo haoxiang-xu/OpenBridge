@@ -53,6 +53,10 @@ const CHANNELS = Object.freeze({
     UPDATE_AGENT: "room:update-agent",
     REVOKE_AGENT: "room:revoke-agent",
     MERGE_AGENTS: "room:merge-agents",
+    // Jumping to an agent's own window (#644): read its focus script, then
+    // run it once the owner approved that exact content.
+    GET_AGENT_FOCUS: "room:get-agent-focus",
+    RUN_AGENT_FOCUS: "room:run-agent-focus",
   }),
   UPDATE: Object.freeze({
     GET_STATE: "update:get-state",
