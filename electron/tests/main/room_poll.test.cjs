@@ -155,9 +155,9 @@ describeIfSqlite("#647 polls", () => {
       kind: "poll",
       text: "Which store first?",
       reply_to: null,
-      mentions: [owner.member_id, codex.member_id].sort((a, b) =>
-        [owner, claude, codex].findIndex((m) => m.member_id === a) - [owner, claude, codex].findIndex((m) => m.member_id === b),
-      ),
+      // Seats joined in the same millisecond order by member id, so the
+      // order is checked as a set below.
+      mentions: expect.any(Array),
       blocks: [{ type: "poll", options: ["SQLite", "Postgres", "Both"], multiple: true }],
     });
     expect(new Set(event.payload.mentions)).toEqual(new Set([owner.member_id, codex.member_id]));
