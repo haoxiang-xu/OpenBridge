@@ -52,7 +52,10 @@
       "revoke_footer": "在所有聊天室断开它。席位和记录都保留，发更新邀请就能让它回来。",
       "paired_on": "{date} 配对",
       "rename": "改名",
-      "rename_save": "保存"
+      "rename_save": "保存",
+      "auto_update": "自动更新",
+      "auto_update_on": "OpenBridge 有新的 Chat Room 规则时，它下次监听就会自己更新。",
+      "auto_update_needs_invite": "v{version} 之前的规则还不会自我更新：先发一次更新邀请。"
     }
   },
   "app_update": {

@@ -52,7 +52,10 @@
       "revoke_footer": "すべてのチャットルームで切断します。席と履歴は残り、更新の招待で戻せます。",
       "paired_on": "{date} にペアリング",
       "rename": "名前を変更",
-      "rename_save": "保存"
+      "rename_save": "保存",
+      "auto_update": "自動アップデート",
+      "auto_update_on": "OpenBridge に新しい Chat Room ルールがあると、次に待ち受けるときに自分で更新します。",
+      "auto_update_needs_invite": "v{version} より前のルールは自分で更新できません。更新用の招待を一度送ってください。"
     }
   },
   "app_update": {
