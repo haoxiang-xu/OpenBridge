@@ -33,6 +33,9 @@ const ComposerField = ({
   disclaimer,
   mentionItems = null,
   onDropFiles = null,
+  /* One line with no room around or under it: a thread's field, inline
+     (#484). Drops the outer padding and the disclaimer's reserved line. */
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const { theme, onThemeMode } = useContext(ConfigContext);
@@ -315,13 +318,13 @@ const ComposerField = ({
       onMouseUpCapture={noteUserCaret}
       style={{
         flexShrink: 0,
-        padding: "0px 20px 16px",
+        padding: compact ? 0 : "0px 20px 16px",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
       }}
     >
-      <div style={{ width: "100%", maxWidth: 780, padding: "0 20px", boxSizing: "border-box" }}>
+      <div style={{ width: "100%", maxWidth: 780, padding: compact ? 0 : "0 20px", boxSizing: "border-box" }}>
         <div
           style={{ position: "relative" }}
           onDragOver={handleDragOver}
@@ -450,7 +453,9 @@ const ComposerField = ({
         </div>
 
         {/* The disclaimer's line is always kept, so the composer sits at the
-            same height whether or not there is an error to show. */}
+            same height whether or not there is an error to show; a compact
+            field shows it only when there is one. */}
+        {(disclaimer || !compact) && (
         <div
           style={{
             textAlign: "center",
@@ -465,6 +470,7 @@ const ComposerField = ({
         >
           {disclaimer || " "}
         </div>
+        )}
       </div>
     </div>
   );
