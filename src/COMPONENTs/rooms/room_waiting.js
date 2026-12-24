@@ -8,8 +8,8 @@ import {
   REGION_RADIUS,
   primaryButtonStyle,
   statusColor,
-} from "../agents/pages/recipes_page/detail_panel/panel_style";
-import { CHROME_CARD_RADIUS } from "../agents/pages/recipes_page/canvas_chrome";
+} from "../../BUILTIN_COMPONENTs/panel/panel_style";
+import { CHROME_CARD_RADIUS } from "../../BUILTIN_COMPONENTs/panel/radius";
 import { RoomMarkdown, RoomTag, useRoomPalette } from "./room_atoms";
 import { roomsClient } from "../../SERVICEs/rooms_store";
 

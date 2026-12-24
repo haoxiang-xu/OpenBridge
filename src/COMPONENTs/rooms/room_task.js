@@ -8,7 +8,7 @@ import {
   REGION_RADIUS,
   fillStrong,
   statusColor,
-} from "../agents/pages/recipes_page/detail_panel/panel_style";
+} from "../../BUILTIN_COMPONENTs/panel/panel_style";
 import { RoomAvatar, useRoomPalette } from "./room_atoms";
 
 /* A team task (#645, BC-01): a lead agent's message of kind "task". Its

@@ -3,6 +3,10 @@
    header's icon button. Use these; never write a radius by hand. */
 export const DETAIL_RADIUS = 14;
 export const NODE_ICON_RADIUS = 9;
+/* A glass card that floats over its page (PuPu's canvas chrome tier). */
+export const CHROME_CARD_RADIUS = 12;
+/* A button inside such a card. */
+export const CHROME_BUTTON_RADIUS = 7;
 
 const PANEL_RADIUS = 10;
 const HEADER_INSET = 5;
