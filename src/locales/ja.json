@@ -161,7 +161,8 @@
       "question": "質問",
       "handoff": "引き継ぎ",
       "status": "着手",
-      "waiting": "待機中"
+      "waiting": "待機中",
+      "task": "タスク"
     },
     "composer": {
       "placeholder": "ルームにメッセージ… @ でメンション",
@@ -347,6 +348,10 @@
       "review_body": "{name} がウィンドウを前面に出すためにこのスクリプトを登録しました。「移動」を押すたびに OpenBridge がこのコンピュータで実行します。先に内容を読み、それ以外のことをしない場合だけ承認してください。",
       "review_changed": "前回の実行後にスクリプトが変更されました。",
       "approve": "信頼して移動"
+    },
+    "task": {
+      "open_thread": "スレッドを開く",
+      "more": "スレッドにあと {count} 件"
     }
   },
   "emoji": {

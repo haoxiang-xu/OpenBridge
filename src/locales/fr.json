@@ -161,7 +161,8 @@
       "question": "Question",
       "handoff": "Passation",
       "status": "Démarrage",
-      "waiting": "En attente"
+      "waiting": "En attente",
+      "task": "Tâche"
     },
     "composer": {
       "placeholder": "Écrire au salon… tapez @ pour mentionner",
@@ -347,6 +348,10 @@
       "review_body": "{name} a enregistré ce script pour mettre sa fenêtre au premier plan. OpenBridge le lance sur cet ordinateur chaque fois que vous appuyez sur Aller. Lisez-le d’abord et approuvez-le seulement s’il ne fait rien d’autre.",
       "review_changed": "Le script a changé depuis son dernier lancement.",
       "approve": "Faire confiance et y aller"
+    },
+    "task": {
+      "open_thread": "Ouvrir le fil",
+      "more": "{count} de plus dans le fil"
     }
   },
   "emoji": {
