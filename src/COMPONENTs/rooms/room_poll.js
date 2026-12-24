@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import Icon from "../../BUILTIN_COMPONENTs/icon/icon";
 import { useTranslation } from "../../BUILTIN_COMPONENTs/mini_react/use_translation";
 import useReducedMotion from "../../BUILTIN_COMPONENTs/mini_react/use_reduced_motion";
-import { CONTROL_RADIUS, REGION_RADIUS, fieldBorder, statusColor } from "../agents/pages/recipes_page/detail_panel/panel_style";
+import { CONTROL_RADIUS, REGION_RADIUS, fieldBorder, statusColor } from "../../BUILTIN_COMPONENTs/panel/panel_style";
 import { PILL, RoomAvatar, RoomMarkdown, RoomTag, useRoomPalette } from "./room_atoms";
 
 /* A poll in a room (#647, BC-P1/P2/P3): a message of kind "poll" whose
