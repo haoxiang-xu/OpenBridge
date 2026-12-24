@@ -131,7 +131,8 @@
       "top": "Top",
       "prev": "Prev",
       "next": "Next",
-      "end": "End"
+      "end": "End",
+      "last_read": "Last read"
     }
   },
   "rooms": {
