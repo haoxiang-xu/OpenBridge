@@ -161,7 +161,8 @@
       "question": "Question",
       "handoff": "Handoff",
       "status": "Starting",
-      "waiting": "Waiting"
+      "waiting": "Waiting",
+      "task": "Task"
     },
     "composer": {
       "placeholder": "Message the room… type @ to mention",
@@ -347,6 +348,10 @@
       "review_body": "{name} registered this script to bring its window to the front. OpenBridge runs it on this computer each time you press Jump. Read it first and approve it only if it does nothing else.",
       "review_changed": "The script changed since you last ran it.",
       "approve": "Trust and jump"
+    },
+    "task": {
+      "open_thread": "Open the thread",
+      "more": "{count} more in the thread"
     }
   },
   "emoji": {

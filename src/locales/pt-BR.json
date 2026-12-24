@@ -161,7 +161,8 @@
       "question": "Pergunta",
       "handoff": "Passagem",
       "status": "Início",
-      "waiting": "Aguardando"
+      "waiting": "Aguardando",
+      "task": "Tarefa"
     },
     "composer": {
       "placeholder": "Escreva para a sala… digite @ para mencionar",
@@ -347,6 +348,10 @@
       "review_body": "{name} registrou este script para trazer a janela dele para frente. O OpenBridge o executa neste computador toda vez que você clica em Ir. Leia primeiro e aprove só se ele não fizer mais nada.",
       "review_changed": "O script mudou desde a última execução.",
       "approve": "Confiar e ir"
+    },
+    "task": {
+      "open_thread": "Abrir a conversa",
+      "more": "Mais {count} na conversa"
     }
   },
   "emoji": {

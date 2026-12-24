@@ -161,7 +161,8 @@
       "question": "Frage",
       "handoff": "Übergabe",
       "status": "Start",
-      "waiting": "Wartet"
+      "waiting": "Wartet",
+      "task": "Aufgabe"
     },
     "composer": {
       "placeholder": "Nachricht an den Raum… @ zum Erwähnen",
@@ -347,6 +348,10 @@
       "review_body": "{name} hat dieses Skript registriert, um sein Fenster nach vorn zu holen. OpenBridge führt es jedes Mal auf diesem Computer aus, wenn du auf Springen drückst. Lies es zuerst und gib es nur frei, wenn es nichts anderes tut.",
       "review_changed": "Das Skript hat sich seit dem letzten Lauf geändert.",
       "approve": "Vertrauen und springen"
+    },
+    "task": {
+      "open_thread": "Thread öffnen",
+      "more": "{count} weitere im Thread"
     }
   },
   "emoji": {

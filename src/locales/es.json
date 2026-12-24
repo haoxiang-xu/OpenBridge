@@ -161,7 +161,8 @@
       "question": "Pregunta",
       "handoff": "Traspaso",
       "status": "Inicio",
-      "waiting": "Esperando"
+      "waiting": "Esperando",
+      "task": "Tarea"
     },
     "composer": {
       "placeholder": "Escribe a la sala… usa @ para mencionar",
@@ -347,6 +348,10 @@
       "review_body": "{name} registró este script para traer su ventana al frente. OpenBridge lo ejecuta en este ordenador cada vez que pulsas Ir. Léelo primero y apruébalo solo si no hace nada más.",
       "review_changed": "El script cambió desde la última vez que se ejecutó.",
       "approve": "Confiar e ir"
+    },
+    "task": {
+      "open_thread": "Abrir el hilo",
+      "more": "{count} más en el hilo"
     }
   },
   "emoji": {

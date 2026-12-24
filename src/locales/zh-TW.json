@@ -161,7 +161,8 @@
       "question": "提問",
       "handoff": "交接",
       "status": "開工",
-      "waiting": "等待中"
+      "waiting": "等待中",
+      "task": "任務"
     },
     "composer": {
       "placeholder": "傳訊息到聊天室… 輸入 @ 提及成員",
@@ -347,6 +348,10 @@
       "review_body": "{name} 登記了這個腳本，用來把它的視窗切到前景。之後你每次按「跳轉」，OpenBridge 都會在這台電腦上執行它。請先讀一遍，確認它只做這件事再批准。",
       "review_changed": "這個腳本在你上次執行之後改過。",
       "approve": "信任並跳轉"
+    },
+    "task": {
+      "open_thread": "打開話題",
+      "more": "話題裡還有 {count} 個"
     }
   },
   "emoji": {

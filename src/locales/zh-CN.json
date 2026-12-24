@@ -161,7 +161,8 @@
       "question": "提问",
       "handoff": "交接",
       "status": "开工",
-      "waiting": "等待中"
+      "waiting": "等待中",
+      "task": "任务"
     },
     "composer": {
       "placeholder": "给聊天室发消息… 输入 @ 提及成员",
@@ -347,6 +348,10 @@
       "review_body": "{name} 登记了这个脚本，用来把它的窗口切到前台。之后你每次点「跳转」，OpenBridge 都会在这台电脑上运行它。请先读一遍，确认它只做这件事再批准。",
       "review_changed": "这个脚本在你上次运行之后改过。",
       "approve": "信任并跳转"
+    },
+    "task": {
+      "open_thread": "打开话题",
+      "more": "话题里还有 {count} 个"
     }
   },
   "emoji": {
