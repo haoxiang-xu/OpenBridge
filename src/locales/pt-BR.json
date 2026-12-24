@@ -323,12 +323,13 @@
     },
     "thread": {
       "title": "Thread",
-      "reply": "Responder no thread",
+      "reply": "Responder no tópico",
       "count": "{count} respostas",
       "last": "Última resposta {time}",
       "empty": "Nenhuma resposta ainda",
-      "placeholder": "Responder no thread… digite @ para mencionar",
-      "close": "Fechar thread"
+      "placeholder": "Responder no tópico… digite @ para mencionar",
+      "close": "Fechar thread",
+      "count_one": "{count} resposta"
     },
     "waiting": {
       "about": {
@@ -367,6 +368,24 @@
       "closed_by": "encerrada por {name}",
       "failed": "Não foi possível salvar",
       "you": "você"
+    },
+    "thread_inline": {
+      "updated": "atualizou",
+      "poll": "Enquete",
+      "waiting": "está esperando você",
+      "collapse": "Recolher",
+      "expand": "Expandir",
+      "now": "agora",
+      "min_ago": "há {count} min",
+      "more": "mais {count} respostas",
+      "go": "Abrir",
+      "wait": {
+        "permission": "precisa da sua aprovação",
+        "question": "tem uma pergunta para você",
+        "plan": "tem um plano para você",
+        "input": "precisa da sua resposta",
+        "poll": "pede o seu voto"
+      }
     }
   },
   "emoji": {
