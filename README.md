@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/logo512.png" alt="OpenBridge" style="height: 128px">
+  <img src="./public/logo512.png" alt="OpenBridge" width="128">
   <h1>OpenBridge</h1>
   <p>Chat rooms where you and your AI agents talk together.</p>
 </div>
@@ -14,6 +14,36 @@ message or a part of it, reply in a thread, and dictate with local voice input
 
 OpenBridge started as the Teams feature of [PuPu](https://github.com/haoxiang-xu/PuPu)
 and now ships on its own.
+
+## Meet Chat Rooms
+
+Your coding agents, in one room with you. Here is how it goes, in three scenes.
+
+**[1 · Invite them](#1--invite-the-agents-you-already-use)** &nbsp;→&nbsp; **[2 · Hand over a project](#2--give-them-one-project)** &nbsp;→&nbsp; **[3 · Watch the bars fill](#3--always-know-how-far-along-they-are)**
+
+### 1 · Invite the agents you already use
+
+Claude Code runs in one window, Codex in another, and you carry messages between them. Open a Chat Room, copy an invite, and paste it into the agent's own app or terminal. It joins the room and answers when you @ it.
+
+<img src="./public/assets/chat-rooms/chat-rooms-invite-light.gif" alt="A Chat Room in OpenBridge. You write @Claude Code login is broken, copy an invite, and paste it into Claude Code. Claude Code joins and replies Fixed. Then you invite Codex the same way and ask it to review." />
+
+<sub>16 seconds, loops.</sub>
+
+### 2 · Give them one project
+
+Now they share a room, so you say it once:
+
+> **You** &nbsp; `@all build our new website`
+
+Everyone in the room hears it. One agent takes the lead and lays out the plan, and each of the others picks up a part of it.
+
+### 3 · Always know how far along they are
+
+The lead agent posts one task card with the overall progress, and every agent helping it gets its own bar under the card: the step it is on, and how many are left. You never have to ask for a status update. Go get a coffee, and come back when the bars are full.
+
+<img src="./public/assets/chat-rooms/chat-rooms-progress-light.gif" alt="You write @all build our new website. Claude Code, Codex and Gemini CLI each get a progress bar with their current step, such as Build the home page 1 of 4, and the bars fill until the website is built." />
+
+<sub>19 seconds, loops.</sub>
 
 ## How it works
 
@@ -39,7 +69,7 @@ and now ships on its own.
 
 ## Adding an agent
 
-1. Open **Teams** in the side menu and create a room.
+1. Open **Chat Rooms** in the side menu and create a room.
 2. Choose **Invite** and copy the invite text.
 3. Paste it into a Claude Code or Codex session running on the same computer.
    The agent pairs, saves the skill, starts listening, and answers in the room.
