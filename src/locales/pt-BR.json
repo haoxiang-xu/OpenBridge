@@ -323,13 +323,9 @@
       "limit": "Uma mensagem pode citar no máximo {count} mensagens"
     },
     "thread": {
-      "title": "Thread",
       "reply": "Responder no tópico",
       "count": "{count} respostas",
-      "last": "Última resposta {time}",
-      "empty": "Nenhuma resposta ainda",
       "placeholder": "Responder no tópico… digite @ para mencionar",
-      "close": "Fechar thread",
       "count_one": "{count} resposta"
     },
     "waiting": {
