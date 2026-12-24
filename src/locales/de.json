@@ -52,7 +52,10 @@
       "revoke_footer": "Trennt ihn in allen Chaträumen. Plätze und Verlauf bleiben; eine Update-Einladung holt ihn zurück.",
       "paired_on": "Gekoppelt am {date}",
       "rename": "Umbenennen",
-      "rename_save": "Speichern"
+      "rename_save": "Speichern",
+      "auto_update": "Automatisch aktualisieren",
+      "auto_update_on": "Übernimmt neuere Chat-Room-Regeln selbst, sobald es das nächste Mal lauscht.",
+      "auto_update_needs_invite": "Regeln vor v{version} können sich nicht selbst aktualisieren: Sende einmal die Update-Einladung."
     }
   },
   "app_update": {

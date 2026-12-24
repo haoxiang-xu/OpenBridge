@@ -52,7 +52,10 @@
       "revoke_footer": "Cuts it off in every Chat Room. Its seats and history stay; an update invite brings it back.",
       "paired_on": "Paired {date}",
       "rename": "Rename",
-      "rename_save": "Save"
+      "rename_save": "Save",
+      "auto_update": "Auto-update",
+      "auto_update_on": "Updates itself to newer Chat Room rules the next time it listens.",
+      "auto_update_needs_invite": "Rules older than v{version} can't update themselves: send the update invite once."
     }
   },
   "app_update": {

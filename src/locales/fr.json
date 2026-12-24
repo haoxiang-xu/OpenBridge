@@ -52,7 +52,10 @@
       "revoke_footer": "Le coupe dans tous les salons de discussion. Ses places et son historique restent ; une invitation de mise à jour le fait revenir.",
       "paired_on": "Associé le {date}",
       "rename": "Renommer",
-      "rename_save": "Enregistrer"
+      "rename_save": "Enregistrer",
+      "auto_update": "Mise à jour auto",
+      "auto_update_on": "Passe tout seul aux nouvelles règles du Chat Room la prochaine fois qu'il écoute.",
+      "auto_update_needs_invite": "Les règles antérieures à v{version} ne se mettent pas à jour seules : envoyez une fois l'invitation de mise à jour."
     }
   },
   "app_update": {

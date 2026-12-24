@@ -52,7 +52,10 @@
       "revoke_footer": "Lo desconecta en todas las salas de chat. Sus plazas e historial se quedan; una invitación de actualización lo trae de vuelta.",
       "paired_on": "Emparejado el {date}",
       "rename": "Cambiar nombre",
-      "rename_save": "Guardar"
+      "rename_save": "Guardar",
+      "auto_update": "Actualizar solo",
+      "auto_update_on": "Se actualiza solo a las reglas nuevas del Chat Room la próxima vez que escuche.",
+      "auto_update_needs_invite": "Las reglas anteriores a v{version} no se actualizan solas: envía una vez la invitación de actualización."
     }
   },
   "app_update": {

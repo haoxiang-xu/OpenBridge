@@ -52,7 +52,10 @@
       "revoke_footer": "Lo scollega in tutte le chat room. Posti e cronologia restano; un invito di aggiornamento lo riporta.",
       "paired_on": "Abbinato il {date}",
       "rename": "Rinomina",
-      "rename_save": "Salva"
+      "rename_save": "Salva",
+      "auto_update": "Aggiornamento automatico",
+      "auto_update_on": "Passa da solo alle nuove regole della Chat Room la prossima volta che ascolta.",
+      "auto_update_needs_invite": "Le regole prima della v{version} non si aggiornano da sole: invia una volta l'invito di aggiornamento."
     }
   },
   "app_update": {
