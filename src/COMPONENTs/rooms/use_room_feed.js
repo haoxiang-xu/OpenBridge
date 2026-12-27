@@ -112,6 +112,9 @@ const initialFeed = () => ({
   progress: [],
   meetings: [],
   settings: null,
+  /* The room's topics, and which message seqs carry which. */
+  topics: [],
+  topicTags: {},
   /* The owner's sends Main has not logged yet: [{ clientMessageId, text,
      mentions, createdAt }]. Drawn at once, dropped when their event lands. */
   pending: [],
@@ -211,6 +214,21 @@ export const useRoomFeed = (roomId, active) => {
     }
   }, []);
 
+  const loadTopics = useCallback(async () => {
+    const id = roomRef.current;
+    if (!id) return;
+    try {
+      const { topics = [], tags = {} } = (await roomsClient.listTopics(id)) || {};
+      if (roomRef.current !== id) return;
+      setFeed((prev) => {
+        const next = { topics: keepEqual(prev.topics, topics), topicTags: keepEqual(prev.topicTags, tags) };
+        return next.topics === prev.topics && next.topicTags === prev.topicTags ? prev : { ...prev, ...next };
+      });
+    } catch {
+      /* the room works without it */
+    }
+  }, []);
+
   const loadTyping = useCallback(async () => {
     const id = roomRef.current;
     if (!id) return;
@@ -300,11 +318,13 @@ export const useRoomFeed = (roomId, active) => {
     loadTyping();
     loadProgress();
     loadMeetings();
+    loadTopics();
     const eventsTimer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       pollEvents();
       loadTyping();
       loadProgress();
+      loadTopics();
     }, EVENT_POLL_MS);
     const membersTimer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
@@ -315,7 +335,7 @@ export const useRoomFeed = (roomId, active) => {
       window.clearInterval(eventsTimer);
       window.clearInterval(membersTimer);
     };
-  }, [roomId, active, pollEvents, loadMembers, loadTyping, loadProgress, loadMeetings]);
+  }, [roomId, active, pollEvents, loadMembers, loadTyping, loadProgress, loadMeetings, loadTopics]);
 
   /* Posts as the owner. The message shows at once as a pending row; the
      client id makes a retry of the same send land once, and ties the row to
@@ -330,6 +350,7 @@ export const useRoomFeed = (roomId, active) => {
       quotes = [],
       threadRoot = null,
       attachments = [],
+      topics = [],
       clientMessageId = newClientMessageId(),
     }) => {
       const id = roomRef.current;
@@ -366,6 +387,7 @@ export const useRoomFeed = (roomId, active) => {
           ...(quotes.length ? { quotes } : {}),
           ...(Number.isInteger(threadRoot) ? { thread_root: threadRoot } : {}),
           ...(attachments.length ? { attachments: attachments.map((a) => a.file_id) } : {}),
+          ...(topics.length ? { topics } : {}),
         });
       } catch (error) {
         if (roomRef.current === id) withdraw();
@@ -443,6 +465,21 @@ export const useRoomFeed = (roomId, active) => {
     [loadMeetings, pollEvents],
   );
 
+  const updateTopic = useCallback(
+    async (topic) => {
+      await roomsClient.updateTopic(roomRef.current, topic);
+      await loadTopics();
+    },
+    [loadTopics],
+  );
+  const tagMessage = useCallback(
+    async (tag) => {
+      await roomsClient.tagMessage(roomRef.current, tag);
+      await loadTopics();
+    },
+    [loadTopics],
+  );
+
   const reactions = useMemo(() => reactionsFromEvents(feed.events), [feed.events]);
   const polls = useMemo(() => pollsFromEvents(feed.events), [feed.events]);
   const claims = useMemo(() => claimsFromEvents(feed.events), [feed.events]);
@@ -466,6 +503,8 @@ export const useRoomFeed = (roomId, active) => {
     setSettings,
     createMeeting,
     cancelMeeting,
+    updateTopic,
+    tagMessage,
     reloadMembers: loadMembers,
     reloadEvents: pollEvents,
   };

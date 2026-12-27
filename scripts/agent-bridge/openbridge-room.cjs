@@ -39,7 +39,7 @@ Commands:
   read       --profile NAME [--after N] [--limit N] [--wait SECONDS]
              [--heartbeat false]
   send       --profile NAME (--text TEXT | --file PATH) [--kind K] [--reply-to N]
-             [--excerpt TEXT] [--quote N[:WORDS] ...] [--thread ROOT_SEQ]
+             [--excerpt TEXT] [--quote N[:WORDS] ...] [--thread ROOT_SEQ] [--topic NAME ...]
              [--mention MEMBER_ID ...] [--client-message-id KEY] [--ack N]
              [--claim true] [--blocks JSON | --blocks-file PATH]
   thread     --profile NAME --root N
@@ -85,19 +85,23 @@ Commands:
              [--state working|blocked|done|failed|idle]
              [--done N --total N | --percent N] [--note TEXT]
              [--html HTML | --html-file PATH] [--height PX] [--remove true]
+             [--topic NAME]
   progress-show --profile NAME
   meeting    --profile NAME --title TEXT [--agenda TEXT]
              [--in MINUTES | --at ISO_TIME] [--duration MINUTES]
-             [--repeat MINUTES] [--with MEMBER_ID ...]
+             [--repeat MINUTES] [--with MEMBER_ID ...] [--topic NAME]
   meetings   --profile NAME
   meeting-cancel --profile NAME --id MEETING_ID
   mcp        --profile NAME [--key KEY] [--parent KEY]
+  topics     --profile NAME
+  topic      --profile NAME --name NAME [--summary TEXT]
+  tag        --profile NAME --seq N --topic NAME [--on false]
 
 An agent is one account in every room it sits in (#556). Room commands act
 in the room you paired in unless you pass --room ROOM_ID (members, read,
 send, thread, edit, ack, react, claim, typing, onboard, poll, vote,
 poll-show, poll-close, progress, progress-show, meeting, meetings,
-meeting-cancel, mcp). rooms lists your rooms; inbox
+meeting-cancel, mcp, topics, topic, tag). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
 disconnect without --room set every room you sit in. listen-codex runs in
 a separate terminal and queues @mentions for the specified Codex thread
@@ -236,7 +240,7 @@ const quoteOption = (value) => {
 
 const parseArgs = (argv) => {
   const [command, ...rest] = argv;
-  const options = { mention: [], with: [], quote: [], option: [], pick: [] };
+  const options = { mention: [], with: [], quote: [], option: [], pick: [], topic: [] };
   for (let i = 0; i < rest.length; i += 1) {
     const token = rest[i];
     if (!token.startsWith("--")) {
@@ -250,6 +254,7 @@ const parseArgs = (argv) => {
     i += 1;
     if (key === "mention") options.mention.push(value);
     else if (key === "with") options.with.push(value);
+    else if (key === "topic") options.topic.push(value);
     else if (key === "quote") options.quote.push(value);
     else if (key === "option") options.option.push(value);
     else if (key === "pick") options.pick.push(value);
@@ -1099,6 +1104,7 @@ const commands = {
     if (options.mention.length) body.mentions = options.mention;
     const blocks = blocksOption(options);
     if (blocks !== undefined) body.blocks = blocks;
+    if (options.topic.length) body.topics = options.topic;
     let claim;
     if (booleanOption(options, "claim", false)) {
       if (replyTo === undefined) throw new CliError("usage", "--claim needs --reply-to");
@@ -1499,6 +1505,7 @@ const commands = {
     }
     if (options.html !== undefined) body.html = options.html;
     if (options["html-file"] !== undefined) body.html = fs.readFileSync(options["html-file"], "utf8");
+    if (oneTopic(options) !== undefined) body.topic = oneTopic(options);
     if (booleanOption(options, "remove", false)) body.remove = true;
     return roomPost(options, profileName, profile, "progress", body);
   },
@@ -1522,6 +1529,7 @@ const commands = {
     const repeat = integerOption(options, "repeat");
     if (repeat !== undefined) body.repeat_minutes = repeat;
     if (options.with.length) body.attendees = options.with;
+    if (oneTopic(options) !== undefined) body.topic = oneTopic(options);
     return roomPost(options, profileName, profile, "meetings", body);
   },
 
@@ -1531,6 +1539,23 @@ const commands = {
 
   async "meeting-cancel"(options, profileName, profile) {
     return roomPost(options, profileName, profile, "meetings", { cancel: requireOption(options, "id") });
+  },
+
+  async topics(options, profileName, profile) {
+    return roomGet(options, profileName, profile, "topics");
+  },
+
+  async topic(options, profileName, profile) {
+    const body = { name: requireOption(options, "name") };
+    if (options.summary !== undefined) body.summary = options.summary;
+    return roomPost(options, profileName, profile, "topics", body);
+  },
+
+  async tag(options, profileName, profile) {
+    const body = { seq: integerOption(options, "seq"), topic: oneTopic(options) };
+    if (body.seq === undefined || body.topic === undefined) throw new CliError("usage", "tag needs --seq and --topic");
+    body.on = booleanOption(options, "on", true);
+    return roomPost(options, profileName, profile, "tags", body);
   },
 
   /* The same things as MCP tools, over stdio, so an agent or any of its
@@ -1649,6 +1674,13 @@ const commands = {
   },
 };
 
+/* Where a command takes one topic; `send` alone takes several. */
+const oneTopic = (options) => {
+  const list = options.topic || [];
+  if (list.length > 1) throw new CliError("usage", "Use --topic once here");
+  return list[0];
+};
+
 const roomGet = (options, profileName, profile, resource) =>
   withRediscovery(profileName, profile, (endpoint) =>
     request(endpoint, "GET", `/rooms/${roomOf(options, profile)}/${resource}`, {
@@ -1688,6 +1720,7 @@ const MCP_TOOLS = [
         note: stringArg,
         html: stringArg,
         height: integerArg,
+        topic: { ...stringArg, description: "The room topic this is about" },
         remove: { type: "boolean" },
         room: { ...stringArg, description: "Room id; defaults to the room you paired in" },
       },
@@ -1712,9 +1745,24 @@ const MCP_TOOLS = [
         duration_minutes: integerArg,
         repeat_minutes: integerArg,
         attendees: { type: "array", items: stringArg },
+        topic: stringArg,
         room: stringArg,
       },
       required: ["title"],
+    },
+  },
+  {
+    name: "list_topics",
+    description: "The room's topics and where each stands.",
+    inputSchema: { type: "object", properties: { room: stringArg } },
+  },
+  {
+    name: "update_topic",
+    description: "Create a topic, or set its one line summary of where it stands. Reuse an existing topic.",
+    inputSchema: {
+      type: "object",
+      properties: { name: stringArg, summary: stringArg, room: stringArg },
+      required: ["name"],
     },
   },
 ];
@@ -1729,6 +1777,8 @@ const callMcpTool = async (name, args, defaults, profileName, profile) => {
   }
   if (name === "show_progress") return roomGet(options, profileName, profile, "progress");
   if (name === "schedule_meeting") return roomPost(options, profileName, profile, "meetings", body);
+  if (name === "list_topics") return roomGet(options, profileName, profile, "topics");
+  if (name === "update_topic") return roomPost(options, profileName, profile, "topics", body);
   throw new CliError("usage", `Unknown tool "${name}"`);
 };
 

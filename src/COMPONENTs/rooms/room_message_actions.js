@@ -25,6 +25,7 @@ export const MessageActionButton = ({
   testId,
   label,
   icon,
+  glyph = null,
   shown,
   active = false,
   hintHidden = false,
@@ -66,11 +67,17 @@ export const MessageActionButton = ({
           transition: "background 120ms ease",
         }}
       >
-        <Icon
-          src={icon}
-          style={{ width: iconSize, height: iconSize }}
-          color={lit ? c.text : c.muted}
-        />
+        {glyph ? (
+          <span aria-hidden style={{ fontSize: 15, lineHeight: 1, color: lit ? c.text : c.muted }}>
+            {glyph}
+          </span>
+        ) : (
+          <Icon
+            src={icon}
+            style={{ width: iconSize, height: iconSize }}
+            color={lit ? c.text : c.muted}
+          />
+        )}
       </button>
     </RoomHint>
   );

@@ -80,12 +80,21 @@ import {
   excerptOf,
   sameQuote,
 } from "./room_quote";
-import { MessageActionMenu, MessageActionParentChip, MessageActionTextButton } from "./room_message_actions";
+import { MessageActionButton, MessageActionMenu, MessageActionParentChip, MessageActionTextButton } from "./room_message_actions";
 import { ComposerFiles, MAX_FILE_BYTES, MAX_FILES, RoomFiles } from "./room_files";
 import { WaitingCard } from "./room_waiting";
 import { TaskLanes } from "./room_task";
 import { ProgressPanel, percent, rollUp } from "./room_progress";
 import RoomCalendar from "./room_calendar";
+import {
+  TopicBar,
+  TopicChips,
+  TopicPanel,
+  TopicPicker,
+  chipsBySeq,
+  filterByTopic,
+  taggedThreadRoots,
+} from "./room_topics";
 import { PollCard } from "./room_poll";
 
 /* A chat room (#556), layout A "conversation": the owner's messages on the
@@ -217,6 +226,15 @@ const useReactionSlot = ({ item, reacting, reactions, pickerOpen, threadOpen = f
       {reacting.onOpenThread && item.type === "message" && (
         <ThreadReplyButton visible={shown} onOpen={() => reacting.onOpenThread(item.seq)} />
       )}
+      {reacting.onTopics && (
+        <MessageActionButton
+          testId="room-topic-add"
+          label={t("rooms.topics.tag")}
+          glyph="#"
+          shown={shown}
+          onClick={(e) => reacting.onTopics(item.seq, e.currentTarget.getBoundingClientRect(), item.isOwner ? "right" : "left")}
+        />
+      )}
     </MessageActionMenu>
   );
   const hasChips = Boolean(reactions?.length);
@@ -320,7 +338,7 @@ const RowThread = ({ item, thread, reacting, railTop, lit = false }) =>
     />
   ) : null;
 
-const OwnerMessage = memo(({ item, membersById, reacting, reactions, pickerOpen, thread = null }) => {
+const OwnerMessage = memo(({ item, membersById, reacting, reactions, pickerOpen, topics, thread = null }) => {
   const c = useRoomPalette();
   const threadArea = useRowHover();
   const slot = useReactionSlot({ item, reacting, reactions, pickerOpen, threadOpen: Boolean(thread?.open), threadHot: threadArea.hover });
@@ -407,6 +425,7 @@ const OwnerMessage = memo(({ item, membersById, reacting, reactions, pickerOpen,
           <RoomFiles files={item.attachments} align="end" />
         </div>
       )}
+      <TopicChips topics={topics} onOpen={reacting?.onTopicFilter} align="end" />
       {slot.chips}
       <div
         ref={footerRef}
@@ -485,7 +504,7 @@ const QuoteCards = ({ item, reacting, inBubble = false }) => {
   ));
 };
 
-const MemberMessage = memo(({ item, reacting, reactions, poll, pickerOpen, thread = null }) => {
+const MemberMessage = memo(({ item, reacting, reactions, poll, pickerOpen, topics, thread = null }) => {
   const c = useRoomPalette();
   const sender = item.sender;
   const threadArea = useRowHover();
@@ -549,6 +568,7 @@ const MemberMessage = memo(({ item, reacting, reactions, poll, pickerOpen, threa
           />
         )}
         {item.edited && <EditedMark at={item.editedAt} />}
+        <TopicChips topics={topics} onOpen={reacting?.onTopicFilter} />
         {slot.chips}
       </div>
       </div>
@@ -585,6 +605,7 @@ const useDraftQuotes = (key) => {
    the members other than the owner. Files (#588) come only by dropping
    them on the composer (no attach button); each uploads to Main as soon as
    it is dropped, so sending only names them. A message may be files alone. */
+const NO_TOPICS = [];
 const RoomComposer = ({
   roomId,
   members,
@@ -597,6 +618,10 @@ const RoomComposer = ({
   threadRoot = null,
   /* One line with no room under it: a thread's field, inline (#484). */
   compact = false,
+  /* "#" offers these; `tagWith` is the topic the timeline is showing, which
+     what is written here joins. */
+  topics = NO_TOPICS,
+  tagWith = null,
 }) => {
   const { t } = useTranslation();
   /* Each room, and each thread in it, keeps its own draft (#600): another
@@ -759,6 +784,22 @@ const RoomComposer = ({
     ];
   }, [members, t, allWord, allTokens]);
 
+  const topicItems = useMemo(
+    () =>
+      topics
+        .filter((topic) => topic.status === "open")
+        .map((topic) => ({
+          name: `#${topic.name}`,
+          description: topic.summary || "",
+          renderIcon: (size) => (
+            <span aria-hidden style={{ width: size, textAlign: "center", fontSize: size * 0.9 }}>
+              #
+            </span>
+          ),
+        })),
+    [topics],
+  );
+
   const onChange = (nextValue) => {
     setDraft(nextValue);
     pendingIdRef.current = null;
@@ -804,6 +845,7 @@ const RoomComposer = ({
         excerpt: answered?.excerpt || null,
         quotes: alsoQuoted.map((q) => (q.excerpt ? { seq: q.seq, excerpt: q.excerpt } : { seq: q.seq })),
         ...(Number.isInteger(threadRoot) ? { threadRoot } : {}),
+        ...(tagWith ? { topics: [tagWith] } : {}),
         ...(draftFiles.length
           ? {
               attachments: draftFiles.map(({ file_id, name, size, mime, path }) => ({
@@ -893,8 +935,9 @@ const RoomComposer = ({
         attachments={files}
         onDropFiles={disabled ? null : addFiles}
         placeholder={placeholder || t("rooms.composer.placeholder")}
-        disclaimer={error || notice || undefined}
+        disclaimer={error || notice || (tagWith ? t("rooms.topics.posting_to", { name: tagWith }) : undefined)}
         mentionItems={mentionItems}
+        topicItems={topicItems}
         compact={compact}
       />
     </div>
@@ -948,7 +991,7 @@ const MeetingCount = ({ item }) => {
 };
 
 /* Beside the members: the room's progress summed up, and its calendar. */
-const RoomTools = ({ progress, live, open, onToggle }) => {
+const RoomTools = ({ progress, live, topicCount, open, onToggle }) => {
   const c = useRoomPalette();
   const { t } = useTranslation();
   const total = useMemo(() => percent(rollUp(progress).ratio), [progress]);
@@ -976,12 +1019,19 @@ const RoomTools = ({ progress, live, open, onToggle }) => {
         WebkitAppRegion: "no-drag",
       }}
     >
-      <Icon src={icon} style={{ width: 15, height: 15 }} color={c.muted} />
+      {icon ? (
+        <Icon src={icon} style={{ width: 15, height: 15 }} color={c.muted} />
+      ) : (
+        <span aria-hidden style={{ fontSize: 14, lineHeight: "15px" }}>
+          #
+        </span>
+      )}
       {extra}
     </button>
   );
   return (
     <>
+      {button("topics", null, t("rooms.topics.title"), topicCount || null)}
       {button("progress", "bar_chart", t("rooms.progress.title"), total === null ? null : `${total}%`)}
       {button(
         "calendar",
@@ -1219,7 +1269,7 @@ const roomPositionKey = (roomId) => `room:${roomId}`;
 /* A thread's own field, inline under it (#484): the room's composer on one
    line, with the thread's own draft and quotes. It tells the room where
    its quotes go, so quoting a row in the thread lands here. */
-const ThreadField = ({ roomId, rootSeq, members, onSend, disabled, notice, onQuotesEdited, register }) => {
+const ThreadField = ({ roomId, rootSeq, members, onSend, disabled, notice, onQuotesEdited, register, topics }) => {
   const { t } = useTranslation();
   const [quotes, setQuotes] = useDraftQuotes(roomDraftKey(roomId, rootSeq));
   const quotesRef = useRef(quotes);
@@ -1240,6 +1290,7 @@ const ThreadField = ({ roomId, rootSeq, members, onSend, disabled, notice, onQuo
         roomId={roomId}
         members={members}
         onSend={onSend}
+        topics={topics}
         disabled={disabled}
         quotes={quotes}
         onQuotesChange={onQuotesChange}
@@ -1280,7 +1331,18 @@ const RoomView = ({ room, active }) => {
   /* The progress panel or the calendar, one at a time. */
   const [tool, setTool] = useState(null);
   const toggleTool = useCallback((name) => setTool((prev) => (prev === name ? null : name)), []);
-  useEffect(() => setTool(null), [room?.room_id]);
+  /* The topic the timeline is showing, or all of it; and the message whose
+     tags are being picked. */
+  const [topicFilter, setTopicFilter] = useState(null);
+  const topicFilterRef = useRef(topicFilter);
+  topicFilterRef.current = topicFilter;
+  const [topicPicker, setTopicPicker] = useState(null);
+  const closeTopicPicker = useCallback(() => setTopicPicker(null), []);
+  useEffect(() => {
+    setTool(null);
+    setTopicFilter(null);
+    setTopicPicker(null);
+  }, [room?.room_id]);
   // Kept mounted through the popover's closing animation.
   const [membersMounted, setMembersMounted] = useState(false);
   const [membersIntent, setMembersIntent] = useState(null);
@@ -1321,22 +1383,48 @@ const RoomView = ({ room, active }) => {
     () => Object.fromEntries(rowMembers.map((m) => [m.member_id, m])),
     [rowMembers],
   );
-  const items = useStableItems(
+  const allItems = useStableItems(
     useMemo(
       () => buildTranscript({ events: feed.events, pending: feed.pending, members: rowMembers, t }),
       [feed.events, feed.pending, rowMembers, t],
     ),
   );
+  const items = useStableItems(
+    useMemo(
+      () =>
+        topicFilter
+          ? filterByTopic(allItems, {
+              topicId: topicFilter,
+              tags: feed.topicTags,
+              threadRoots: taggedThreadRoots(feed.events, feed.topicTags, topicFilter),
+            })
+          : allItems,
+      [allItems, topicFilter, feed.topicTags, feed.events],
+    ),
+  );
+  const allItemsRef = useRef(allItems);
+  allItemsRef.current = allItems;
+  const shownTopic = topicFilter ? feed.topics.find((topic) => topic.topic_id === topicFilter) || null : null;
+  // Merged away: there is no such topic to show any more.
+  useEffect(() => {
+    if (topicFilter && !shownTopic) setTopicFilter(null);
+  }, [topicFilter, shownTopic]);
+  const chips = useStableBySeq(useMemo(() => chipsBySeq(feed.topics, feed.topicTags), [feed.topics, feed.topicTags]));
+  const showTopic = useCallback((topicId) => {
+    setTool(null);
+    setTopicFilter(topicId);
+  }, []);
   const reactionsBySeq = useStableBySeq(feed.reactions);
   const pollsBySeq = useStableBySeq(feed.polls);
   const activeMembers = feed.members.filter((m) => m.status === "active");
   const agents = activeMembers.filter((m) => m.kind === "agent");
   const agentsOnline = agents.filter((m) => m.presence === "online" || m.presence === "idle").length;
-  const hasMessages = items.some((i) => i.type === "message");
+  const hasMessages = allItems.some((i) => i.type === "message");
 
   /* Only a window of rows is mounted, as in a chat: a long room is as
      light as a short one. */
-  const roomWindow = useRoomWindow({ items, scrollRef, stickRef, resetKey: room?.room_id });
+  const viewKey = `${room?.room_id}:${topicFilter || ""}`;
+  const roomWindow = useRoomWindow({ items, scrollRef, stickRef, resetKey: viewKey });
   const shownItems = useMemo(
     () => items.slice(roomWindow.start, roomWindow.end),
     [items, roomWindow.start, roomWindow.end],
@@ -1547,6 +1635,12 @@ const RoomView = ({ room, active }) => {
     if (el) el.scrollTop = el.scrollHeight;
   }, [cancelSettle]);
 
+  // Showing a topic, or everything again, starts at the latest rows.
+  useLayoutEffect(() => {
+    stickRef.current = true;
+    setAtBottom(true);
+  }, [topicFilter]);
+
   /* Follow new messages while the reader is at the bottom; leave them be
      when they have scrolled up to read. */
   useLayoutEffect(() => {
@@ -1597,7 +1691,7 @@ const RoomView = ({ room, active }) => {
     [items],
   );
   useSendMorph({
-    chatId: room?.room_id,
+    chatId: viewKey,
     messages: morphMessages,
     isAtBottom: atBottom,
     messagesRef: scrollRef,
@@ -1631,7 +1725,8 @@ const RoomView = ({ room, active }) => {
   roomIdRef.current = room?.room_id;
   const rememberPlace = useCallback((el) => {
     const roomId = roomIdRef.current;
-    if (!openedRef.current || !roomId) return;
+    // A topic's view is a passing look: the room's place is not taken from it.
+    if (!openedRef.current || !roomId || topicFilterRef.current) return;
     const top = el.getBoundingClientRect().top;
     const rows = el.querySelectorAll("[data-message-id]");
     for (let i = 0; i < rows.length; i += 1) {
@@ -1835,7 +1930,19 @@ const RoomView = ({ room, active }) => {
     },
     [rowNode, scrollToMessageIndex],
   );
+  const pendingJumpRef = useRef(null);
   const onJump = useCallback((seq, threadRoot = null) => {
+    const row = Number.isInteger(threadRoot) ? threadRoot : seq;
+    if (
+      topicFilterRef.current &&
+      !itemsRef.current.some((i) => i.seq === row) &&
+      allItemsRef.current.some((i) => i.seq === row)
+    ) {
+      // Outside the topic shown: show everything, then go there.
+      pendingJumpRef.current = { seq, threadRoot };
+      setTopicFilter(null);
+      return;
+    }
     const target = itemsRef.current.find((i) => i.seq === seq);
     const index = target ? railIndexRef.current.get(target.key) : undefined;
     if (index === undefined) {
@@ -1977,13 +2084,24 @@ const RoomView = ({ room, active }) => {
   const focusTimerRef = useRef(0);
   const onJumpRef = useRef(onJump);
   onJumpRef.current = onJump;
+  useEffect(() => {
+    const pending = pendingJumpRef.current;
+    if (!pending || topicFilter) return undefined;
+    pendingJumpRef.current = null;
+    const timer = setTimeout(() => onJumpRef.current(pending.seq, pending.threadRoot), 60);
+    return () => clearTimeout(timer);
+  }, [topicFilter]);
   useEffect(() => () => clearTimeout(focusTimerRef.current), []);
   useEffect(() => {
     const request = focusRequest;
     if (!active || request?.scope !== "room" || request.roomId !== room?.room_id) return;
     if (request.nonce === focusHandledRef.current) return;
     const target = Number.isInteger(request.threadRoot) ? request.threadRoot : request.seq;
-    if (!items.some((item) => item.seq === target)) return; // feed not there yet
+    if (!items.some((item) => item.seq === target)) {
+      // Not in the topic shown: show everything, and come round again.
+      if (topicFilter && allItemsRef.current.some((item) => item.seq === target)) setTopicFilter(null);
+      return; // else the feed is not there yet
+    }
     focusHandledRef.current = request.nonce;
     clearTimeout(focusTimerRef.current);
     focusTimerRef.current = setTimeout(() => {
@@ -1991,7 +2109,7 @@ const RoomView = ({ room, active }) => {
       if (Number.isInteger(request.threadRoot)) landInThread(request.threadRoot, request.seq);
       else onJumpRef.current(target);
     }, ROOM_FOCUS_SETTLE_MS);
-  }, [focusRequest, active, room?.room_id, items, landInThread]);
+  }, [focusRequest, active, room?.room_id, items, landInThread, topicFilter]);
 
   /* #606 the owner's read position. Opening the room (Teams showing it)
      marks it read and keeps what was unread before: the room lands with
@@ -2099,6 +2217,8 @@ const RoomView = ({ room, active }) => {
             membersById,
             onReact,
             onOpenPicker,
+            onTopics: (seq, rect, align) => setTopicPicker({ seq, anchor: { rect, align } }),
+            onTopicFilter: showTopic,
             onQuote,
             onJump,
             onOpenThread,
@@ -2107,7 +2227,7 @@ const RoomView = ({ room, active }) => {
             onClosePoll: feed.closePoll,
           }
         : null,
-    [ownerId, threadRootsOff, membersById, onReact, onOpenPicker, onQuote, onJump, onOpenThread, onToggleThread, feed.vote, feed.closePoll],
+    [ownerId, threadRootsOff, membersById, onReact, onOpenPicker, onQuote, onJump, onOpenThread, onToggleThread, showTopic, feed.vote, feed.closePoll],
   );
   /* Each open thread has a field of its own, with its own quotes: quoting
      an agent in a thread answers it there and wakes it (#484). A field
@@ -2202,6 +2322,7 @@ const RoomView = ({ room, active }) => {
           rootSeq={item.seq}
           members={feed.members}
           onSend={(draft) => feed.send(draft)}
+          topics={feed.topics}
           disabled={!feed.loaded}
           notice={quoteNoticeAt === item.seq ? quoteNotice : ""}
           onQuotesEdited={clearQuoteNotice}
@@ -2213,7 +2334,15 @@ const RoomView = ({ room, active }) => {
 
   const renderRow = (item, rowReacting, withThread = true) => {
     if (item.type === "system") return <SystemLine key={item.key} item={item} />;
+    /* A reply in a thread names only what its root does not already. */
+    let rowTopics = item.seq != null ? chips[item.seq] : undefined;
+    const root = rowReacting?.threadRoot;
+    if (rowTopics && Number.isInteger(root)) {
+      const extra = rowTopics.filter((chip) => !chips[root]?.some((other) => other.id === chip.id));
+      rowTopics = extra.length ? extra : undefined;
+    }
     const shared = {
+      topics: rowTopics,
       item,
       reacting: rowReacting,
       reactions: item.seq != null ? reactionsBySeq[item.seq] : undefined,
@@ -2262,8 +2391,9 @@ const RoomView = ({ room, active }) => {
           sideMenuWidth={sideMenuWidth}
           sideMenuResizing={sideMenuResizing}
           trailing={
-            agents.length ? (
+            agents.length || feed.topics.length ? (
               <RoomTools
+                topicCount={feed.topics.filter((topic) => topic.status === "open").length}
                 progress={feed.progress}
                 live={feed.meetings.some((m) => m.status === "live")}
                 open={tool}
@@ -2271,6 +2401,46 @@ const RoomView = ({ room, active }) => {
               />
             ) : null
           }
+        />
+      )}
+
+      {tool === "topics" && (
+        <TopicPanel
+          topics={feed.topics}
+          nodes={feed.progress}
+          meetings={feed.meetings}
+          activeId={topicFilter}
+          onFilter={showTopic}
+          onUpdate={feed.updateTopic}
+          onClose={() => setTool(null)}
+          style={{ position: "absolute", top: TOP_BAR_HEIGHT + 4, left: 16, zIndex: Z.CONTENT_RAISED + 1 }}
+        />
+      )}
+
+      {shownTopic && !tool && (
+        <div
+          style={{
+            position: "absolute",
+            top: TOP_BAR_HEIGHT + 4,
+            left: 0,
+            right: 0,
+            display: "flex",
+            justifyContent: "center",
+            zIndex: Z.CONTENT_RAISED,
+            pointerEvents: "none",
+          }}
+        >
+          <TopicBar topic={shownTopic} onClear={() => setTopicFilter(null)} style={{ pointerEvents: "auto" }} />
+        </div>
+      )}
+
+      {topicPicker && (
+        <TopicPicker
+          anchor={topicPicker.anchor}
+          topics={feed.topics}
+          tagged={feed.topicTags[topicPicker.seq] || []}
+          onToggle={(topic, on) => feed.tagMessage({ seq: topicPicker.seq, topic, on })}
+          onClose={closeTopicPicker}
         />
       )}
 
@@ -2292,6 +2462,7 @@ const RoomView = ({ room, active }) => {
             meetings={feed.meetings}
             settings={feed.settings}
             members={feed.members}
+            topics={feed.topics}
             onCreate={feed.createMeeting}
             onCancelMeeting={feed.cancelMeeting}
             onToggleAgentMeetings={(on) => feed.setSettings({ agent_meetings: on })}
@@ -2348,6 +2519,11 @@ const RoomView = ({ room, active }) => {
             ) : (
               <div style={{ marginTop: "auto" }} />
             )}
+            {shownTopic && feed.loaded && !items.length && (
+              <div style={{ fontSize: 13, color: c.muted, textAlign: "center" }}>
+                {t("rooms.topics.filtered_empty", { name: shownTopic.name })}
+              </div>
+            )}
             {shownItems.map((item) => renderRow(item, reacting))}
             <TypingIndicator memberIds={feed.typing} ownerId={ownerId} membersById={membersById} />
           </div>
@@ -2403,6 +2579,8 @@ const RoomView = ({ room, active }) => {
           <RoomComposer
             roomId={room?.room_id}
             members={feed.members}
+            topics={feed.topics}
+            tagWith={shownTopic?.name || null}
             onSend={onSend}
             disabled={!feed.loaded}
             quotes={quotes}

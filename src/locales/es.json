@@ -437,7 +437,36 @@
         "ended": "Terminada",
         "cancelled": "Cancelada",
         "missed": "Perdida"
-      }
+      },
+      "topic": "Tema",
+      "no_topic": "Ninguno"
+    },
+    "topics": {
+      "title": "Temas",
+      "close": "Cerrar",
+      "empty": "Aún no hay temas. Escribe #nombre en un mensaje para crear uno.",
+      "new_placeholder": "Nombre del nuevo tema",
+      "no_summary": "Sin estado todavía",
+      "summary_field": "Estado actual",
+      "name_field": "Nombre",
+      "save": "Guardar",
+      "edit": "Editar {name}",
+      "pin": "Fijar",
+      "unpin": "Desfijar",
+      "close_topic": "Cerrar tema",
+      "reopen": "Reabrir",
+      "merge_into": "Combinar con…",
+      "merge": "Combinar",
+      "pinned": "Fijado",
+      "quiet": "Sin actividad ({count})",
+      "closed": "Cerrados ({count})",
+      "messages": "Mensajes: {count}",
+      "next_meeting": "Próxima reunión {time}",
+      "show_all": "Ver todo",
+      "filtered_empty": "Aún no hay mensajes con #{name}.",
+      "posting_to": "Lo que envíes llevará #{name}",
+      "tag": "Temas",
+      "failed": "No se pudo guardar el tema."
     }
   },
   "emoji": {

@@ -437,7 +437,36 @@
         "ended": "終了",
         "cancelled": "キャンセル済み",
         "missed": "未実施"
-      }
+      },
+      "topic": "トピック",
+      "no_topic": "なし"
+    },
+    "topics": {
+      "title": "トピック",
+      "close": "閉じる",
+      "empty": "トピックはまだありません。メッセージに #名前 と書くと作成されます。",
+      "new_placeholder": "新しいトピック名",
+      "no_summary": "現状はまだありません",
+      "summary_field": "現状",
+      "name_field": "名前",
+      "save": "保存",
+      "edit": "{name} を編集",
+      "pin": "ピン留め",
+      "unpin": "ピン留めを解除",
+      "close_topic": "トピックを終了",
+      "reopen": "再開",
+      "merge_into": "統合先…",
+      "merge": "統合",
+      "pinned": "ピン留め中",
+      "quiet": "動きなし（{count}）",
+      "closed": "終了（{count}）",
+      "messages": "メッセージ {count} 件",
+      "next_meeting": "次の会議 {time}",
+      "show_all": "すべて表示",
+      "filtered_empty": "#{name} のメッセージはまだありません。",
+      "posting_to": "送信するメッセージに #{name} が付きます",
+      "tag": "トピック",
+      "failed": "トピックを保存できませんでした。"
     }
   },
   "emoji": {

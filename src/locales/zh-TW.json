@@ -437,7 +437,36 @@
         "ended": "已結束",
         "cancelled": "已取消",
         "missed": "已錯過"
-      }
+      },
+      "topic": "話題",
+      "no_topic": "無"
+    },
+    "topics": {
+      "title": "話題",
+      "close": "關閉",
+      "empty": "還沒有話題。在訊息裡寫 #名稱 即可建立。",
+      "new_placeholder": "新話題名稱",
+      "no_summary": "暫無現況",
+      "summary_field": "現況",
+      "name_field": "名稱",
+      "save": "儲存",
+      "edit": "編輯 {name}",
+      "pin": "置頂",
+      "unpin": "取消置頂",
+      "close_topic": "結束話題",
+      "reopen": "重新開啟",
+      "merge_into": "合併到…",
+      "merge": "合併",
+      "pinned": "已置頂",
+      "quiet": "沉寂中（{count}）",
+      "closed": "已結束（{count}）",
+      "messages": "{count} 則訊息",
+      "next_meeting": "下次會議 {time}",
+      "show_all": "顯示全部",
+      "filtered_empty": "還沒有帶 #{name} 的訊息。",
+      "posting_to": "送出的訊息會帶上 #{name}",
+      "tag": "話題",
+      "failed": "話題儲存失敗。"
     }
   },
   "emoji": {

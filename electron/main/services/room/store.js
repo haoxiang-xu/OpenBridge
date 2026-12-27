@@ -30,6 +30,7 @@ const {
 const v = require("./validate");
 const { createProgressStore, PROGRESS_SCHEMA_SQL } = require("./progress_store");
 const { createMeetingStore, MEETING_SCHEMA_SQL } = require("./meeting_store");
+const { createTopicStore, topicName, TOPIC_SCHEMA_SQL, TOPIC_LIMITS } = require("./topic_store");
 const {
   normalizeSearchRequest,
   matchesAllTerms,
@@ -380,6 +381,7 @@ const createRoomStore = ({
   db.exec(SCHEMA_SQL);
   db.exec(PROGRESS_SCHEMA_SQL);
   db.exec(MEETING_SCHEMA_SQL);
+  db.exec(TOPIC_SCHEMA_SQL);
   const versionRow = db
     .prepare("SELECT value FROM meta WHERE key = 'schema_version'")
     .get();
@@ -423,6 +425,9 @@ const createRoomStore = ({
     ["agents", "auto_update"],
     /* The skill version it was last told about, so it is told once. */
     ["agents", "skill_offered"],
+    /* The topic a progress node or a meeting is about. */
+    ["progress_nodes", "topic_id"],
+    ["meetings", "topic_id"],
   ]) {
     if (!hasColumn(table, column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
   }
@@ -745,6 +750,8 @@ const createRoomStore = ({
         "progress_nodes",
         "room_settings",
         "meetings",
+        "topics",
+        "message_topics",
       ]) {
         db.prepare(`DELETE FROM ${table} WHERE room_id = ?`).run(room.room_id);
       }
@@ -1767,6 +1774,7 @@ const createRoomStore = ({
         "thread_root",
         "attachments",
         "quotes",
+        "topics",
       ],
       ["client_message_id", "text"],
     );
@@ -1815,6 +1823,12 @@ const createRoomStore = ({
       }
       mentions = [...new Set(input.mentions.map((m) => v.id(m, "member", "mentions[]")))];
     }
+    /* Topics named outright, beside any "#words" in the text. They are kept
+       beside the log, so they take no part in the payload or the digest. */
+    if (input.topics !== undefined && (!Array.isArray(input.topics) || input.topics.length > TOPIC_LIMITS.PER_MESSAGE)) {
+      throw invalid("invalid_field", `topics must be an array of at most ${TOPIC_LIMITS.PER_MESSAGE} names`);
+    }
+    const topicNames = (input.topics || []).map(topicName);
     /* A quote of one part of the replied-to message (#484 BC-012). It
        needs the reply it belongs to; that it really is from that message is
        checked against the log below. */
@@ -1963,6 +1977,12 @@ const createRoomStore = ({
         clientMessageId,
         digest,
       });
+      topics.tagMessageAt(room.room_id, seq, {
+        memberId: sender.member_id,
+        names: topicNames,
+        text: body,
+        from: [replyTo, threadRoot],
+      });
       for (const fileId of attachmentIds) {
         db.prepare("UPDATE room_files SET posted_seq = ? WHERE room_id = ? AND file_id = ?").run(
           seq,
@@ -2068,6 +2088,10 @@ const createRoomStore = ({
         sender: member.member_id,
         payload: state,
       });
+      // A "#word" written in later tags the message too; none is taken off.
+      if (nextText !== undefined) {
+        topics.tagMessageAt(room.room_id, targetSeq, { memberId: member.member_id, text: state.text });
+      }
       result = { target_seq: targetSeq, seq, changed: true, text: state.text, blocks: state.blocks };
     });
     return result;
@@ -3093,7 +3117,8 @@ const createRoomStore = ({
     return () => listeners.delete(listener);
   };
 
-  const progress = createProgressStore({ db, now, requireRoom, requireActiveMember });
+  const topics = createTopicStore({ db, now, newId, requireRoom, requireActiveMember });
+  const progress = createProgressStore({ db, now, requireRoom, requireActiveMember, topics });
   const meetings = createMeetingStore({
     db,
     now,
@@ -3103,6 +3128,7 @@ const createRoomStore = ({
     writeTx,
     appendEvent,
     getSettings: progress.getSettings,
+    topics,
   });
 
   const getMeta = (key) =>
@@ -3188,6 +3214,10 @@ const createRoomStore = ({
     onAppend,
     ...progress,
     ...meetings,
+    listTopics: topics.listTopics,
+    updateTopic: topics.updateTopic,
+    tagMessage: topics.tagMessage,
+    topicNamesBySeq: topics.topicNamesBySeq,
     getMeta,
     setMeta,
     close,

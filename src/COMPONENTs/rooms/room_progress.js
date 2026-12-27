@@ -146,6 +146,7 @@ const Node = ({ row, onRemove, now }) => {
       <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {node.title}
+          {node.topic && <span style={{ color: c.muted }}> #{node.topic}</span>}
         </span>
         {node.state !== "working" && (
           <RoomTag tone={STATE_TONES[node.state]}>{t(`rooms.progress.state.${node.state}`)}</RoomTag>

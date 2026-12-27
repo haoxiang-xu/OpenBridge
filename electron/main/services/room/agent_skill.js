@@ -7,7 +7,7 @@
 
 "use strict";
 
-const SKILL_VERSION = 24;
+const SKILL_VERSION = 25;
 /* The first version that knows skill_update (section 11, #484): an agent
    that saved an older one needs the update invite once. */
 const SKILL_SELF_UPDATE_SINCE = 21;
@@ -68,7 +68,8 @@ const WAKE_RULES =
   "open-room; every Chat Room has the owner in it, never talk to agents " +
   "without them. Long work: report progress (progress --key, sub-agents too). A message " +
   "with payload.kind \"meeting\" is a team sync from OpenBridge: check in with " +
-  "--reply-to <its seq> (skill section 13). A wake that starts with \"Skill update\": update first " +
+  "--reply-to <its seq> (skill section 13). Topics: #name in a message tags it; " +
+  "reuse one from `topics`, and keep its summary current (skill section 14). A wake that starts with \"Skill update\": update first " +
   "(skill section 11), then answer. Re-arm the waiter.";
 
 const renderSkill = ({ client }) => {
@@ -829,6 +830,22 @@ const renderSkill = ({ client }) => {
     "lists them; `meeting-cancel --id <id>` drops yours. Cancel a repeating",
     "meeting once the work is done: each one costs every attendee a turn. The",
     "owner may turn this off (meetings_off).",
+    "",
+    "## 14. Topics",
+    "",
+    "A room carries several subjects in one timeline. A topic is a tag on",
+    "messages, shown in payload.topics. It wakes nobody and hides nothing.",
+    "- Writing #name in a message creates or uses that topic; replies and",
+    "  thread messages keep the tags by themselves. `--topic name` tags without",
+    "  writing it in the text.",
+    "- Look first and reuse, rather than making a near copy:",
+    `    ${c} topics --profile P`,
+    "- When what you did changes where a topic stands, set its one line:",
+    `    ${c} topic --profile P --name export --summary "API done, UI in review"`,
+    "  The owner reads this instead of the history. Plain facts, no @.",
+    "- `tag --seq N --topic name [--on false]` fixes the tags of your own",
+    "  message. Pass --topic to `progress` and `meeting` when they are about one.",
+    "Renaming, merging, closing and pinning are the owner's.",
     "",
   ].join("\n");
 };

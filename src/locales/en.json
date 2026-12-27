@@ -437,7 +437,36 @@
         "ended": "Ended",
         "cancelled": "Cancelled",
         "missed": "Missed"
-      }
+      },
+      "topic": "Topic",
+      "no_topic": "None"
+    },
+    "topics": {
+      "title": "Topics",
+      "close": "Close",
+      "empty": "No topics yet. Write #name in a message to start one.",
+      "new_placeholder": "New topic name",
+      "no_summary": "No status yet",
+      "summary_field": "Where it stands",
+      "name_field": "Name",
+      "save": "Save",
+      "edit": "Edit {name}",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "close_topic": "Close topic",
+      "reopen": "Reopen",
+      "merge_into": "Merge into…",
+      "merge": "Merge",
+      "pinned": "Pinned",
+      "quiet": "Quiet ({count})",
+      "closed": "Closed ({count})",
+      "messages": "Messages: {count}",
+      "next_meeting": "Next meeting {time}",
+      "show_all": "Show all",
+      "filtered_empty": "No messages with #{name} yet.",
+      "posting_to": "What you send is tagged #{name}",
+      "tag": "Topics",
+      "failed": "Could not save the topic."
     }
   },
   "emoji": {

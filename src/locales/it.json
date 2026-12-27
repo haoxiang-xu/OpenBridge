@@ -437,7 +437,36 @@
         "ended": "Terminata",
         "cancelled": "Annullata",
         "missed": "Persa"
-      }
+      },
+      "topic": "Argomento",
+      "no_topic": "Nessuno"
+    },
+    "topics": {
+      "title": "Argomenti",
+      "close": "Chiudi",
+      "empty": "Ancora nessun argomento. Scrivi #nome in un messaggio per crearne uno.",
+      "new_placeholder": "Nome del nuovo argomento",
+      "no_summary": "Ancora nessuno stato",
+      "summary_field": "Stato attuale",
+      "name_field": "Nome",
+      "save": "Salva",
+      "edit": "Modifica {name}",
+      "pin": "Fissa",
+      "unpin": "Rimuovi dai fissati",
+      "close_topic": "Chiudi argomento",
+      "reopen": "Riapri",
+      "merge_into": "Unisci a…",
+      "merge": "Unisci",
+      "pinned": "Fissato",
+      "quiet": "Fermi ({count})",
+      "closed": "Chiusi ({count})",
+      "messages": "Messaggi: {count}",
+      "next_meeting": "Prossima riunione {time}",
+      "show_all": "Mostra tutto",
+      "filtered_empty": "Ancora nessun messaggio con #{name}.",
+      "posting_to": "Il messaggio avrà #{name}",
+      "tag": "Argomenti",
+      "failed": "Impossibile salvare l’argomento."
     }
   },
   "emoji": {

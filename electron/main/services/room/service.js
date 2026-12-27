@@ -579,6 +579,23 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs, wak
       const room = s.getRoom(p.room_id);
       return s.cancelMeeting(room.room_id, room.owner_member_id, p.meeting_id);
     },
+    /* Topics and their tags. The renderer acts as the owner. */
+    listTopics: (payload) => {
+      const p = envelope(payload, ["room_id"], ["room_id"]);
+      return requireStore().listTopics(p.room_id);
+    },
+    updateTopic: (payload) => {
+      const p = envelope(payload, ["room_id", "topic"], ["room_id", "topic"]);
+      const s = requireStore();
+      const room = s.getRoom(p.room_id);
+      return s.updateTopic(room.room_id, room.owner_member_id, p.topic);
+    },
+    tagMessage: (payload) => {
+      const p = envelope(payload, ["room_id", "tag"], ["room_id", "tag"]);
+      const s = requireStore();
+      const room = s.getRoom(p.room_id);
+      return s.tagMessage(room.room_id, room.owner_member_id, p.tag);
+    },
     getBridgeStatus: (payload) => {
       envelope(payload, []);
       return bridgeStatus();

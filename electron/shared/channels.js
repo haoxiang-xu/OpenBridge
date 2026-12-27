@@ -67,6 +67,9 @@ const CHANNELS = Object.freeze({
     LIST_MEETINGS: "room:list-meetings",
     CREATE_MEETING: "room:create-meeting",
     CANCEL_MEETING: "room:cancel-meeting",
+    LIST_TOPICS: "room:list-topics",
+    UPDATE_TOPIC: "room:update-topic",
+    TAG_MESSAGE: "room:tag-message",
   }),
   UPDATE: Object.freeze({
     GET_STATE: "update:get-state",

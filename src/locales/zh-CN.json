@@ -437,7 +437,36 @@
         "ended": "已结束",
         "cancelled": "已取消",
         "missed": "已错过"
-      }
+      },
+      "topic": "话题",
+      "no_topic": "无"
+    },
+    "topics": {
+      "title": "话题",
+      "close": "关闭",
+      "empty": "还没有话题。在消息里写 #名称 即可创建。",
+      "new_placeholder": "新话题名称",
+      "no_summary": "暂无现状",
+      "summary_field": "现状",
+      "name_field": "名称",
+      "save": "保存",
+      "edit": "编辑 {name}",
+      "pin": "置顶",
+      "unpin": "取消置顶",
+      "close_topic": "结束话题",
+      "reopen": "重新打开",
+      "merge_into": "合并到…",
+      "merge": "合并",
+      "pinned": "已置顶",
+      "quiet": "沉寂中（{count}）",
+      "closed": "已结束（{count}）",
+      "messages": "{count} 条消息",
+      "next_meeting": "下次会议 {time}",
+      "show_all": "显示全部",
+      "filtered_empty": "还没有带 #{name} 的消息。",
+      "posting_to": "发出的消息会带上 #{name}",
+      "tag": "话题",
+      "failed": "话题保存失败。"
     }
   },
   "emoji": {

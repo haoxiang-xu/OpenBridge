@@ -437,7 +437,36 @@
         "ended": "Terminée",
         "cancelled": "Annulée",
         "missed": "Manquée"
-      }
+      },
+      "topic": "Sujet",
+      "no_topic": "Aucun"
+    },
+    "topics": {
+      "title": "Sujets",
+      "close": "Fermer",
+      "empty": "Aucun sujet pour l’instant. Écrivez #nom dans un message pour en créer un.",
+      "new_placeholder": "Nom du nouveau sujet",
+      "no_summary": "Pas encore d’état",
+      "summary_field": "État actuel",
+      "name_field": "Nom",
+      "save": "Enregistrer",
+      "edit": "Modifier {name}",
+      "pin": "Épingler",
+      "unpin": "Désépingler",
+      "close_topic": "Clore le sujet",
+      "reopen": "Rouvrir",
+      "merge_into": "Fusionner dans…",
+      "merge": "Fusionner",
+      "pinned": "Épinglé",
+      "quiet": "En sommeil ({count})",
+      "closed": "Clos ({count})",
+      "messages": "Messages : {count}",
+      "next_meeting": "Prochaine réunion {time}",
+      "show_all": "Tout afficher",
+      "filtered_empty": "Aucun message avec #{name} pour l’instant.",
+      "posting_to": "Votre message portera #{name}",
+      "tag": "Sujets",
+      "failed": "Impossible d’enregistrer le sujet."
     }
   },
   "emoji": {

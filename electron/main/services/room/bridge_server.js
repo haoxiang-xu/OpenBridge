@@ -77,6 +77,8 @@ const CAPABILITIES = Object.freeze([
   // Agent-defined progress trees, and scheduled team meetings.
   "progress",
   "meetings",
+  // Topics: tags on messages, named in payload.topics.
+  "topics",
 ]);
 const UNSUPPORTED = Object.freeze(["push", "steer", "delete"]);
 /* A waiter re-polls at once after each answer; this long after its last
@@ -390,6 +392,16 @@ const createAgentBridgeServer = ({
       waiters.add(waiter);
     });
 
+  /* Messages as an agent reads them name their topics. Tags are kept beside
+     the log, so they are put on here; an untagged message is unchanged. */
+  const withTopics = (roomId, events) => {
+    const posted = events.filter((e) => e.type === "message.posted").map((e) => e.seq);
+    const names = store.topicNamesBySeq(roomId, posted);
+    return events.map((e) =>
+      e.type === "message.posted" && names.has(e.seq) ? { ...e, payload: { ...e.payload, topics: names.get(e.seq) } } : e,
+    );
+  };
+
   /* A page as an agent may see it: cut before the owner's unfinished
      burst. While cut, the agent's view ends there (latest_seq, has_more),
      so a waiter does not spin on it; releaseAt says when to look again. */
@@ -402,7 +414,7 @@ const createAgentBridgeServer = ({
       page = store.readEvents(roomId, { after: page.next_after, limit });
       shown = page.events.filter((e) => !AGENT_HIDDEN_EVENTS.has(e.type));
     }
-    page = { ...page, events: shown };
+    page = { ...page, events: withTopics(roomId, shown) };
     if (!ownerQuietMs) return page;
     const burst = store.ownerBurst(roomId, ownerQuietMs);
     if (!burst) return page;
@@ -653,7 +665,7 @@ const createAgentBridgeServer = ({
       return result;
     }
 
-    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads|votes|polls|progress|meetings)$/.exec(route);
+    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads|votes|polls|progress|meetings|topics|tags)$/.exec(route);
     if (!match) throw new RoomError("not_found", "Unknown route", 404);
     const roomId = decodeURIComponent(match[1]);
     actor = store.actorForRoom(actor, roomId);
@@ -724,7 +736,8 @@ const createAgentBridgeServer = ({
       requireOperation(actor, "read");
       const query = parseQuery(url, ["root"]);
       if (query.root === undefined) throw invalid("missing_field", "root is required");
-      return { thread: store.readThread(roomId, query.root) };
+      const thread = store.readThread(roomId, query.root);
+      return { thread: { ...thread, messages: withTopics(roomId, thread.messages) } };
     }
 
     if (method === "POST" && resource === "messages") {
@@ -734,7 +747,7 @@ const createAgentBridgeServer = ({
       noteActivity(actor);
       const result = store.postMessage(roomId, actor.member_id, body);
       clearPendingReply(actor, roomId);
-      return result;
+      return { ...result, event: withTopics(roomId, [result.event])[0] };
     }
 
     /* Editing one's own message (BC-010): needs "post". Not a sign of life
@@ -811,6 +824,21 @@ const createAgentBridgeServer = ({
         return store.cancelMeeting(roomId, actor.member_id, body.cancel);
       }
       return store.createMeeting(roomId, actor.member_id, body);
+    }
+
+    /* Topics: the list with where each stands, and tags on messages. */
+    if (method === "GET" && resource === "topics") {
+      requireOperation(actor, "read");
+      parseQuery(url, []);
+      return { topics: store.listTopics(roomId).topics };
+    }
+    if (method === "POST" && (resource === "topics" || resource === "tags")) {
+      requireOperation(actor, "post");
+      const body = await readBody(req);
+      noteActivity(actor);
+      return resource === "topics"
+        ? store.updateTopic(roomId, actor.member_id, body)
+        : store.tagMessage(roomId, actor.member_id, body);
     }
 
     // Taking on an owner message (BC-007): needs "post", like a reply. The
