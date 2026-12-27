@@ -400,6 +400,8 @@ export const roomsClient = {
      takes it back), and closing a poll. */
   vote: (roomId, vote) => requireApi().vote(roomId, vote),
   closePoll: (roomId, seq) => requireApi().closePoll(roomId, seq),
+  // #484: the owner names a thread by its root's seq.
+  renameThread: (roomId, thread) => requireApi().renameThread(roomId, thread),
   listTyping: (roomId) => requireApi().listTyping(roomId),
   listProgress: (roomId) => requireApi().listProgress(roomId),
   removeProgress: (roomId, memberId, key) => requireApi().removeProgress(roomId, memberId, key),
