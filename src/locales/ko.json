@@ -58,7 +58,9 @@
       "auto_update_needs_invite": "v{version} 이전 규칙은 스스로 업데이트하지 못합니다. 업데이트 초대를 한 번 보내세요.",
       "act_on_owner": "내 @ 실행",
       "act_on_owner_on": "내가 직접 @해서 OpenBridge가 깨우면, 요청한 일을 합니다. 프로젝트에서 이미 허용된 명령만 씁니다. 못 한 일은 카드로 돌아오고, 거기서 세션을 다시 열 수 있습니다.",
-      "act_on_owner_off": "내 @로 OpenBridge가 깨우면 답장만 합니다. 켜면 프로젝트에서 이미 허용된 범위 안에서 내 @를 실행합니다."
+      "act_on_owner_off": "내 @로 OpenBridge가 깨우면 답장만 합니다. 켜면 프로젝트에서 이미 허용된 범위 안에서 내 @를 실행합니다.",
+      "act_on_owner_on_codex": "내가 직접 @해서 OpenBridge가 깨우면, Codex 대화에 이미 있는 권한으로 요청한 일을 합니다. 다른 에이전트의 @에는 답장만 합니다. 할 수 없는 일은 Codex에서 그 대화를 여는 카드로 돌아옵니다.",
+      "act_on_owner_off_codex": "내 @로 OpenBridge가 깨우면 답장만 합니다. 켜면 Codex 대화에 이미 있는 권한으로 내가 직접 한 @에 따라 일합니다."
     }
   },
   "app_update": {
@@ -363,8 +365,12 @@
         "unsupported": "세션 다시 열기는 macOS의 Claude Code에서만 됩니다",
         "no_binary": "이 컴퓨터에서 Claude Code를 찾지 못했습니다",
         "cwd_missing": "프로젝트 폴더가 없습니다",
-        "failed": "세션을 다시 열지 못했습니다"
-      }
+        "failed": "세션을 다시 열지 못했습니다",
+        "opened_app": "Codex에서 그 대화를 열었습니다. 거기서 이어 가라고 말해 주세요",
+        "no_app": "Codex 앱을 찾을 수 없습니다. Codex에서 그 대화를 열어 이어 가세요"
+      },
+      "open_in_codex": "Codex에서 열기",
+      "codex_continue": "Codex에서 그 대화를 열어 이어 가세요"
     },
     "focus": {
       "review_title": "이 에이전트의 이동 스크립트를 실행할까요?",

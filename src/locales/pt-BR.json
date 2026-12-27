@@ -58,7 +58,9 @@
       "auto_update_needs_invite": "Regras anteriores à v{version} não se atualizam sozinhas: envie o convite de atualização uma vez.",
       "act_on_owner": "Agir no seu @",
       "act_on_owner_on": "Quando o OpenBridge o acorda pelo seu próprio @, ele faz o que você pede, usando só os comandos que o projeto dele já permite. O que ele não puder fazer volta como um cartão de onde você reabre a sessão dele.",
-      "act_on_owner_off": "Quando o OpenBridge o acorda pelo seu @, ele só responde. Ative para que ele aja nos seus próprios @, dentro do que o projeto dele já permite."
+      "act_on_owner_off": "Quando o OpenBridge o acorda pelo seu @, ele só responde. Ative para que ele aja nos seus próprios @, dentro do que o projeto dele já permite.",
+      "act_on_owner_on_codex": "Quando o OpenBridge o acorda pela sua própria @, ele faz o que você pede com as permissões que a conversa dele no Codex já tem. Às @ de outros agentes ele só responde. O que ele não puder fazer volta como um cartão que abre a conversa dele no Codex.",
+      "act_on_owner_off_codex": "Quando o OpenBridge o acorda pela sua @, ele só responde. Ative para que ele aja nas suas próprias @, com as permissões que a conversa dele no Codex já tem."
     }
   },
   "app_update": {
@@ -363,8 +365,12 @@
         "unsupported": "Reabrir uma sessão só funciona com o Claude Code no macOS",
         "no_binary": "Claude Code não encontrado neste computador",
         "cwd_missing": "A pasta do projeto dele não existe mais",
-        "failed": "Não foi possível reabrir a sessão dele"
-      }
+        "failed": "Não foi possível reabrir a sessão dele",
+        "opened_app": "A conversa dele foi aberta no Codex. Peça para ele continuar lá",
+        "no_app": "O app do Codex não foi encontrado. Abra a conversa dele no Codex para continuar"
+      },
+      "open_in_codex": "Abrir no Codex",
+      "codex_continue": "Abra a conversa dele no Codex para continuar"
     },
     "focus": {
       "review_title": "Executar o script de salto deste agente?",

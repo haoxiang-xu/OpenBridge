@@ -58,7 +58,9 @@
       "auto_update_needs_invite": "Regeln vor v{version} können sich nicht selbst aktualisieren: Sende einmal die Update-Einladung.",
       "act_on_owner": "Auf dein @ handeln",
       "act_on_owner_on": "Weckt OpenBridge es für dein eigenes @, tut es, worum du bittest, aber nur mit Befehlen, die sein Projekt schon erlaubt. Was es nicht kann, kommt als Karte zurück, von der aus du seine Sitzung wieder öffnest.",
-      "act_on_owner_off": "Weckt OpenBridge es für dein @, antwortet es nur. Schalte das ein, damit es auf dein eigenes @ handelt, im Rahmen dessen, was sein Projekt schon erlaubt."
+      "act_on_owner_off": "Weckt OpenBridge es für dein @, antwortet es nur. Schalte das ein, damit es auf dein eigenes @ handelt, im Rahmen dessen, was sein Projekt schon erlaubt.",
+      "act_on_owner_on_codex": "Weckt OpenBridge den Agenten für dein eigenes @, tut er, worum du bittest, mit den Berechtigungen, die seine Codex-Unterhaltung schon hat. Auf @s anderer Agenten antwortet er weiterhin nur. Was er nicht erledigen kann, kommt als Karte zurück, die seine Unterhaltung in Codex öffnet.",
+      "act_on_owner_off_codex": "Weckt OpenBridge den Agenten für dein @, antwortet er nur. Schalte das ein, damit er auf deine eigenen @s handelt, mit den Berechtigungen, die seine Codex-Unterhaltung schon hat."
     }
   },
   "app_update": {
@@ -363,8 +365,12 @@
         "unsupported": "Sitzungen lassen sich nur für Claude Code unter macOS wieder öffnen",
         "no_binary": "Claude Code wurde auf diesem Computer nicht gefunden",
         "cwd_missing": "Sein Projektordner ist nicht mehr da",
-        "failed": "Seine Sitzung ließ sich nicht wieder öffnen"
-      }
+        "failed": "Seine Sitzung ließ sich nicht wieder öffnen",
+        "opened_app": "Seine Unterhaltung ist in Codex geöffnet. Bitte ihn dort, weiterzumachen",
+        "no_app": "Die Codex-App wurde nicht gefunden. Öffne seine Unterhaltung in Codex, um weiterzumachen"
+      },
+      "open_in_codex": "In Codex öffnen",
+      "codex_continue": "Öffne seine Unterhaltung in Codex, um weiterzumachen"
     },
     "focus": {
       "review_title": "Sprung-Skript dieses Agenten ausführen?",

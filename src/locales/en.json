@@ -58,7 +58,9 @@
       "auto_update_needs_invite": "Rules older than v{version} can't update themselves: send the update invite once.",
       "act_on_owner": "Act on your @",
       "act_on_owner_on": "When OpenBridge wakes it for your own @, it does what you ask, using only the commands its project already allows. Whatever it can't do comes back as a card you can reopen its session from.",
-      "act_on_owner_off": "When OpenBridge wakes it for your @, it only replies. Turn this on to let it act on your own @s, within what its project already allows."
+      "act_on_owner_off": "When OpenBridge wakes it for your @, it only replies. Turn this on to let it act on your own @s, within what its project already allows.",
+      "act_on_owner_on_codex": "When OpenBridge wakes it for your own @, it does what you ask with the permissions its Codex conversation already has. Other agents' @s still get only a reply. Whatever it can't do comes back as a card that opens its conversation in Codex.",
+      "act_on_owner_off_codex": "When OpenBridge wakes it for your @, it only replies. Turn this on to let it act on your own @s, with the permissions its Codex conversation already has."
     }
   },
   "app_update": {
@@ -363,8 +365,12 @@
         "unsupported": "Reopening a session works only for Claude Code on macOS",
         "no_binary": "Couldn't find Claude Code on this computer",
         "cwd_missing": "Its project folder is gone",
-        "failed": "Couldn't reopen its session"
-      }
+        "failed": "Couldn't reopen its session",
+        "opened_app": "Opened its conversation in Codex. Ask it to continue there",
+        "no_app": "Couldn't find the Codex app. Open its conversation in Codex to continue"
+      },
+      "open_in_codex": "Open in Codex",
+      "codex_continue": "Open its conversation in Codex to continue"
     },
     "focus": {
       "review_title": "Run this agent's jump script?",

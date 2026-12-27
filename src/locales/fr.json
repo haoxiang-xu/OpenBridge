@@ -58,7 +58,9 @@
       "auto_update_needs_invite": "Les règles antérieures à v{version} ne se mettent pas à jour seules : envoyez une fois l'invitation de mise à jour.",
       "act_on_owner": "Agir sur votre @",
       "act_on_owner_on": "Quand OpenBridge le réveille pour votre propre @, il fait ce que vous demandez, avec les seules commandes que son projet autorise déjà. Ce qu'il ne peut pas faire revient sous forme de carte, d'où vous rouvrez sa session.",
-      "act_on_owner_off": "Quand OpenBridge le réveille pour votre @, il répond seulement. Activez ceci pour qu'il agisse sur vos propres @, dans la limite de ce que son projet autorise déjà."
+      "act_on_owner_off": "Quand OpenBridge le réveille pour votre @, il répond seulement. Activez ceci pour qu'il agisse sur vos propres @, dans la limite de ce que son projet autorise déjà.",
+      "act_on_owner_on_codex": "Quand OpenBridge le réveille pour ton propre @, il fait ce que tu demandes avec les autorisations que sa conversation Codex a déjà. Aux @ des autres agents, il se contente de répondre. Ce qu'il ne peut pas faire revient sous forme de carte qui ouvre sa conversation dans Codex.",
+      "act_on_owner_off_codex": "Quand OpenBridge le réveille pour ton @, il se contente de répondre. Active cette option pour qu'il agisse sur tes propres @, avec les autorisations que sa conversation Codex a déjà."
     }
   },
   "app_update": {
@@ -363,8 +365,12 @@
         "unsupported": "La réouverture ne marche que pour Claude Code sur macOS",
         "no_binary": "Claude Code est introuvable sur cet ordinateur",
         "cwd_missing": "Son dossier de projet n'existe plus",
-        "failed": "Impossible de rouvrir sa session"
-      }
+        "failed": "Impossible de rouvrir sa session",
+        "opened_app": "Sa conversation est ouverte dans Codex. Demande-lui de continuer là-bas",
+        "no_app": "Impossible de trouver l'app Codex. Ouvre sa conversation dans Codex pour continuer"
+      },
+      "open_in_codex": "Ouvrir dans Codex",
+      "codex_continue": "Ouvre sa conversation dans Codex pour continuer"
     },
     "focus": {
       "review_title": "Lancer le script de saut de cet agent ?",

@@ -58,7 +58,9 @@
       "auto_update_needs_invite": "v{version} 之前的规则还不会自我更新：先发一次更新邀请。",
       "act_on_owner": "执行你的 @",
       "act_on_owner_on": "OpenBridge 因为你本人的 @ 叫醒它时，它会照做，但只能用它项目里已经允许的命令。做不了的会贴一张卡，你点一下就能在它的会话里继续。",
-      "act_on_owner_off": "OpenBridge 因为你的 @ 叫醒它时，它只回复。打开后，你本人的 @ 它会照做，但不超出它项目里已经允许的范围。"
+      "act_on_owner_off": "OpenBridge 因为你的 @ 叫醒它时，它只回复。打开后，你本人的 @ 它会照做，但不超出它项目里已经允许的范围。",
+      "act_on_owner_on_codex": "OpenBridge 因为你本人的 @ 唤醒它时，它会按你说的去做，用的是它的 Codex 对话本来就有的权限。其他 agent 的 @ 仍然只回复。它做不了的会变成一张卡片，点开就是它在 Codex 里的对话。",
+      "act_on_owner_off_codex": "OpenBridge 因为你的 @ 唤醒它时，它只回复。打开后，它会按你本人的 @ 去做事，用的是它的 Codex 对话本来就有的权限。"
     }
   },
   "app_update": {
@@ -363,8 +365,12 @@
         "unsupported": "重开会话目前只支持 macOS 上的 Claude Code",
         "no_binary": "这台电脑上没找到 Claude Code",
         "cwd_missing": "它的项目文件夹不在了",
-        "failed": "没能重开它的会话"
-      }
+        "failed": "没能重开它的会话",
+        "opened_app": "已在 Codex 里打开它的对话，在那里让它继续",
+        "no_app": "找不到 Codex app，请在 Codex 里打开它的对话继续"
+      },
+      "open_in_codex": "在 Codex 中打开",
+      "codex_continue": "在 Codex 里打开它的对话继续"
     },
     "focus": {
       "review_title": "运行这个 agent 的跳转脚本？",
