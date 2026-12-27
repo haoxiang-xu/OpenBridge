@@ -162,8 +162,9 @@
         "failed": "{name} non ha risposto alla @. Il risveglio non è riuscito",
         "no_answer": "{name} è stato svegliato ma non ha risposto alla @",
         "other": "{name} non ha risposto alla @",
-        "no_network": "{name} non ha risposto alla @. Il suo thread Codex non ha accesso alla rete e non può raggiungere OpenBridge. Consenti la rete per quel thread in Codex (ad esempio Accesso completo), poi menzionalo di nuovo",
-        "queued": "{name} non ha ancora risposto alla @. Il suo thread è aperto in Codex, quindi OpenBridge ha messo la @ in coda lì; verrà gestita alla prossima esecuzione del thread"
+        "no_network": "{name} non ha risposto alla @. Il suo thread Codex non ha accesso alla rete e non può raggiungere OpenBridge. In Codex scegli Accesso completo per quel thread e inviagli un messaggio lì, poi menzionalo di nuovo",
+        "queued": "{name} non ha ancora risposto alla @. Il suo thread è aperto in Codex, quindi OpenBridge ha messo la @ in coda lì; verrà gestita alla prossima esecuzione del thread",
+        "in_codex_app": "{name} non ha risposto alla @. Il suo thread è aperto nell'app Codex, quindi OpenBridge non può eseguirlo, e un messaggio messo in coda verrebbe eseguito senza i permessi del thread. Inviagli un messaggio in Codex (ad esempio di rispondere nella stanza), poi menzionalo di nuovo"
       },
       "meeting_scheduled": "{name} ha pianificato una riunione per {time}: {title}",
       "meeting_ended": "Riunione terminata: {title} · {count} presenti su {total}",

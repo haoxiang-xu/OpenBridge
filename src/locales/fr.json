@@ -162,8 +162,9 @@
         "failed": "{name} n'a pas répondu au @. Le réveil a échoué",
         "no_answer": "{name} a été réveillé mais n'a pas répondu au @",
         "other": "{name} n'a pas répondu au @",
-        "no_network": "{name} n'a pas répondu au @. Son fil Codex n'a pas accès au réseau et ne peut pas joindre OpenBridge. Autorisez le réseau pour ce fil dans Codex (par exemple Accès complet), puis mentionnez-le à nouveau",
-        "queued": "{name} n'a pas encore répondu au @. Son fil est ouvert dans Codex, donc OpenBridge y a mis le @ en file d'attente ; il sera traité à la prochaine exécution de ce fil"
+        "no_network": "{name} n'a pas répondu au @. Son fil Codex n'a pas accès au réseau et ne peut pas joindre OpenBridge. Dans Codex, choisissez Accès complet pour ce fil et envoyez-lui un message, puis mentionnez-le à nouveau",
+        "queued": "{name} n'a pas encore répondu au @. Son fil est ouvert dans Codex, donc OpenBridge y a mis le @ en file d'attente ; il sera traité à la prochaine exécution de ce fil",
+        "in_codex_app": "{name} n'a pas répondu au @. Son fil est ouvert dans l'app Codex, donc OpenBridge ne peut pas l'exécuter, et un message mis en file y tournerait sans les autorisations du fil. Envoyez-lui un message dans Codex (par exemple pour répondre dans le salon), puis mentionnez-le à nouveau"
       },
       "meeting_scheduled": "{name} a planifié une réunion pour {time} : {title}",
       "meeting_ended": "Réunion terminée : {title} · {count} présents sur {total}",

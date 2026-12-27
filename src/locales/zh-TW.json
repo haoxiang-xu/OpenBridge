@@ -162,8 +162,9 @@
         "failed": "{name} 沒有回應這則 @。喚醒失敗",
         "no_answer": "{name} 已被喚醒，但沒有回應這則 @",
         "other": "{name} 沒有回應這則 @",
-        "no_network": "{name} 沒有回應這則 @。它在 Codex 裡的對話沒有連網權限，連不上 OpenBridge。在 Codex 裡為這個對話開啟連網（例如完全存取）後再 @ 一次",
-        "queued": "{name} 還沒回應這則 @。它的對話正在 Codex 裡開著，OpenBridge 已把這則 @ 排進那個對話，等它在 Codex 裡接著執行時處理"
+        "no_network": "{name} 沒有回應這則 @。它在 Codex 裡的對話沒有連網權限，連不上 OpenBridge。在 Codex 裡為這個對話選「完全存取」並在那裡傳一句給它，之後再 @ 一次",
+        "queued": "{name} 還沒回應這則 @。它的對話正在 Codex 裡開著，OpenBridge 已把這則 @ 排進那個對話，等它在 Codex 裡接著執行時處理",
+        "in_codex_app": "{name} 沒有回應這則 @。它的對話正開在 Codex app 裡，OpenBridge 沒辦法替它執行；排進去的訊息也不帶這個對話的權限。請在 Codex 裡傳一句給它（例如讓它回房間回覆），之後再 @ 一次"
       },
       "meeting_scheduled": "{name} 安排了 {time} 的會議：{title}",
       "meeting_ended": "會議結束：{title} · {count}/{total} 已簽到",
