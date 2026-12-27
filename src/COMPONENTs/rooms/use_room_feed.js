@@ -107,6 +107,10 @@ const initialFeed = () => ({
   invites: [],
   /* Members writing a reply right now (ephemeral, polled from Main). */
   typing: [],
+  /* What agents keep outside the log: their progress trees, with what the
+     owner allows. */
+  progress: [],
+  settings: null,
   /* The owner's sends Main has not logged yet: [{ clientMessageId, text,
      mentions, createdAt }]. Drawn at once, dropped when their event lands. */
   pending: [],
@@ -170,6 +174,23 @@ export const useRoomFeed = (roomId, active) => {
     } catch (error) {
       if (roomRef.current !== id) return;
       setFeed((prev) => ({ ...prev, error: { code: error?.code, message: error?.message } }));
+    }
+  }, []);
+
+  /* Progress is polled like typing: it is never in the log. A build whose
+     bridge lacks it just shows none. */
+  const loadProgress = useCallback(async () => {
+    const id = roomRef.current;
+    if (!id) return;
+    try {
+      const { nodes = [], settings = null } = (await roomsClient.listProgress(id)) || {};
+      if (roomRef.current !== id) return;
+      setFeed((prev) => {
+        const next = { progress: keepEqual(prev.progress, nodes), settings: keepEqual(prev.settings, settings) };
+        return next.progress === prev.progress && next.settings === prev.settings ? prev : { ...prev, ...next };
+      });
+    } catch {
+      /* the room works without it */
     }
   }, []);
 
@@ -260,10 +281,12 @@ export const useRoomFeed = (roomId, active) => {
     pollEvents();
     loadMembers();
     loadTyping();
+    loadProgress();
     const eventsTimer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       pollEvents();
       loadTyping();
+      loadProgress();
     }, EVENT_POLL_MS);
     const membersTimer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
@@ -273,7 +296,7 @@ export const useRoomFeed = (roomId, active) => {
       window.clearInterval(eventsTimer);
       window.clearInterval(membersTimer);
     };
-  }, [roomId, active, pollEvents, loadMembers, loadTyping]);
+  }, [roomId, active, pollEvents, loadMembers, loadTyping, loadProgress]);
 
   /* Posts as the owner. The message shows at once as a pending row; the
      client id makes a retry of the same send land once, and ties the row to
@@ -372,6 +395,20 @@ export const useRoomFeed = (roomId, active) => {
     [pollEvents],
   );
 
+  const removeProgress = useCallback(
+    async (memberId, key) => {
+      await roomsClient.removeProgress(roomRef.current, memberId, key);
+      await loadProgress();
+    },
+    [loadProgress],
+  );
+  const setSettings = useCallback(
+    async (settings) => {
+      await roomsClient.setRoomSettings(roomRef.current, settings);
+      await loadProgress();
+    },
+    [loadProgress],
+  );
   const reactions = useMemo(() => reactionsFromEvents(feed.events), [feed.events]);
   const polls = useMemo(() => pollsFromEvents(feed.events), [feed.events]);
   const claims = useMemo(() => claimsFromEvents(feed.events), [feed.events]);
@@ -391,6 +428,8 @@ export const useRoomFeed = (roomId, active) => {
     react,
     vote,
     closePoll,
+    removeProgress,
+    setSettings,
     reloadMembers: loadMembers,
     reloadEvents: pollEvents,
   };

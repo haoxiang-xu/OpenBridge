@@ -28,6 +28,7 @@ const {
   gone,
 } = require("./errors");
 const v = require("./validate");
+const { createProgressStore, PROGRESS_SCHEMA_SQL } = require("./progress_store");
 const {
   normalizeSearchRequest,
   matchesAllTerms,
@@ -376,6 +377,7 @@ const createRoomStore = ({
 
   const db = createChatDb({ dbPath, sqlite });
   db.exec(SCHEMA_SQL);
+  db.exec(PROGRESS_SCHEMA_SQL);
   const versionRow = db
     .prepare("SELECT value FROM meta WHERE key = 'schema_version'")
     .get();
@@ -738,6 +740,8 @@ const createRoomStore = ({
         "claims",
         "onboarding",
         "room_files",
+        "progress_nodes",
+        "room_settings",
       ]) {
         db.prepare(`DELETE FROM ${table} WHERE room_id = ?`).run(room.room_id);
       }
@@ -3083,6 +3087,7 @@ const createRoomStore = ({
     return () => listeners.delete(listener);
   };
 
+  const progress = createProgressStore({ db, now, requireRoom, requireActiveMember });
   const getMeta = (key) =>
     db.prepare("SELECT value FROM meta WHERE key = ?").get(key)?.value ?? null;
   const setMeta = (key, value) =>
@@ -3164,6 +3169,7 @@ const createRoomStore = ({
     wakeTargets,
     reportUnanswered,
     onAppend,
+    ...progress,
     getMeta,
     setMeta,
     close,

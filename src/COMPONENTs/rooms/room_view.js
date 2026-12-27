@@ -84,6 +84,7 @@ import { MessageActionMenu, MessageActionParentChip, MessageActionTextButton } f
 import { ComposerFiles, MAX_FILE_BYTES, MAX_FILES, RoomFiles } from "./room_files";
 import { WaitingCard } from "./room_waiting";
 import { TaskLanes } from "./room_task";
+import { ProgressPanel, percent, rollUp } from "./room_progress";
 import { PollCard } from "./room_poll";
 
 /* A chat room (#556), layout A "conversation": the owner's messages on the
@@ -929,6 +930,46 @@ const isOnline = (m) => isListening(agentReach(m));
    colour, then the offline ones greyed, without presence dots. */
 const chipOrder = (members) => [...members.filter(isOnline), ...members.filter((m) => !isOnline(m))];
 
+/* Beside the members: the room's progress summed up. */
+const RoomTools = ({ progress, open, onToggle }) => {
+  const c = useRoomPalette();
+  const { t } = useTranslation();
+  const total = useMemo(() => percent(rollUp(progress).ratio), [progress]);
+  const button = (name, icon, label, extra) => (
+    <button
+      type="button"
+      data-testid={`room-${name}-button`}
+      aria-label={label}
+      title={label}
+      aria-pressed={open === name}
+      onClick={() => onToggle(name)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 5,
+        padding: "4px 8px",
+        border: "none",
+        borderRadius: PILL,
+        background: open === name ? c.bubble : "transparent",
+        color: c.muted,
+        fontFamily: c.font,
+        fontSize: 12,
+        fontVariantNumeric: "tabular-nums",
+        cursor: "pointer",
+        WebkitAppRegion: "no-drag",
+      }}
+    >
+      <Icon src={icon} style={{ width: 15, height: 15 }} color={c.muted} />
+      {extra}
+    </button>
+  );
+  return (
+    <>
+      {button("progress", "bar_chart", t("rooms.progress.title"), total === null ? null : `${total}%`)}
+    </>
+  );
+};
+
 const RoomMembersChip = ({
   members,
   invites = [],
@@ -938,6 +979,7 @@ const RoomMembersChip = ({
   sideMenuOpen,
   sideMenuWidth,
   sideMenuResizing,
+  trailing = null,
 }) => {
   const c = useRoomPalette();
   const { t } = useTranslation();
@@ -951,6 +993,19 @@ const RoomMembersChip = ({
     ? `calc(${sideMenuWidthCss(sideMenuWidth)} + ${CONTENT_INSET + 16}px)`
     : `${membersLeft}px`;
   return createPortal(
+    <div
+      style={{
+        position: "fixed",
+        top: TOP_BAR_HEIGHT / 2,
+        left,
+        transform: "translateY(-50%)",
+        zIndex: Z.APP_CHROME,
+        display: "flex",
+        alignItems: "center",
+        gap: 4,
+        transition: sideMenuResizing ? "none" : "left 0.3s ease",
+      }}
+    >
     <button
       type="button"
       data-testid="room-members-button"
@@ -958,11 +1013,6 @@ const RoomMembersChip = ({
       title={others.length ? title : t("rooms.members.add")}
       onClick={onClick}
       style={{
-        position: "fixed",
-        top: TOP_BAR_HEIGHT / 2,
-        left,
-        transform: "translateY(-50%)",
-        zIndex: Z.APP_CHROME,
         display: "flex",
         alignItems: "center",
         gap: 8,
@@ -975,7 +1025,6 @@ const RoomMembersChip = ({
         fontSize: 12,
         cursor: "pointer",
         WebkitAppRegion: "no-drag",
-        transition: sideMenuResizing ? "none" : "left 0.3s ease",
       }}
     >
       {others.length === 0 ? (
@@ -1049,7 +1098,9 @@ const RoomMembersChip = ({
       </span>
       </>
       )}
-    </button>,
+    </button>
+    {trailing}
+    </div>,
     document.body,
   );
 };
@@ -1203,6 +1254,10 @@ const RoomView = ({ room, active }) => {
   } = useContext(ConfigContext) || {};
   const feed = useRoomFeed(room?.room_id, active);
   const [membersOpen, setMembersOpen] = useState(false);
+  /* The room tool that is open, one at a time. */
+  const [tool, setTool] = useState(null);
+  const toggleTool = useCallback((name) => setTool((prev) => (prev === name ? null : name)), []);
+  useEffect(() => setTool(null), [room?.room_id]);
   // Kept mounted through the popover's closing animation.
   const [membersMounted, setMembersMounted] = useState(false);
   const [membersIntent, setMembersIntent] = useState(null);
@@ -2183,6 +2238,27 @@ const RoomView = ({ room, active }) => {
           sideMenuOpen={onFragment === "side_menu"}
           sideMenuWidth={sideMenuWidth}
           sideMenuResizing={sideMenuResizing}
+          trailing={
+            agents.length ? (
+              <RoomTools
+                progress={feed.progress}
+                open={tool}
+                onToggle={toggleTool}
+              />
+            ) : null
+          }
+        />
+      )}
+
+      {tool === "progress" && (
+        <ProgressPanel
+          nodes={feed.progress}
+          settings={feed.settings}
+          membersById={membersById}
+          onRemove={(node) => feed.removeProgress(node.member_id, node.key).catch(() => {})}
+          onToggleViews={(on) => feed.setSettings({ custom_views: on }).catch(() => {})}
+          onClose={() => setTool(null)}
+          style={{ position: "absolute", top: TOP_BAR_HEIGHT + 4, left: 16, zIndex: Z.CONTENT_RAISED + 1 }}
         />
       )}
 
