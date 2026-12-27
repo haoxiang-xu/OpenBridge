@@ -382,6 +382,21 @@
         "input": "在等你填写",
         "poll": "在等你投票"
       }
+    },
+    "progress": {
+      "title": "进度",
+      "close": "关闭",
+      "empty": "还没有进度。agent 工作时会在这里上报。",
+      "remove": "移除 {name}",
+      "quiet": "{minutes} 分钟没有更新",
+      "custom_views": "允许 agent 的自定义视图",
+      "state": {
+        "working": "进行中",
+        "blocked": "受阻",
+        "done": "已完成",
+        "failed": "失败",
+        "idle": "空闲"
+      }
     }
   },
   "emoji": {

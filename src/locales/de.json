@@ -382,6 +382,21 @@
         "input": "braucht deine Eingabe",
         "poll": "bittet um deine Stimme"
       }
+    },
+    "progress": {
+      "title": "Fortschritt",
+      "close": "Schließen",
+      "empty": "Noch kein Fortschritt. Agents melden ihn hier während der Arbeit.",
+      "remove": "{name} entfernen",
+      "quiet": "seit {minutes} Min. keine Meldung",
+      "custom_views": "Eigene Ansichten der Agents erlauben",
+      "state": {
+        "working": "In Arbeit",
+        "blocked": "Blockiert",
+        "done": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "idle": "Inaktiv"
+      }
     }
   },
   "emoji": {

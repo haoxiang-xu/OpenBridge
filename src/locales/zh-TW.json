@@ -382,6 +382,21 @@
         "input": "在等你填寫",
         "poll": "在等你投票"
       }
+    },
+    "progress": {
+      "title": "進度",
+      "close": "關閉",
+      "empty": "還沒有進度。agent 工作時會在這裡回報。",
+      "remove": "移除 {name}",
+      "quiet": "{minutes} 分鐘沒有更新",
+      "custom_views": "允許 agent 的自訂檢視",
+      "state": {
+        "working": "進行中",
+        "blocked": "受阻",
+        "done": "已完成",
+        "failed": "失敗",
+        "idle": "閒置"
+      }
     }
   },
   "emoji": {

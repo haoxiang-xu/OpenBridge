@@ -382,6 +382,21 @@
         "input": "precisa da sua resposta",
         "poll": "pede o seu voto"
       }
+    },
+    "progress": {
+      "title": "Progresso",
+      "close": "Fechar",
+      "empty": "Ainda sem progresso. Os agentes informam aqui enquanto trabalham.",
+      "remove": "Remover {name}",
+      "quiet": "sem atualização há {minutes} min",
+      "custom_views": "Permitir visualizações próprias dos agentes",
+      "state": {
+        "working": "Trabalhando",
+        "blocked": "Bloqueado",
+        "done": "Concluído",
+        "failed": "Falhou",
+        "idle": "Ocioso"
+      }
     }
   },
   "emoji": {

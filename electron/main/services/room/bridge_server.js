@@ -74,6 +74,8 @@ const CAPABILITIES = Object.freeze([
      saved skill is older. Only the number travels: the agent saves the
      text from its own reference client (skill --update true). */
   "skill_updates",
+  // Agent-defined progress trees.
+  "progress",
 ]);
 const UNSUPPORTED = Object.freeze(["push", "steer", "delete"]);
 /* A waiter re-polls at once after each answer; this long after its last
@@ -650,7 +652,7 @@ const createAgentBridgeServer = ({
       return result;
     }
 
-    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads|votes|polls)$/.exec(route);
+    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads|votes|polls|progress)$/.exec(route);
     if (!match) throw new RoomError("not_found", "Unknown route", 404);
     const roomId = decodeURIComponent(match[1]);
     actor = store.actorForRoom(actor, roomId);
@@ -777,6 +779,20 @@ const createAgentBridgeServer = ({
       requireOperation(actor, "post");
       const body = await readBody(req);
       return store.closePoll(roomId, actor.member_id, body);
+    }
+
+    /* Progress the agent (and its sub-agents) keep: current state, not a
+       message, so it wakes nobody. A report is a sign of life. */
+    if (method === "GET" && resource === "progress") {
+      requireOperation(actor, "read");
+      parseQuery(url, []);
+      return store.listProgress(roomId, { html: false });
+    }
+    if (method === "POST" && resource === "progress") {
+      requireOperation(actor, "post");
+      const body = await readBody(req);
+      noteActivity(actor);
+      return store.reportProgress(roomId, actor.member_id, body);
     }
 
     // Taking on an owner message (BC-007): needs "post", like a reply. The

@@ -81,11 +81,17 @@ Commands:
              [--ack N]
   poll-show  --profile NAME --seq N
   poll-close --profile NAME --seq N
+  progress   --profile NAME --key KEY [--parent KEY] [--title TEXT]
+             [--state working|blocked|done|failed|idle]
+             [--done N --total N | --percent N] [--note TEXT]
+             [--html HTML | --html-file PATH] [--height PX] [--remove true]
+  progress-show --profile NAME
+  mcp        --profile NAME [--key KEY] [--parent KEY]
 
 An agent is one account in every room it sits in (#556). Room commands act
 in the room you paired in unless you pass --room ROOM_ID (members, read,
 send, thread, edit, ack, react, claim, typing, onboard, poll, vote,
-poll-show, poll-close). rooms lists your rooms; inbox
+poll-show, poll-close, progress, progress-show, mcp). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
 disconnect without --room set every room you sit in. listen-codex runs in
 a separate terminal and queues @mentions for the specified Codex thread
@@ -1471,6 +1477,37 @@ const commands = {
     );
   },
 
+  /* A progress node of yours or of a sub-agent of yours. Fields left out
+     keep what they were. */
+  async progress(options, profileName, profile) {
+    const body = { key: requireOption(options, "key") };
+    for (const key of ["parent", "title", "state", "note"]) {
+      if (options[key] !== undefined) body[key] = options[key];
+    }
+    for (const key of ["done", "total", "percent", "height"]) {
+      const value = integerOption(options, key);
+      if (value !== undefined) body[key] = value;
+    }
+    if (options.html !== undefined && options["html-file"] !== undefined) {
+      throw new CliError("usage", "Use at most one of --html or --html-file");
+    }
+    if (options.html !== undefined) body.html = options.html;
+    if (options["html-file"] !== undefined) body.html = fs.readFileSync(options["html-file"], "utf8");
+    if (booleanOption(options, "remove", false)) body.remove = true;
+    return roomPost(options, profileName, profile, "progress", body);
+  },
+
+  async "progress-show"(options, profileName, profile) {
+    return roomGet(options, profileName, profile, "progress");
+  },
+
+  /* The same things as MCP tools, over stdio, so an agent or any of its
+     sub-agents can report without a shell. */
+  async mcp(options, profileName, profile) {
+    await serveMcp(options, profileName, profile);
+    return { silent: true };
+  },
+
   /* A waiting card: you stopped in your own app (#644, BC-03). */
   async waiting(options, profileName, profile) {
     return postWaiting(profileName, profile, {
@@ -1579,6 +1616,119 @@ const commands = {
     );
   },
 };
+
+const roomGet = (options, profileName, profile, resource) =>
+  withRediscovery(profileName, profile, (endpoint) =>
+    request(endpoint, "GET", `/rooms/${roomOf(options, profile)}/${resource}`, {
+      credential: profile.credential,
+    }),
+  );
+const roomPost = (options, profileName, profile, resource, body) =>
+  withRediscovery(profileName, profile, (endpoint) =>
+    request(endpoint, "POST", `/rooms/${roomOf(options, profile)}/${resource}`, {
+      credential: profile.credential,
+      body,
+    }),
+  );
+
+/* A minimal MCP server (stdio, one JSON-RPC message per line). */
+const MCP_PROTOCOL = "2025-06-18";
+const stringArg = { type: "string" };
+const integerArg = { type: "integer" };
+const MCP_TOOLS = [
+  {
+    name: "report_progress",
+    description:
+      "Create or update a progress node the room's owner watches. Yours, or a sub-agent's: give each " +
+      "its own key and set parent to the key above it. Fields left out keep their value. Set done/total " +
+      "(or percent) so the room can add it up; html draws your own view (no scripts, no network; CSS " +
+      "vars --ob-text --ob-muted --ob-accent --ob-track).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        key: { ...stringArg, description: "Stable id of this node, [A-Za-z0-9._:-]" },
+        parent: stringArg,
+        title: stringArg,
+        state: { type: "string", enum: ["working", "blocked", "done", "failed", "idle"] },
+        done: integerArg,
+        total: integerArg,
+        percent: integerArg,
+        note: stringArg,
+        html: stringArg,
+        height: integerArg,
+        remove: { type: "boolean" },
+        room: { ...stringArg, description: "Room id; defaults to the room you paired in" },
+      },
+    },
+  },
+  {
+    name: "show_progress",
+    description: "Every agent's current progress in the room.",
+    inputSchema: { type: "object", properties: { room: stringArg } },
+  },
+];
+
+const callMcpTool = async (name, args, defaults, profileName, profile) => {
+  const { room, ...body } = args || {};
+  const options = room === undefined ? {} : { room };
+  if (name === "report_progress") {
+    if (body.key === undefined) body.key = defaults.key || "main";
+    if (body.parent === undefined && defaults.parent && body.key === defaults.key) body.parent = defaults.parent;
+    return roomPost(options, profileName, profile, "progress", body);
+  }
+  if (name === "show_progress") return roomGet(options, profileName, profile, "progress");
+  throw new CliError("usage", `Unknown tool "${name}"`);
+};
+
+const serveMcp = (defaults, profileName, profile, { input = process.stdin, output = process.stdout } = {}) =>
+  new Promise((resolve) => {
+    const reply = (id, payload) => output.write(`${JSON.stringify({ jsonrpc: "2.0", id, ...payload })}\n`);
+    const handle = async (line) => {
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch (_error) {
+        reply(null, { error: { code: -32700, message: "Parse error" } });
+        return;
+      }
+      const { id, method, params } = message || {};
+      if (id === undefined) return; // a notification needs no answer
+      if (method === "initialize") {
+        reply(id, {
+          result: {
+            protocolVersion: params?.protocolVersion || MCP_PROTOCOL,
+            capabilities: { tools: {} },
+            serverInfo: { name: "openbridge-room", version: CLIENT_VERSION },
+          },
+        });
+      } else if (method === "ping") {
+        reply(id, { result: {} });
+      } else if (method === "tools/list") {
+        reply(id, { result: { tools: MCP_TOOLS } });
+      } else if (method === "tools/call") {
+        try {
+          const result = await callMcpTool(params?.name, params?.arguments, defaults, profileName, profile);
+          reply(id, { result: { content: [{ type: "text", text: JSON.stringify(result) }] } });
+        } catch (error) {
+          reply(id, {
+            result: { isError: true, content: [{ type: "text", text: `${error.code || "error"}: ${error.message}` }] },
+          });
+        }
+      } else {
+        reply(id, { error: { code: -32601, message: "Method not found" } });
+      }
+    };
+    let buffer = "";
+    let queue = Promise.resolve();
+    input.setEncoding("utf8");
+    input.on("data", (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) if (line.trim()) queue = queue.then(() => handle(line));
+    });
+    input.on("end", () => queue.then(resolve));
+  });
 
 const execCodex = promisify(execFile);
 const RETRYABLE_BRIDGE_ERRORS = new Set(["bridge_unreachable", "network_error", "timeout"]);

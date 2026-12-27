@@ -382,6 +382,21 @@
         "input": "があなたの入力を待っています",
         "poll": "があなたの投票を待っています"
       }
+    },
+    "progress": {
+      "title": "進捗",
+      "close": "閉じる",
+      "empty": "まだ進捗はありません。agent が作業中にここへ報告します。",
+      "remove": "{name} を削除",
+      "quiet": "{minutes} 分間更新なし",
+      "custom_views": "agent の独自ビューを許可",
+      "state": {
+        "working": "作業中",
+        "blocked": "ブロック中",
+        "done": "完了",
+        "failed": "失敗",
+        "idle": "待機中"
+      }
     }
   },
   "emoji": {

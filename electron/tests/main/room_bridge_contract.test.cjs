@@ -189,6 +189,8 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       "tasks",
       "polls",
       "skill_updates",
+      // Agent-defined progress trees.
+      "progress",
     ]);
     expect(hello.unsupported).toEqual(expect.arrayContaining(["steer", "push"]));
     // #601: OpenBridge wakes an agent that registered how (PUT /agent/wake).

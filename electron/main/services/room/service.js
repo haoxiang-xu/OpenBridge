@@ -528,6 +528,20 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs, wak
         ...(p.limit === undefined ? {} : { limit: p.limit }),
       });
     },
+    /* Progress agents keep in a room, and the room's settings. The owner
+       only reads and clears progress; what it says is the agents'. */
+    listProgress: (payload) => {
+      const p = envelope(payload, ["room_id"], ["room_id"]);
+      return requireStore().listProgress(p.room_id);
+    },
+    removeProgress: (payload) => {
+      const p = envelope(payload, ["room_id", "member_id", "key"], ["room_id", "member_id", "key"]);
+      return requireStore().removeProgress(p.room_id, p.member_id, p.key);
+    },
+    setRoomSettings: (payload) => {
+      const p = envelope(payload, ["room_id", "settings"], ["room_id", "settings"]);
+      return { settings: requireStore().setSettings(p.room_id, p.settings) };
+    },
     getBridgeStatus: (payload) => {
       envelope(payload, []);
       return bridgeStatus();

@@ -79,6 +79,9 @@ const createRoomBridge = (ipcRenderer) => {
     revokeAgent: (agent_id) => call(R.REVOKE_AGENT, { agent_id }),
     mergeAgents: (keep_agent_id, drop_agent_id) =>
       call(R.MERGE_AGENTS, { keep_agent_id, drop_agent_id }),
+    listProgress: (room_id) => call(R.LIST_PROGRESS, { room_id }),
+    removeProgress: (room_id, member_id, key) => call(R.REMOVE_PROGRESS, { room_id, member_id, key }),
+    setRoomSettings: (room_id, settings) => call(R.SET_ROOM_SETTINGS, { room_id, settings }),
     getAgentFocus: (agent_id) => call(R.GET_AGENT_FOCUS, { agent_id }),
     runAgentFocus: (agent_id, sha256, { approve } = {}) =>
       call(R.RUN_AGENT_FOCUS, {

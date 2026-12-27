@@ -382,6 +382,21 @@
         "input": "needs your input",
         "poll": "asks for your vote"
       }
+    },
+    "progress": {
+      "title": "Progress",
+      "close": "Close",
+      "empty": "No progress yet. Agents report it here while they work.",
+      "remove": "Remove {name}",
+      "quiet": "no update for {minutes} min",
+      "custom_views": "Allow agents' custom views",
+      "state": {
+        "working": "Working",
+        "blocked": "Blocked",
+        "done": "Done",
+        "failed": "Failed",
+        "idle": "Idle"
+      }
     }
   },
   "emoji": {
