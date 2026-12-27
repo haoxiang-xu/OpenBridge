@@ -1136,7 +1136,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
   });
 
   const testPosix = process.platform === "win32" ? test.skip : test;
-  testPosix("the Codex listener queues mentions across a bridge outage and disconnects on stop", async () => {
+  testPosix("the Codex listener rides out a bridge outage, and stops for OpenBridge's wake when no turn runs (#655)", async () => {
     const { room: second } = ops.createRoom({ schema: SCHEMA, name: "Second room" });
     const seat = ops.addAgentToRoom({ schema: SCHEMA, room_id: second.room_id, agent_id: codex.agent_id }).member;
     const profile = "codex";
@@ -1146,16 +1146,13 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     expect(presence(room.room_id, codex.member_id)).toBe("offline");
     expect(members(second.room_id).onboarding[seat.member_id]?.listening).toBeUndefined();
 
+    // A `codex` on PATH that records any call: the listener never queues a
+    // Codex turn (#655), whose missing permissions keep it off the Bridge.
     const bin = path.join(dir, "codex");
     const log = path.join(dir, "queue.json");
     fs.writeFileSync(bin, [
       "#!/usr/bin/env node",
-      'const fs = require("node:fs");',
-      'if (!process.argv.includes("--help")) {',
-      '  const log = process.env.CODEX_QUEUE_LOG;',
-      '  fs.appendFileSync(log, JSON.stringify(process.argv.slice(2)) + "\\n");',
-      '  const ready = setInterval(() => { if (fs.existsSync(log + ".ready")) clearInterval(ready); }, 10);',
-      "}",
+      'require("node:fs").appendFileSync(process.env.CODEX_QUEUE_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");',
     ].join("\n"), { mode: 0o700 });
     const env = { ...process.env, PATH: [dir, path.dirname(process.execPath), process.env.PATH].join(path.delimiter), CODEX_QUEUE_LOG: log };
     const thread = "12345678-1234-1234-1234-123456789abc";
@@ -1180,7 +1177,12 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
         code: 1,
         stderr: expect.stringContaining("listener_exists"),
       });
-      // A quote of the agent's message wakes nobody (#590); only the @ below is queued.
+      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: false });
+      await waitFor(() => stderr.includes("Retrying"));
+      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: true });
+      await waitFor(() => presence(second.room_id, seat.member_id) === "online");
+
+      // A quote of the agent's message wakes nobody (#590); the @ below does.
       const report = await cli("send", "--profile", profile, "--room", second.room_id, "--text", "report");
       const quoted = ops.postMessage({
         schema: SCHEMA,
@@ -1188,33 +1190,19 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
         message: { client_message_id: "codex-quote", text: "which line?", reply_to: report.event.seq },
       });
       expect(quoted.event.payload.quoted_author_id).toBe(seat.member_id);
-      const posted = ops.postMessage({
+      ops.postMessage({
         schema: SCHEMA,
         room_id: second.room_id,
         message: { client_message_id: "codex-wake", text: "@Codex hello", mentions: [seat.member_id] },
       });
-      await waitFor(() => fs.existsSync(log) && fs.statSync(log).size > 0);
-      const queuedMessages = () => fs.readFileSync(log, "utf8").trim().split("\n").map(JSON.parse);
-      const [queued] = queuedMessages();
-      expect(queued.slice(0, 4)).toEqual(["queue", "--thread", thread, "--message"]);
-      expect(queued[4]).toContain(`${second.room_id}:${posted.event.seq}`);
-      expect(queued[4]).not.toContain("@Codex hello");
-      expect(queuedMessages().some((args) => args[4].includes(`${second.room_id}:${quoted.event.seq}`))).toBe(false);
-
-      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: false });
-      fs.writeFileSync(log + ".ready", "");
-      await waitFor(() => stderr.includes("Retrying"));
-      const next = ops.postMessage({
-        schema: SCHEMA,
-        room_id: second.room_id,
-        message: { client_message_id: "codex-after-restart", text: "@Codex after restart", mentions: [seat.member_id] },
-      });
-      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: true });
-      await waitFor(() => queuedMessages().some((args) => args[4].includes(`${second.room_id}:${next.event.seq}`)));
-      expect(queuedMessages()).toHaveLength(2);
-    } finally {
-      child.kill("SIGTERM");
+      // No turn of the thread is running: the listener stops and leaves the @
+      // to OpenBridge's wake, which continues the thread with its permissions.
       expect(await exited).toEqual([0, null]);
+      expect(stderr).toContain("no Codex turn is running");
+      expect(fs.existsSync(log)).toBe(false);
+    } finally {
+      if (child.exitCode === null) child.kill("SIGTERM");
+      await exited;
     }
     expect(presence(room.room_id, codex.member_id)).toBe("offline");
     expect(presence(second.room_id, seat.member_id)).toBe("offline");

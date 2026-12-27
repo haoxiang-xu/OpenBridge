@@ -14,9 +14,7 @@ const os = require("os");
 const path = require("path");
 const http = require("http");
 const crypto = require("crypto");
-const { execFile } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
-const { promisify } = require("node:util");
 // The skill text lives with the Bridge, so OpenBridge and this client agree.
 const skill = require("../../electron/main/services/room/agent_skill.js");
 
@@ -104,8 +102,10 @@ poll-show, poll-close, progress, progress-show, meeting, meetings,
 meeting-cancel, mcp, topics, topic, tag). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
 disconnect without --room set every room you sit in. listen-codex runs in
-a separate terminal and queues @mentions for the specified Codex thread
-(a quote wakes nobody; the agent collects it on its next read). Stop it with Ctrl+C.
+a separate terminal and hands @mentions to the specified Codex thread's
+running turn through deliver (a quote wakes nobody; the agent collects it
+on its next read). When no turn is running it stops, and OpenBridge wakes
+the thread itself with the thread's own permissions. Stop it with Ctrl+C.
 
 claim takes on owner message N (one that mentions nobody, or every agent):
 the first claimant gets "granted": true, later ones are told the holder.
@@ -1818,7 +1818,6 @@ const serveMcp = (defaults, profileName, profile, { input = process.stdin, outpu
     input.on("end", () => queue.then(resolve));
   });
 
-const execCodex = promisify(execFile);
 const RETRYABLE_BRIDGE_ERRORS = new Set(["bridge_unreachable", "network_error", "timeout"]);
 
 const listenCodex = async (options, profileName, profile) => {
@@ -1845,13 +1844,6 @@ const listenCodex = async (options, profileName, profile) => {
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   try {
-    try {
-      await execCodex("codex", ["queue", "--help"], { signal, timeout: 10000 });
-    } catch (error) {
-      if (signal.aborted) throw error;
-      throw new CliError("codex_queue_unavailable", "Install a Codex CLI that supports codex queue and is on PATH.");
-    }
-
     while (!signal.aborted) {
       let inbox;
       try {
@@ -1882,19 +1874,24 @@ const listenCodex = async (options, profileName, profile) => {
       if (targets.length) {
         // Only identifiers enter the queued prompt. Room text is read as data.
         const message = `${skill.WAKE_RULES} The listener stays armed. Read these messages using a cursor immediately before each seq: ${targets.join(", ")}.`;
-        /* Into the running turn when the agent's hooks saw one, else
-           `codex queue` (#655): `deliver` decides, and keeps a wake whose
-           queue failed for the next try. */
-        try {
-          await commands.deliver({ thread, text: message, codex: "codex" }, profileName, profile);
-        } catch (error) {
-          if (signal.aborted) throw error;
-          throw new CliError("codex_queue_failed", "Could not queue a wake. Verify the Codex thread is open and restart the listener.");
+        /* Into the running turn when the agent's hooks saw one (#655).
+           With no turn running, deliver runs nothing: a `codex queue` turn
+           carries no permissions, so it could not reach OpenBridge. The
+           listener stops instead; once it is gone, OpenBridge's own wake
+           owes the thread the @ it read and continues the thread with the
+           thread's own permissions. */
+        const handed = await commands.deliver({ thread, text: message }, profileName, profile);
+        if (handed.delivered === "not_running") {
+          process.stderr.write(
+            "OpenBridge listener: no Codex turn is running in this thread. " +
+              "Stopping; OpenBridge wakes the thread itself.\n",
+          );
+          return { stopped: true, reason: "not_running" };
         }
         lastWake = Date.now();
       } else {
         // What a turn that ended without its Stop hook left behind.
-        await commands.deliver({ thread, flush: "true", codex: "codex" }, profileName, profile).catch(() => {});
+        await commands.deliver({ thread, flush: "true" }, profileName, profile).catch(() => {});
       }
       after = inbox.rooms.map(({ room_id, next_after }) => `${room_id}:${next_after}`).join(",") || undefined;
     }
