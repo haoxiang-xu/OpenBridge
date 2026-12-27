@@ -159,7 +159,11 @@
         "failed": "{name} 没有回应这条 @。唤醒失败",
         "no_answer": "{name} 已被唤醒，但没有回应这条 @",
         "other": "{name} 没有回应这条 @"
-      }
+      },
+      "meeting_scheduled": "{name} 安排了 {time} 的会议：{title}",
+      "meeting_ended": "会议结束：{title} · {count}/{total} 已签到",
+      "meeting_cancelled": "会议已取消：{title}",
+      "meeting_missed": "会议已错过：{title} · {time}"
     },
     "kind": {
       "question": "提问",
@@ -167,7 +171,8 @@
       "status": "开工",
       "waiting": "等待中",
       "task": "任务",
-      "poll": "投票"
+      "poll": "投票",
+      "meeting": "会议"
     },
     "composer": {
       "placeholder": "给聊天室发消息… 输入 @ 提及成员",
@@ -396,6 +401,42 @@
         "done": "已完成",
         "failed": "失败",
         "idle": "空闲"
+      }
+    },
+    "meeting": {
+      "sender": "团队会议",
+      "calendar": "会议",
+      "title_field": "标题",
+      "agenda": "议程",
+      "when": "开始时间",
+      "duration": "时长",
+      "repeat": "重复",
+      "once": "不重复",
+      "every_minutes": "每 {count} 分钟",
+      "minutes": "{count} 分钟",
+      "attendees": "参会者",
+      "schedule": "安排",
+      "close": "关闭",
+      "new": "新建会议",
+      "sync_now": "立即同步",
+      "sync_title": "团队同步",
+      "agents_may_schedule": "允许 agent 安排会议",
+      "previous_week": "上一周",
+      "next_week": "下一周",
+      "today": "今天",
+      "organizer": "组织者：{name}",
+      "checked_in": "已签到",
+      "cancel": "取消会议",
+      "end": "结束会议",
+      "open_thread": "打开话题",
+      "failed": "会议保存失败。",
+      "count": "{count}/{total} 已签到",
+      "status": {
+        "scheduled": "未开始",
+        "live": "进行中",
+        "ended": "已结束",
+        "cancelled": "已取消",
+        "missed": "已错过"
       }
     }
   },

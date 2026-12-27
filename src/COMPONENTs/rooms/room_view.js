@@ -85,6 +85,7 @@ import { ComposerFiles, MAX_FILE_BYTES, MAX_FILES, RoomFiles } from "./room_file
 import { WaitingCard } from "./room_waiting";
 import { TaskLanes } from "./room_task";
 import { ProgressPanel, percent, rollUp } from "./room_progress";
+import RoomCalendar from "./room_calendar";
 import { PollCard } from "./room_poll";
 
 /* A chat room (#556), layout A "conversation": the owner's messages on the
@@ -537,7 +538,10 @@ const MemberMessage = memo(({ item, reacting, reactions, poll, pickerOpen, threa
         )}
         {item.attachments && <RoomFiles files={item.attachments} style={{ marginTop: item.text ? 6 : 0 }} />}
         {item.blocks && <MessageBlocks blocks={item.blocks} style={{ marginTop: 6 }} />}
-        {item.kind === "task" && item.lanes && (
+        {item.meeting?.attendees && (
+          <MeetingCount item={item} />
+        )}
+        {(item.kind === "task" || item.kind === "meeting") && item.lanes && (
           <TaskLanes
             lanes={item.lanes}
             membersById={reacting?.membersById}
@@ -930,8 +934,21 @@ const isOnline = (m) => isListening(agentReach(m));
    colour, then the offline ones greyed, without presence dots. */
 const chipOrder = (members) => [...members.filter(isOnline), ...members.filter((m) => !isOnline(m))];
 
-/* Beside the members: the room's progress summed up. */
-const RoomTools = ({ progress, open, onToggle }) => {
+/* How many of those a meeting expects have checked in. */
+const MeetingCount = ({ item }) => {
+  const c = useRoomPalette();
+  const { t } = useTranslation();
+  const expected = item.meeting.attendees;
+  const count = (item.lanes || []).filter((lane) => expected.includes(lane.memberId)).length;
+  return (
+    <div data-testid="room-meeting-count" style={{ marginTop: 4, fontSize: 12, color: c.muted }}>
+      {t("rooms.meeting.count", { count, total: expected.length })}
+    </div>
+  );
+};
+
+/* Beside the members: the room's progress summed up, and its calendar. */
+const RoomTools = ({ progress, live, open, onToggle }) => {
   const c = useRoomPalette();
   const { t } = useTranslation();
   const total = useMemo(() => percent(rollUp(progress).ratio), [progress]);
@@ -966,6 +983,12 @@ const RoomTools = ({ progress, open, onToggle }) => {
   return (
     <>
       {button("progress", "bar_chart", t("rooms.progress.title"), total === null ? null : `${total}%`)}
+      {button(
+        "calendar",
+        "calendar",
+        t("rooms.meeting.calendar"),
+        live ? <span style={{ width: 6, height: 6, borderRadius: PILL, background: statusColor("busy", c.isDark) }} /> : null,
+      )}
     </>
   );
 };
@@ -1254,7 +1277,7 @@ const RoomView = ({ room, active }) => {
   } = useContext(ConfigContext) || {};
   const feed = useRoomFeed(room?.room_id, active);
   const [membersOpen, setMembersOpen] = useState(false);
-  /* The room tool that is open, one at a time. */
+  /* The progress panel or the calendar, one at a time. */
   const [tool, setTool] = useState(null);
   const toggleTool = useCallback((name) => setTool((prev) => (prev === name ? null : name)), []);
   useEffect(() => setTool(null), [room?.room_id]);
@@ -2242,6 +2265,7 @@ const RoomView = ({ room, active }) => {
             agents.length ? (
               <RoomTools
                 progress={feed.progress}
+                live={feed.meetings.some((m) => m.status === "live")}
                 open={tool}
                 onToggle={toggleTool}
               />
@@ -2260,6 +2284,26 @@ const RoomView = ({ room, active }) => {
           onClose={() => setTool(null)}
           style={{ position: "absolute", top: TOP_BAR_HEIGHT + 4, left: 16, zIndex: Z.CONTENT_RAISED + 1 }}
         />
+      )}
+
+      {tool === "calendar" && (
+        <div style={{ position: "absolute", inset: 0, zIndex: Z.CONTENT_RAISED + 1 }}>
+          <RoomCalendar
+            meetings={feed.meetings}
+            settings={feed.settings}
+            members={feed.members}
+            onCreate={feed.createMeeting}
+            onCancelMeeting={feed.cancelMeeting}
+            onToggleAgentMeetings={(on) => feed.setSettings({ agent_meetings: on })}
+            onOpenThread={(seq) => {
+              setTool(null);
+              onJump(seq);
+              onOpenThread(seq);
+            }}
+            onClose={() => setTool(null)}
+            topInset={TOP_BAR_HEIGHT}
+          />
+        </div>
       )}
 
       {/* Own stacking context, as the chat's list has: the overlay

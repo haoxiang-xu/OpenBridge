@@ -18,6 +18,7 @@ const DB_FILE_NAME = "rooms.db";
 const DISCOVERY_DIR = "agent-bridge";
 const DISCOVERY_FILE = "endpoint.json";
 const ROOM_IPC_SCHEMA = "openbridge.room.v1";
+const MEETING_TICK_MS = 5 * 1000;
 // What an agent that cannot reach this machine must tell the user (#556).
 // Users meet this in apps that open on their computer but run in the cloud,
 // so it says where the agent runs and what to do instead.
@@ -43,6 +44,7 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs, wak
   let bridge = null;
   let waker = null;
   let focuser = null;
+  let meetingTimer = null;
   let initError = null;
 
   /* Runs an agent's approved focus script (#644). Made on first use: most
@@ -99,10 +101,29 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs, wak
       });
     }
     waker.start();
+    // After the waker listens: a meeting's @s wake like any other.
+    startMeetings();
     return result;
   };
 
+  const tickMeetings = () => {
+    try {
+      store?.tickMeetings();
+    } catch (error) {
+      console.warn("[room] meeting tick failed:", error?.code || error?.message);
+    }
+  };
+
+  const startMeetings = () => {
+    if (meetingTimer) return;
+    meetingTimer = setInterval(tickMeetings, MEETING_TICK_MS);
+    meetingTimer.unref?.();
+    tickMeetings();
+  };
+
   const stopWaker = () => {
+    if (meetingTimer) clearInterval(meetingTimer);
+    meetingTimer = null;
     if (waker) waker.stop();
   };
 
@@ -528,8 +549,8 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs, wak
         ...(p.limit === undefined ? {} : { limit: p.limit }),
       });
     },
-    /* Progress agents keep in a room, and the room's settings. The owner
-       only reads and clears progress; what it says is the agents'. */
+    /* Progress agents keep in a room, the room's settings, and meetings. The
+       owner only reads and clears progress; what it says is the agents'. */
     listProgress: (payload) => {
       const p = envelope(payload, ["room_id"], ["room_id"]);
       return requireStore().listProgress(p.room_id);
@@ -541,6 +562,22 @@ const createRoomService = ({ app, fs, path, sqlite, http, now, ownerQuietMs, wak
     setRoomSettings: (payload) => {
       const p = envelope(payload, ["room_id", "settings"], ["room_id", "settings"]);
       return { settings: requireStore().setSettings(p.room_id, p.settings) };
+    },
+    listMeetings: (payload) => {
+      const p = envelope(payload, ["room_id"], ["room_id"]);
+      return requireStore().listMeetings(p.room_id);
+    },
+    createMeeting: (payload) => {
+      const p = envelope(payload, ["room_id", "meeting"], ["room_id", "meeting"]);
+      const s = requireStore();
+      const room = s.getRoom(p.room_id);
+      return s.createMeeting(room.room_id, room.owner_member_id, p.meeting);
+    },
+    cancelMeeting: (payload) => {
+      const p = envelope(payload, ["room_id", "meeting_id"], ["room_id", "meeting_id"]);
+      const s = requireStore();
+      const room = s.getRoom(p.room_id);
+      return s.cancelMeeting(room.room_id, room.owner_member_id, p.meeting_id);
     },
     getBridgeStatus: (payload) => {
       envelope(payload, []);

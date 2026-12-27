@@ -38,6 +38,9 @@ const ROOM_CHANNEL_OPS = Object.freeze({
   [CHANNELS.ROOM.LIST_PROGRESS]: "listProgress",
   [CHANNELS.ROOM.REMOVE_PROGRESS]: "removeProgress",
   [CHANNELS.ROOM.SET_ROOM_SETTINGS]: "setRoomSettings",
+  [CHANNELS.ROOM.LIST_MEETINGS]: "listMeetings",
+  [CHANNELS.ROOM.CREATE_MEETING]: "createMeeting",
+  [CHANNELS.ROOM.CANCEL_MEETING]: "cancelMeeting",
 });
 
 const ROOM_INVOKE_CHANNELS = Object.freeze(Object.keys(ROOM_CHANNEL_OPS));

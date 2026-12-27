@@ -159,7 +159,11 @@
         "failed": "{name} 沒有回應這則 @。喚醒失敗",
         "no_answer": "{name} 已被喚醒，但沒有回應這則 @",
         "other": "{name} 沒有回應這則 @"
-      }
+      },
+      "meeting_scheduled": "{name} 安排了 {time} 的會議：{title}",
+      "meeting_ended": "會議結束：{title} · {count}/{total} 已簽到",
+      "meeting_cancelled": "會議已取消：{title}",
+      "meeting_missed": "會議已錯過：{title} · {time}"
     },
     "kind": {
       "question": "提問",
@@ -167,7 +171,8 @@
       "status": "開工",
       "waiting": "等待中",
       "task": "任務",
-      "poll": "投票"
+      "poll": "投票",
+      "meeting": "會議"
     },
     "composer": {
       "placeholder": "傳訊息到聊天室… 輸入 @ 提及成員",
@@ -396,6 +401,42 @@
         "done": "已完成",
         "failed": "失敗",
         "idle": "閒置"
+      }
+    },
+    "meeting": {
+      "sender": "團隊會議",
+      "calendar": "會議",
+      "title_field": "標題",
+      "agenda": "議程",
+      "when": "開始時間",
+      "duration": "時長",
+      "repeat": "重複",
+      "once": "不重複",
+      "every_minutes": "每 {count} 分鐘",
+      "minutes": "{count} 分鐘",
+      "attendees": "與會者",
+      "schedule": "安排",
+      "close": "關閉",
+      "new": "新增會議",
+      "sync_now": "立即同步",
+      "sync_title": "團隊同步",
+      "agents_may_schedule": "允許 agent 安排會議",
+      "previous_week": "上一週",
+      "next_week": "下一週",
+      "today": "今天",
+      "organizer": "主辦者：{name}",
+      "checked_in": "已簽到",
+      "cancel": "取消會議",
+      "end": "結束會議",
+      "open_thread": "開啟討論串",
+      "failed": "會議儲存失敗。",
+      "count": "{count}/{total} 已簽到",
+      "status": {
+        "scheduled": "尚未開始",
+        "live": "進行中",
+        "ended": "已結束",
+        "cancelled": "已取消",
+        "missed": "已錯過"
       }
     }
   },

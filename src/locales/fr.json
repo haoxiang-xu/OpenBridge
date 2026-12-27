@@ -159,7 +159,11 @@
         "failed": "{name} n'a pas répondu au @. Le réveil a échoué",
         "no_answer": "{name} a été réveillé mais n'a pas répondu au @",
         "other": "{name} n'a pas répondu au @"
-      }
+      },
+      "meeting_scheduled": "{name} a planifié une réunion pour {time} : {title}",
+      "meeting_ended": "Réunion terminée : {title} · {count} présents sur {total}",
+      "meeting_cancelled": "Réunion annulée : {title}",
+      "meeting_missed": "Réunion manquée : {title} · {time}"
     },
     "kind": {
       "question": "Question",
@@ -167,7 +171,8 @@
       "status": "Démarrage",
       "waiting": "En attente",
       "task": "Tâche",
-      "poll": "Sondage"
+      "poll": "Sondage",
+      "meeting": "Réunion"
     },
     "composer": {
       "placeholder": "Écrire au salon de discussion… tapez @ pour mentionner",
@@ -396,6 +401,42 @@
         "done": "Terminé",
         "failed": "Échoué",
         "idle": "Inactif"
+      }
+    },
+    "meeting": {
+      "sender": "Réunion d'équipe",
+      "calendar": "Réunions",
+      "title_field": "Titre",
+      "agenda": "Ordre du jour",
+      "when": "Début",
+      "duration": "Durée",
+      "repeat": "Répéter",
+      "once": "Ne se répète pas",
+      "every_minutes": "Toutes les {count} min",
+      "minutes": "{count} min",
+      "attendees": "Participants",
+      "schedule": "Planifier",
+      "close": "Fermer",
+      "new": "Nouvelle réunion",
+      "sync_now": "Synchroniser",
+      "sync_title": "Point d'équipe",
+      "agents_may_schedule": "Les agents peuvent planifier",
+      "previous_week": "Semaine précédente",
+      "next_week": "Semaine suivante",
+      "today": "Aujourd'hui",
+      "organizer": "Organisateur : {name}",
+      "checked_in": "Présent",
+      "cancel": "Annuler la réunion",
+      "end": "Terminer la réunion",
+      "open_thread": "Ouvrir le fil",
+      "failed": "Impossible d'enregistrer la réunion.",
+      "count": "{count} présents sur {total}",
+      "status": {
+        "scheduled": "Planifiée",
+        "live": "En cours",
+        "ended": "Terminée",
+        "cancelled": "Annulée",
+        "missed": "Manquée"
       }
     }
   },

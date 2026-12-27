@@ -74,8 +74,9 @@ const CAPABILITIES = Object.freeze([
      saved skill is older. Only the number travels: the agent saves the
      text from its own reference client (skill --update true). */
   "skill_updates",
-  // Agent-defined progress trees.
+  // Agent-defined progress trees, and scheduled team meetings.
   "progress",
+  "meetings",
 ]);
 const UNSUPPORTED = Object.freeze(["push", "steer", "delete"]);
 /* A waiter re-polls at once after each answer; this long after its last
@@ -88,7 +89,7 @@ const LISTEN_GRACE_MS = 10 * 1000;
 /* Votes and a poll's closing (#647) are hidden the same way: a busy poll
    would otherwise wake every agent once per vote. An agent reads where a
    poll stands with GET /rooms/{id}/polls. */
-const AGENT_HIDDEN_EVENTS = new Set(["message.edited", "vote.changed", "poll.closed"]);
+const AGENT_HIDDEN_EVENTS = new Set(["message.edited", "vote.changed", "poll.closed", "meeting.changed"]);
 
 const createAgentBridgeServer = ({
   store,
@@ -652,7 +653,7 @@ const createAgentBridgeServer = ({
       return result;
     }
 
-    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads|votes|polls|progress)$/.exec(route);
+    const match = /^\/rooms\/([^/]+)\/(members|events|messages|edits|ack|reactions|typing|claims|onboarding|threads|votes|polls|progress|meetings)$/.exec(route);
     if (!match) throw new RoomError("not_found", "Unknown route", 404);
     const roomId = decodeURIComponent(match[1]);
     actor = store.actorForRoom(actor, roomId);
@@ -793,6 +794,23 @@ const createAgentBridgeServer = ({
       const body = await readBody(req);
       noteActivity(actor);
       return store.reportProgress(roomId, actor.member_id, body);
+    }
+
+    /* Team meetings. POST schedules one, or with { cancel: id } drops one. */
+    if (method === "GET" && resource === "meetings") {
+      requireOperation(actor, "read");
+      parseQuery(url, []);
+      return store.listMeetings(roomId);
+    }
+    if (method === "POST" && resource === "meetings") {
+      requireOperation(actor, "post");
+      const body = await readBody(req);
+      noteActivity(actor);
+      if (body && body.cancel !== undefined) {
+        v.closedObject(body, "meeting cancel", ["cancel"], ["cancel"]);
+        return store.cancelMeeting(roomId, actor.member_id, body.cancel);
+      }
+      return store.createMeeting(roomId, actor.member_id, body);
     }
 
     // Taking on an owner message (BC-007): needs "post", like a reply. The

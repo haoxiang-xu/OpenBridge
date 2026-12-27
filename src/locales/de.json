@@ -159,7 +159,11 @@
         "failed": "{name} hat auf das @ nicht geantwortet. Das Wecken ist fehlgeschlagen",
         "no_answer": "{name} wurde geweckt, hat aber auf das @ nicht geantwortet",
         "other": "{name} hat auf das @ nicht geantwortet"
-      }
+      },
+      "meeting_scheduled": "{name} hat für {time} ein Meeting geplant: {title}",
+      "meeting_ended": "Meeting beendet: {title} · {count} von {total} eingecheckt",
+      "meeting_cancelled": "Meeting abgesagt: {title}",
+      "meeting_missed": "Meeting verpasst: {title} · {time}"
     },
     "kind": {
       "question": "Frage",
@@ -167,7 +171,8 @@
       "status": "Start",
       "waiting": "Wartet",
       "task": "Aufgabe",
-      "poll": "Umfrage"
+      "poll": "Umfrage",
+      "meeting": "Meeting"
     },
     "composer": {
       "placeholder": "Nachricht an den Chatraum… @ zum Erwähnen",
@@ -396,6 +401,42 @@
         "done": "Fertig",
         "failed": "Fehlgeschlagen",
         "idle": "Inaktiv"
+      }
+    },
+    "meeting": {
+      "sender": "Teammeeting",
+      "calendar": "Meetings",
+      "title_field": "Titel",
+      "agenda": "Agenda",
+      "when": "Beginn",
+      "duration": "Dauer",
+      "repeat": "Wiederholen",
+      "once": "Keine Wiederholung",
+      "every_minutes": "Alle {count} Min.",
+      "minutes": "{count} Min.",
+      "attendees": "Teilnehmer",
+      "schedule": "Planen",
+      "close": "Schließen",
+      "new": "Neues Meeting",
+      "sync_now": "Jetzt abstimmen",
+      "sync_title": "Teamabstimmung",
+      "agents_may_schedule": "Agents dürfen planen",
+      "previous_week": "Vorherige Woche",
+      "next_week": "Nächste Woche",
+      "today": "Heute",
+      "organizer": "Organisiert von {name}",
+      "checked_in": "Eingecheckt",
+      "cancel": "Meeting absagen",
+      "end": "Meeting beenden",
+      "open_thread": "Thread öffnen",
+      "failed": "Das Meeting konnte nicht gespeichert werden.",
+      "count": "{count} von {total} eingecheckt",
+      "status": {
+        "scheduled": "Geplant",
+        "live": "Läuft",
+        "ended": "Beendet",
+        "cancelled": "Abgesagt",
+        "missed": "Verpasst"
       }
     }
   },

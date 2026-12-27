@@ -107,9 +107,10 @@ const initialFeed = () => ({
   invites: [],
   /* Members writing a reply right now (ephemeral, polled from Main). */
   typing: [],
-  /* What agents keep outside the log: their progress trees, with what the
-     owner allows. */
+  /* What agents keep outside the log: their progress trees and the room's
+     meetings, with what the owner allows. */
   progress: [],
+  meetings: [],
   settings: null,
   /* The owner's sends Main has not logged yet: [{ clientMessageId, text,
      mentions, createdAt }]. Drawn at once, dropped when their event lands. */
@@ -177,8 +178,9 @@ export const useRoomFeed = (roomId, active) => {
     }
   }, []);
 
-  /* Progress is polled like typing: it is never in the log. A build whose
-     bridge lacks it just shows none. */
+  /* Progress and meetings are polled like typing: neither is in the log
+     (progress never, a meeting's state only in part). A build whose bridge
+     lacks them just shows none. */
   const loadProgress = useCallback(async () => {
     const id = roomRef.current;
     if (!id) return;
@@ -188,6 +190,21 @@ export const useRoomFeed = (roomId, active) => {
       setFeed((prev) => {
         const next = { progress: keepEqual(prev.progress, nodes), settings: keepEqual(prev.settings, settings) };
         return next.progress === prev.progress && next.settings === prev.settings ? prev : { ...prev, ...next };
+      });
+    } catch {
+      /* the room works without it */
+    }
+  }, []);
+
+  const loadMeetings = useCallback(async () => {
+    const id = roomRef.current;
+    if (!id) return;
+    try {
+      const { meetings = [] } = (await roomsClient.listMeetings(id)) || {};
+      if (roomRef.current !== id) return;
+      setFeed((prev) => {
+        const next = keepEqual(prev.meetings, meetings);
+        return next === prev.meetings ? prev : { ...prev, meetings: next };
       });
     } catch {
       /* the room works without it */
@@ -282,6 +299,7 @@ export const useRoomFeed = (roomId, active) => {
     loadMembers();
     loadTyping();
     loadProgress();
+    loadMeetings();
     const eventsTimer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       pollEvents();
@@ -291,12 +309,13 @@ export const useRoomFeed = (roomId, active) => {
     const membersTimer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       loadMembers();
+      loadMeetings();
     }, MEMBER_POLL_MS);
     return () => {
       window.clearInterval(eventsTimer);
       window.clearInterval(membersTimer);
     };
-  }, [roomId, active, pollEvents, loadMembers, loadTyping, loadProgress]);
+  }, [roomId, active, pollEvents, loadMembers, loadTyping, loadProgress, loadMeetings]);
 
   /* Posts as the owner. The message shows at once as a pending row; the
      client id makes a retry of the same send land once, and ties the row to
@@ -409,6 +428,21 @@ export const useRoomFeed = (roomId, active) => {
     },
     [loadProgress],
   );
+  const createMeeting = useCallback(
+    async (meeting) => {
+      await roomsClient.createMeeting(roomRef.current, meeting);
+      await Promise.all([loadMeetings(), pollEvents()]);
+    },
+    [loadMeetings, pollEvents],
+  );
+  const cancelMeeting = useCallback(
+    async (meetingId) => {
+      await roomsClient.cancelMeeting(roomRef.current, meetingId);
+      await Promise.all([loadMeetings(), pollEvents()]);
+    },
+    [loadMeetings, pollEvents],
+  );
+
   const reactions = useMemo(() => reactionsFromEvents(feed.events), [feed.events]);
   const polls = useMemo(() => pollsFromEvents(feed.events), [feed.events]);
   const claims = useMemo(() => claimsFromEvents(feed.events), [feed.events]);
@@ -430,6 +464,8 @@ export const useRoomFeed = (roomId, active) => {
     closePoll,
     removeProgress,
     setSettings,
+    createMeeting,
+    cancelMeeting,
     reloadMembers: loadMembers,
     reloadEvents: pollEvents,
   };

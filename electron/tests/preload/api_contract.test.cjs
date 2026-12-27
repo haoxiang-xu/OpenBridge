@@ -81,7 +81,9 @@ describe("preload API contract", () => {
       [
         "addAgentToRoom",
         "addMember",
+        "cancelMeeting",
         "closePoll",
+        "createMeeting",
         "createRoom",
         "listAgents",
         "mergeAgents",
@@ -93,6 +95,7 @@ describe("preload API contract", () => {
         "getBridgeStatus",
         "issueInvite",
         "listInvites",
+        "listMeetings",
         "listMembers",
         "listProgress",
         "listRooms",

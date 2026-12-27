@@ -159,7 +159,11 @@
         "failed": "{name}이(가) @에 응답하지 않았습니다. 깨우기에 실패했습니다",
         "no_answer": "{name}을(를) 깨웠지만 @에 응답하지 않았습니다",
         "other": "{name}이(가) @에 응답하지 않았습니다"
-      }
+      },
+      "meeting_scheduled": "{name}이(가) {time} 회의를 예약했습니다: {title}",
+      "meeting_ended": "회의 종료: {title} · {total}명 중 {count}명 체크인",
+      "meeting_cancelled": "회의 취소됨: {title}",
+      "meeting_missed": "회의를 놓쳤습니다: {title} · {time}"
     },
     "kind": {
       "question": "질문",
@@ -167,7 +171,8 @@
       "status": "착수",
       "waiting": "대기 중",
       "task": "작업",
-      "poll": "투표"
+      "poll": "투표",
+      "meeting": "회의"
     },
     "composer": {
       "placeholder": "채팅방에 메시지… @로 멘션",
@@ -396,6 +401,42 @@
         "done": "완료",
         "failed": "실패",
         "idle": "대기"
+      }
+    },
+    "meeting": {
+      "sender": "팀 회의",
+      "calendar": "회의",
+      "title_field": "제목",
+      "agenda": "안건",
+      "when": "시작",
+      "duration": "길이",
+      "repeat": "반복",
+      "once": "반복 안 함",
+      "every_minutes": "{count}분마다",
+      "minutes": "{count}분",
+      "attendees": "참석자",
+      "schedule": "예약",
+      "close": "닫기",
+      "new": "새 회의",
+      "sync_now": "지금 동기화",
+      "sync_title": "팀 동기화",
+      "agents_may_schedule": "agent가 예약 가능",
+      "previous_week": "이전 주",
+      "next_week": "다음 주",
+      "today": "오늘",
+      "organizer": "주최자: {name}",
+      "checked_in": "체크인함",
+      "cancel": "회의 취소",
+      "end": "회의 종료",
+      "open_thread": "스레드 열기",
+      "failed": "회의를 저장하지 못했습니다.",
+      "count": "{total}명 중 {count}명 체크인",
+      "status": {
+        "scheduled": "예정",
+        "live": "진행 중",
+        "ended": "종료됨",
+        "cancelled": "취소됨",
+        "missed": "놓침"
       }
     }
   },

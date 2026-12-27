@@ -159,7 +159,11 @@
         "failed": "{name} не ответил на @. Разбудить не удалось",
         "no_answer": "{name} был разбужен, но не ответил на @",
         "other": "{name} не ответил на @"
-      }
+      },
+      "meeting_scheduled": "{name} запланировал встречу на {time}: {title}",
+      "meeting_ended": "Встреча завершена: {title} · отметились {count} из {total}",
+      "meeting_cancelled": "Встреча отменена: {title}",
+      "meeting_missed": "Встреча пропущена: {title} · {time}"
     },
     "kind": {
       "question": "Вопрос",
@@ -167,7 +171,8 @@
       "status": "Старт",
       "waiting": "Ждёт",
       "task": "Задача",
-      "poll": "Опрос"
+      "poll": "Опрос",
+      "meeting": "Встреча"
     },
     "composer": {
       "placeholder": "Сообщение в чат-комнату… @ — упомянуть",
@@ -396,6 +401,42 @@
         "done": "Готово",
         "failed": "Ошибка",
         "idle": "Ожидает"
+      }
+    },
+    "meeting": {
+      "sender": "Встреча команды",
+      "calendar": "Встречи",
+      "title_field": "Название",
+      "agenda": "Повестка",
+      "when": "Начало",
+      "duration": "Длительность",
+      "repeat": "Повтор",
+      "once": "Не повторять",
+      "every_minutes": "Каждые {count} мин",
+      "minutes": "{count} мин",
+      "attendees": "Участники",
+      "schedule": "Запланировать",
+      "close": "Закрыть",
+      "new": "Новая встреча",
+      "sync_now": "Синхронизировать",
+      "sync_title": "Синхронизация",
+      "agents_may_schedule": "Агенты могут планировать",
+      "previous_week": "Предыдущая неделя",
+      "next_week": "Следующая неделя",
+      "today": "Сегодня",
+      "organizer": "Организатор: {name}",
+      "checked_in": "Отметился",
+      "cancel": "Отменить встречу",
+      "end": "Завершить встречу",
+      "open_thread": "Открыть ветку",
+      "failed": "Не удалось сохранить встречу.",
+      "count": "Отметились {count} из {total}",
+      "status": {
+        "scheduled": "Запланирована",
+        "live": "Идёт",
+        "ended": "Завершена",
+        "cancelled": "Отменена",
+        "missed": "Пропущена"
       }
     }
   },

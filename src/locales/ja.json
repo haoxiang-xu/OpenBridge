@@ -159,7 +159,11 @@
         "failed": "{name} は @ に応答していません。起こすのに失敗しました",
         "no_answer": "{name} を起こしましたが、@ に応答しませんでした",
         "other": "{name} は @ に応答していません"
-      }
+      },
+      "meeting_scheduled": "{name} が {time} の会議を予定しました: {title}",
+      "meeting_ended": "会議終了: {title} · {total} 人中 {count} 人が参加",
+      "meeting_cancelled": "会議はキャンセルされました: {title}",
+      "meeting_missed": "会議は実施されませんでした: {title} · {time}"
     },
     "kind": {
       "question": "質問",
@@ -167,7 +171,8 @@
       "status": "着手",
       "waiting": "待機中",
       "task": "タスク",
-      "poll": "投票"
+      "poll": "投票",
+      "meeting": "会議"
     },
     "composer": {
       "placeholder": "チャットルームにメッセージ… @ でメンション",
@@ -396,6 +401,42 @@
         "done": "完了",
         "failed": "失敗",
         "idle": "待機中"
+      }
+    },
+    "meeting": {
+      "sender": "チーム会議",
+      "calendar": "会議",
+      "title_field": "タイトル",
+      "agenda": "議題",
+      "when": "開始",
+      "duration": "長さ",
+      "repeat": "繰り返し",
+      "once": "繰り返さない",
+      "every_minutes": "{count} 分ごと",
+      "minutes": "{count} 分",
+      "attendees": "参加者",
+      "schedule": "予定する",
+      "close": "閉じる",
+      "new": "新しい会議",
+      "sync_now": "今すぐ同期",
+      "sync_title": "チーム同期",
+      "agents_may_schedule": "agent に予定を許可",
+      "previous_week": "前の週",
+      "next_week": "次の週",
+      "today": "今日",
+      "organizer": "主催者: {name}",
+      "checked_in": "参加済み",
+      "cancel": "会議をキャンセル",
+      "end": "会議を終了",
+      "open_thread": "スレッドを開く",
+      "failed": "会議を保存できませんでした。",
+      "count": "{total} 人中 {count} 人が参加",
+      "status": {
+        "scheduled": "予定",
+        "live": "進行中",
+        "ended": "終了",
+        "cancelled": "キャンセル済み",
+        "missed": "未実施"
       }
     }
   },

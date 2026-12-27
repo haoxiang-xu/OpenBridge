@@ -139,6 +139,8 @@ export const buildTranscript = ({
      an edit of one moves that helper's lane on the task card. */
   const laneSeqs = new Map();
   let previous = null;
+  /* A meeting's message is from OpenBridge, not from a member. */
+  const meetingSender = { member_id: null, kind: "system", display_name: t("rooms.meeting.sender") };
 
   for (const event of [...events, ...pendingEvents(pending, events, members)]) {
     const p = event.payload || {};
@@ -191,13 +193,12 @@ export const buildTranscript = ({
         };
         /* A helper's status in a task's thread (#645) is its lane on the
            task card: the latest one per helper, as last edited. The lead's
-           own bar is the task itself. */
-        if (
-          root.kind === "task" &&
-          p.kind === "status" &&
-          senderId !== root.senderId &&
-          Number.isInteger(event.seq)
-        ) {
+           own bar is the task itself. On a meeting, anyone's reply is their
+           check-in. */
+        const lane =
+          (root.kind === "task" && p.kind === "status" && senderId !== root.senderId) ||
+          (root.kind === "meeting" && senderId !== null && byId[senderId]?.role !== "owner");
+        if (lane && Number.isInteger(event.seq)) {
           laneSeqs.set(event.seq, rootAt);
           items[rootAt] = withLane(items[rootAt], {
             memberId: senderId,
@@ -217,14 +218,17 @@ export const buildTranscript = ({
         event.created_at - previous.createdAt <= GROUP_WINDOW_MS &&
         p.kind === "message" &&
         previous.kind === "message";
+      const fromMeeting = p.kind === "meeting" && senderId === null;
       const item = {
         type: "message",
         key: messageKey(event),
         seq: event.seq,
         pending: Boolean(event.pending),
         senderId,
-        sender: byId[senderId] || { member_id: senderId, display_name: nameOf(senderId) },
-        senderName: nameOf(senderId),
+        sender: fromMeeting ? meetingSender : byId[senderId] || { member_id: senderId, display_name: nameOf(senderId) },
+        senderName: fromMeeting ? meetingSender.display_name : nameOf(senderId),
+        /* Who a meeting's message expects. */
+        meeting: fromMeeting ? p.meeting || null : null,
         isOwner: byId[senderId]?.role === "owner",
         kind: p.kind || "message",
         text: String(p.text ?? ""),
@@ -263,6 +267,28 @@ export const buildTranscript = ({
       if (Number.isInteger(event.seq)) indexBySeq.set(event.seq, items.length);
       items.push(item);
       previous = item;
+      continue;
+    }
+
+    if (event.type === "meeting.changed") {
+      const status = ["scheduled", "ended", "cancelled", "missed"].includes(p.status) ? p.status : null;
+      if (!status) continue;
+      const checked = Array.isArray(p.checked_in) ? p.checked_in.length : 0;
+      items.push({
+        type: "system",
+        key: `s-${event.seq}`,
+        seq: event.seq,
+        createdAt: event.created_at,
+        tone: status === "missed" ? "wait" : null,
+        text: t(`rooms.event.meeting_${status}`, {
+          name: nameOf(p.organizer_member_id),
+          title: String(p.title ?? ""),
+          time: new Date(p.starts_at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+          count: checked,
+          total: checked + (Array.isArray(p.missing) ? p.missing.length : 0),
+        }),
+      });
+      previous = null;
       continue;
     }
 
@@ -325,7 +351,12 @@ export const buildTranscript = ({
         const excerpt = typeof q.excerpt === "string" && q.excerpt.trim() ? q.excerpt.trim() : null;
         quotes.push({
           seq: q.seq,
-          name: byId[target.senderId]?.role === "owner" ? t("rooms.quote.you") : nameOf(target.senderId),
+          name:
+            byId[target.senderId]?.role === "owner"
+              ? t("rooms.quote.you")
+              : target.senderId === null
+                ? meetingSender.display_name
+                : nameOf(target.senderId),
           text: excerpt || target.text,
           excerpt: Boolean(excerpt),
           threadRoot: target.threadRoot,
