@@ -1775,9 +1775,9 @@ describe("room reactions and typing", () => {
     expect(card.style.top).toBe("0px");
     // The old line of its own under the text is gone.
     expect(member.querySelector('[data-testid="room-member-actions"]')).toBeNull();
-    // Quote, react, thread, in that order, and bigger than a chip.
+    // Quote, react, thread, topics, in that order, and bigger than a chip.
     const ids = [...card.querySelectorAll("button")].map((b) => b.getAttribute("data-testid"));
-    expect(ids).toEqual(["room-quote-add", "room-reaction-add", "room-thread-open"]);
+    expect(ids).toEqual(["room-quote-add", "room-reaction-add", "room-thread-open", "room-topic-add"]);
     const add = member.querySelector('[data-testid="room-reaction-add"]');
     expect(add.style.width).toBe("28px");
     expect(add.style.height).toBe("28px");

@@ -60,7 +60,7 @@ const nodeKey = (value, name) => {
   return value;
 };
 
-const createProgressStore = ({ db, now, requireRoom, requireActiveMember }) => {
+const createProgressStore = ({ db, now, requireRoom, requireActiveMember, topics }) => {
   const getSettings = (roomId) => {
     const room = requireRoom(roomId);
     const row = db.prepare("SELECT * FROM room_settings WHERE room_id = ?").get(room.room_id);
@@ -96,6 +96,7 @@ const createProgressStore = ({ db, now, requireRoom, requireActiveMember }) => {
     done: row.done,
     total: row.total,
     note: row.note,
+    ...(row.topic_id ? { topic_id: row.topic_id, topic: topics.nameOfId(row.topic_id) } : {}),
     ...(html ? { html: row.html, height: row.height } : {}),
     updated_at: row.updated_at,
   });
@@ -149,7 +150,7 @@ const createProgressStore = ({ db, now, requireRoom, requireActiveMember }) => {
     v.closedObject(
       input,
       "progress",
-      ["key", "parent", "title", "state", "done", "total", "percent", "note", "html", "height", "remove"],
+      ["key", "parent", "title", "state", "done", "total", "percent", "note", "html", "height", "remove", "topic"],
       ["key"],
     );
     const key = nodeKey(input.key, "key");
@@ -209,6 +210,7 @@ const createProgressStore = ({ db, now, requireRoom, requireActiveMember }) => {
     const height = keep("height", "height", (value) =>
       v.integer(value, "height", { min: PROGRESS_LIMITS.HEIGHT_MIN, max: PROGRESS_LIMITS.HEIGHT_MAX }),
     );
+    const topicId = keep("topic", "topic_id", (value) => topics.resolveId(room.room_id, member.member_id, value));
     const at = now();
     db.prepare(
       `INSERT INTO progress_nodes(room_id, member_id, node_key, parent_key, title, state, done, total,
@@ -219,6 +221,12 @@ const createProgressStore = ({ db, now, requireRoom, requireActiveMember }) => {
          note = excluded.note, html = excluded.html, height = excluded.height,
          updated_at = excluded.updated_at`,
     ).run(room.room_id, member.member_id, key, parent, title, state, done, total, note, html, height, at, at);
+    db.prepare("UPDATE progress_nodes SET topic_id = ? WHERE room_id = ? AND member_id = ? AND node_key = ?").run(
+      topicId,
+      room.room_id,
+      member.member_id,
+      key,
+    );
     const row = rowsOf(room.room_id, member.member_id).find((each) => each.node_key === key);
     return { node: projection(row, { html: false }), settings };
   };

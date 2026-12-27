@@ -14,6 +14,17 @@ export const detectMentionTrigger = (text, caret = text.length) => {
   return /[\r\n]/.test(query) ? null : { start: index, query };
 };
 
+/* "#" opens the topics the same way; a topic's name has no spaces. */
+const topicStart = /(?<![A-Za-z0-9_/&#＃=?.\\-])[#＃]$/u;
+
+export const detectTopicTrigger = (text, caret = text.length) => {
+  const before = text.slice(0, caret);
+  const index = Math.max(before.lastIndexOf("#"), before.lastIndexOf("＃"));
+  if (index < 0 || !topicStart.test(before.slice(0, index + 1))) return null;
+  const query = before.slice(index);
+  return /\s/.test(query) ? null : { start: index, query };
+};
+
 export const mentionPattern = (tokens) => {
   if (!tokens.length) return null;
   const names = tokens

@@ -437,7 +437,36 @@
         "ended": "Encerrada",
         "cancelled": "Cancelada",
         "missed": "Perdida"
-      }
+      },
+      "topic": "Tópico",
+      "no_topic": "Nenhum"
+    },
+    "topics": {
+      "title": "Tópicos",
+      "close": "Fechar",
+      "empty": "Ainda não há tópicos. Escreva #nome em uma mensagem para criar um.",
+      "new_placeholder": "Nome do novo tópico",
+      "no_summary": "Sem status ainda",
+      "summary_field": "Situação atual",
+      "name_field": "Nome",
+      "save": "Salvar",
+      "edit": "Editar {name}",
+      "pin": "Fixar",
+      "unpin": "Desafixar",
+      "close_topic": "Encerrar tópico",
+      "reopen": "Reabrir",
+      "merge_into": "Mesclar em…",
+      "merge": "Mesclar",
+      "pinned": "Fixado",
+      "quiet": "Parados ({count})",
+      "closed": "Encerrados ({count})",
+      "messages": "Mensagens: {count}",
+      "next_meeting": "Próxima reunião {time}",
+      "show_all": "Mostrar tudo",
+      "filtered_empty": "Ainda não há mensagens com #{name}.",
+      "posting_to": "Sua mensagem terá #{name}",
+      "tag": "Tópicos",
+      "failed": "Não foi possível salvar o tópico."
     }
   },
   "emoji": {

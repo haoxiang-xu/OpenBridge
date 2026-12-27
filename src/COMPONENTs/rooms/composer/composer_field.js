@@ -8,7 +8,7 @@ import { renderFluentEmoji } from "../../emoji/fluent_emoji";
 import { useTranslation } from "../../../BUILTIN_COMPONENTs/mini_react/use_translation";
 import { captureSendOrigin } from "../send_morph/send_morph_origin";
 import { useFileDropOverlay } from "./use_file_drop_overlay";
-import { detectMentionTrigger, mentionKey } from "../room_mentions";
+import { detectMentionTrigger, detectTopicTrigger, mentionKey } from "../room_mentions";
 
 /* How long the emptied composer hides its placeholder once the draft has
    left (the morph clears the composer's text row in about this time), and a
@@ -23,6 +23,7 @@ const PLACEHOLDER_HUSH_MAX_MS = 1500;
  *
  * mentionItems: rows of { name: "@Name", description, renderIcon?,
  * sourceLabel? }. A pick writes `${name} ` in place of the typed "@query".
+ * topicItems: the same rows named "#topic", offered after a "#".
  */
 const ComposerField = ({
   value,
@@ -32,6 +33,7 @@ const ComposerField = ({
   placeholder,
   disclaimer,
   mentionItems = null,
+  topicItems = null,
   onDropFiles = null,
   /* One line with no room around or under it: a thread's field, inline
      (#484). Drops the outer padding and the disclaimer's reserved line. */
@@ -83,8 +85,15 @@ const ComposerField = ({
   const updateTrigger = useCallback((text, field) => {
     const start = field?.selectionStart;
     const end = field?.selectionEnd;
-    setTrigger(mentionItems && start === end ? detectMentionTrigger(text, start) : null);
-  }, [mentionItems]);
+    if (start !== end) {
+      setTrigger(null);
+      return;
+    }
+    const mention = mentionItems ? detectMentionTrigger(text, start) : null;
+    const topic = topicItems?.length ? detectTopicTrigger(text, start) : null;
+    // A name with spaces can reach past a "#": the later one is being typed.
+    setTrigger(topic && (!mention || topic.start > mention.start) ? { ...topic, topic: true } : mention);
+  }, [mentionItems, topicItems]);
 
   const handleValueChange = useCallback(
     (nextValue, event) => {
@@ -230,11 +239,11 @@ const ComposerField = ({
   const items = useMemo(
     () =>
       trigger
-        ? (mentionItems || []).filter((item) =>
+        ? ((trigger.topic ? topicItems : mentionItems) || []).filter((item) =>
             [item.name, ...(item.aliases || [])].some((name) => mentionKey(name).includes(query)),
           )
         : [],
-    [trigger, mentionItems, query],
+    [trigger, mentionItems, topicItems, query],
   );
   const menuOpen = !!trigger && dismissedAt !== trigger.start && items.length > 0;
   const rowIds = visibleIds.length > 0 ? visibleIds : items.map((item) => item.name);
@@ -397,7 +406,7 @@ const ComposerField = ({
                   onPick={handlePick}
                   onHoverId={(nodeId) => setActiveIndex(Math.max(0, rowIds.indexOf(nodeId)))}
                   onVisibleChange={setVisibleIds}
-                  hintLabel="MEMBERS"
+                  hintLabel={trigger?.topic ? "TOPICS" : "MEMBERS"}
                   onOrganize={null}
                   visibleRowCount={visibleIds.length}
                   isDark={isDark}

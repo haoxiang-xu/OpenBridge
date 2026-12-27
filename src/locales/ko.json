@@ -437,7 +437,36 @@
         "ended": "종료됨",
         "cancelled": "취소됨",
         "missed": "놓침"
-      }
+      },
+      "topic": "주제",
+      "no_topic": "없음"
+    },
+    "topics": {
+      "title": "주제",
+      "close": "닫기",
+      "empty": "아직 주제가 없습니다. 메시지에 #이름 을 쓰면 만들어집니다.",
+      "new_placeholder": "새 주제 이름",
+      "no_summary": "아직 현황 없음",
+      "summary_field": "현황",
+      "name_field": "이름",
+      "save": "저장",
+      "edit": "{name} 편집",
+      "pin": "고정",
+      "unpin": "고정 해제",
+      "close_topic": "주제 종료",
+      "reopen": "다시 열기",
+      "merge_into": "병합 대상…",
+      "merge": "병합",
+      "pinned": "고정됨",
+      "quiet": "조용한 주제({count})",
+      "closed": "종료됨({count})",
+      "messages": "메시지 {count}개",
+      "next_meeting": "다음 회의 {time}",
+      "show_all": "모두 보기",
+      "filtered_empty": "아직 #{name} 메시지가 없습니다.",
+      "posting_to": "보내는 메시지에 #{name} 태그가 붙습니다",
+      "tag": "주제",
+      "failed": "주제를 저장하지 못했습니다."
     }
   },
   "emoji": {

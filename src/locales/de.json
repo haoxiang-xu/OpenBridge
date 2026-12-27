@@ -437,7 +437,36 @@
         "ended": "Beendet",
         "cancelled": "Abgesagt",
         "missed": "Verpasst"
-      }
+      },
+      "topic": "Thema",
+      "no_topic": "Keines"
+    },
+    "topics": {
+      "title": "Themen",
+      "close": "Schließen",
+      "empty": "Noch keine Themen. Schreibe #Name in eine Nachricht, um eines anzulegen.",
+      "new_placeholder": "Name des neuen Themas",
+      "no_summary": "Noch kein Stand",
+      "summary_field": "Aktueller Stand",
+      "name_field": "Name",
+      "save": "Speichern",
+      "edit": "{name} bearbeiten",
+      "pin": "Anheften",
+      "unpin": "Lösen",
+      "close_topic": "Thema abschließen",
+      "reopen": "Wieder öffnen",
+      "merge_into": "Zusammenführen mit…",
+      "merge": "Zusammenführen",
+      "pinned": "Angeheftet",
+      "quiet": "Ruhend ({count})",
+      "closed": "Abgeschlossen ({count})",
+      "messages": "Nachrichten: {count}",
+      "next_meeting": "Nächstes Meeting {time}",
+      "show_all": "Alle anzeigen",
+      "filtered_empty": "Noch keine Nachrichten mit #{name}.",
+      "posting_to": "Deine Nachricht erhält #{name}",
+      "tag": "Themen",
+      "failed": "Das Thema konnte nicht gespeichert werden."
     }
   },
   "emoji": {

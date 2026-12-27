@@ -85,6 +85,9 @@ const createRoomBridge = (ipcRenderer) => {
     listMeetings: (room_id) => call(R.LIST_MEETINGS, { room_id }),
     createMeeting: (room_id, meeting) => call(R.CREATE_MEETING, { room_id, meeting }),
     cancelMeeting: (room_id, meeting_id) => call(R.CANCEL_MEETING, { room_id, meeting_id }),
+    listTopics: (room_id) => call(R.LIST_TOPICS, { room_id }),
+    updateTopic: (room_id, topic) => call(R.UPDATE_TOPIC, { room_id, topic }),
+    tagMessage: (room_id, tag) => call(R.TAG_MESSAGE, { room_id, tag }),
     getAgentFocus: (agent_id) => call(R.GET_AGENT_FOCUS, { agent_id }),
     runAgentFocus: (agent_id, sha256, { approve } = {}) =>
       call(R.RUN_AGENT_FOCUS, {

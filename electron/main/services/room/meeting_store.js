@@ -55,7 +55,17 @@ CREATE TABLE IF NOT EXISTS meetings (
 CREATE INDEX IF NOT EXISTS idx_meetings_room ON meetings(room_id, starts_at);
 `;
 
-const createMeetingStore = ({ db, now, newId, requireRoom, requireActiveMember, writeTx, appendEvent, getSettings }) => {
+const createMeetingStore = ({
+  db,
+  now,
+  newId,
+  requireRoom,
+  requireActiveMember,
+  writeTx,
+  appendEvent,
+  getSettings,
+  topics,
+}) => {
   const activeMembers = (roomId) =>
     db.prepare("SELECT * FROM members WHERE room_id = ? AND status = 'active' ORDER BY created_at, member_id").all(roomId);
   const activeAgents = (roomId) => activeMembers(roomId).filter((m) => m.kind === "agent");
@@ -88,6 +98,7 @@ const createMeetingStore = ({ db, now, newId, requireRoom, requireActiveMember, 
       organizer_member_id: row.organizer_member_id,
       title: row.title,
       agenda: row.agenda,
+      ...(row.topic_id ? { topic_id: row.topic_id, topic: topics.nameOfId(row.topic_id) } : {}),
       attendees: expected,
       all_agents: !row.attendees,
       checked_in: expected.filter((id) => replied.includes(id)),
@@ -124,6 +135,7 @@ const createMeetingStore = ({ db, now, newId, requireRoom, requireActiveMember, 
       now(),
       now(),
     );
+    db.prepare("UPDATE meetings SET topic_id = ? WHERE meeting_id = ?").run(row.topic_id ?? null, row.meeting_id);
   };
 
   const setStatus = (row, status, extra = {}) => {
@@ -165,7 +177,7 @@ const createMeetingStore = ({ db, now, newId, requireRoom, requireActiveMember, 
     v.closedObject(
       input,
       "meeting",
-      ["title", "agenda", "starts_at", "in_minutes", "duration_minutes", "repeat_minutes", "attendees"],
+      ["title", "agenda", "starts_at", "in_minutes", "duration_minutes", "repeat_minutes", "attendees", "topic"],
       ["title"],
     );
     const isAgent = member.kind === "agent";
@@ -236,7 +248,12 @@ const createMeetingStore = ({ db, now, newId, requireRoom, requireActiveMember, 
     }
     const meetingId = newId("mtg");
     writeTx(room.room_id, () => {
+      const topicId =
+        input.topic === undefined || input.topic === null || input.topic === ""
+          ? null
+          : topics.resolveId(room.room_id, member.member_id, input.topic);
       insert({
+        topic_id: topicId,
         meeting_id: meetingId,
         series_id: meetingId,
         room_id: room.room_id,
@@ -289,8 +306,8 @@ const createMeetingStore = ({ db, now, newId, requireRoom, requireActiveMember, 
   const namesLine = (members) => members.map((m) => `@${m.display_name}`).join(" ");
 
   /* A meeting message: from no one, @ing whoever is expected. */
-  const say = (row, { text, mentions, threadRoot = null, meeting }) =>
-    appendEvent(row.room_id, {
+  const say = (row, { text, mentions, threadRoot = null, meeting }) => {
+    const seq = appendEvent(row.room_id, {
       type: "message.posted",
       sender: null,
       payload: {
@@ -302,6 +319,10 @@ const createMeetingStore = ({ db, now, newId, requireRoom, requireActiveMember, 
         meeting,
       },
     });
+    // The meeting's thread is about the meeting's topic.
+    topics.tagSeq(row.room_id, seq, [row.topic_id]);
+    return seq;
+  };
 
   const start = (row) => {
     writeTx(row.room_id, () => {

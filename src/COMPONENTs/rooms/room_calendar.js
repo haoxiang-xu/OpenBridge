@@ -115,7 +115,7 @@ const useStyles = () => {
   };
 };
 
-const MeetingForm = ({ at, agents, onCreate, onCancel }) => {
+const MeetingForm = ({ at, agents, topics, onCreate, onCancel }) => {
   const { c, button, primary, field, sheet } = useStyles();
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
@@ -123,6 +123,7 @@ const MeetingForm = ({ at, agents, onCreate, onCancel }) => {
   const [when, setWhen] = useState(() => toLocalInput(at));
   const [duration, setDuration] = useState(15);
   const [repeat, setRepeat] = useState(0);
+  const [topic, setTopic] = useState("");
   const [excluded, setExcluded] = useState(() => new Set());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -140,6 +141,7 @@ const MeetingForm = ({ at, agents, onCreate, onCancel }) => {
         ...(Number.isFinite(startsAt) && startsAt > Date.now() ? { starts_at: startsAt } : {}),
         duration_minutes: duration,
         ...(repeat ? { repeat_minutes: repeat } : {}),
+        ...(topic ? { topic } : {}),
         /* Everyone picked means "the agents of the room", so one added
            later attends the next occurrence too. */
         ...(excluded.size ? { attendees: chosen.map((m) => m.member_id) } : {}),
@@ -196,6 +198,19 @@ const MeetingForm = ({ at, agents, onCreate, onCancel }) => {
           ))}
         </select>
       </label>
+      {topics.length > 0 && (
+        <label>
+          {t("rooms.meeting.topic")}
+          <select value={topic} onChange={(e) => setTopic(e.target.value)} style={field}>
+            <option value="">{t("rooms.meeting.no_topic")}</option>
+            {topics.map((each) => (
+              <option key={each.topic_id} value={each.name}>
+                #{each.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <fieldset style={{ border: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <legend style={{ padding: 0, marginBottom: 4 }}>{t("rooms.meeting.attendees")}</legend>
         {agents.map((member) => (
@@ -244,6 +259,7 @@ const MeetingDetail = ({ meeting, membersById, onCancelMeeting, onOpenThread, on
         {meeting.repeat_minutes ? ` · ${t("rooms.meeting.every_minutes", { count: meeting.repeat_minutes })}` : ""}
       </span>
       <span>{t(`rooms.meeting.status.${meeting.status}`)}</span>
+      {meeting.topic && <span style={{ color: c.muted }}>#{meeting.topic}</span>}
       {meeting.agenda && <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{meeting.agenda}</div>}
       <span style={{ color: c.muted }}>{t("rooms.meeting.organizer", { name: name(meeting.organizer_member_id) })}</span>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -280,6 +296,7 @@ const RoomCalendar = ({
   meetings = [],
   settings,
   members = [],
+  topics = [],
   onCreate,
   onCancelMeeting,
   onOpenThread,
@@ -481,7 +498,8 @@ const RoomCalendar = ({
         </div>
       </div>
       {sheet?.at != null && (
-        <MeetingForm key={sheet.at} at={sheet.at} agents={agents} onCreate={create} onCancel={() => setSheet(null)} />
+        <MeetingForm key={sheet.at} at={sheet.at} agents={agents}
+          topics={topics.filter((each) => each.status === "open")} onCreate={create} onCancel={() => setSheet(null)} />
       )}
       {selected && (
         <MeetingDetail
