@@ -79,6 +79,9 @@ const CAPABILITIES = Object.freeze([
   "meetings",
   // Topics: tags on messages, named in payload.topics.
   "topics",
+  /* #484 BC-T3: a reply in a thread may name it (payload.thread_title);
+     the latest name a reply gave is the thread's. */
+  "thread_titles",
 ]);
 const UNSUPPORTED = Object.freeze(["push", "steer", "delete"]);
 /* A waiter re-polls at once after each answer; this long after its last
@@ -165,6 +168,7 @@ const createAgentBridgeServer = ({
     excerpt_chars: v.LIMITS.EXCERPT_CHARS,
     quotes: v.LIMITS.QUOTES,
     thread_messages: v.LIMITS.THREAD_MESSAGES,
+    thread_title_chars: v.LIMITS.THREAD_TITLE_CHARS,
   });
 
   const endpoint = () => (port ? `http://${host}:${port}${BASE_PATH}` : null);
