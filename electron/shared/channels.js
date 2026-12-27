@@ -70,6 +70,8 @@ const CHANNELS = Object.freeze({
     LIST_TOPICS: "room:list-topics",
     UPDATE_TOPIC: "room:update-topic",
     TAG_MESSAGE: "room:tag-message",
+    // Reopening an agent's own session from its "session" card (#655).
+    REOPEN_AGENT_SESSION: "room:reopen-agent-session",
   }),
   UPDATE: Object.freeze({
     GET_STATE: "update:get-state",

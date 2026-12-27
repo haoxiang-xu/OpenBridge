@@ -107,6 +107,7 @@ describe("preload API contract", () => {
         "removeMember",
         "removeProgress",
         "renameRoom",
+        "reopenAgentSession",
         "revokeInvite",
         "revokeMemberAccess",
         "runAgentFocus",

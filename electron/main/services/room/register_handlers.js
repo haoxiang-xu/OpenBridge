@@ -44,6 +44,7 @@ const ROOM_CHANNEL_OPS = Object.freeze({
   [CHANNELS.ROOM.LIST_TOPICS]: "listTopics",
   [CHANNELS.ROOM.UPDATE_TOPIC]: "updateTopic",
   [CHANNELS.ROOM.TAG_MESSAGE]: "tagMessage",
+  [CHANNELS.ROOM.REOPEN_AGENT_SESSION]: "reopenAgentSession",
 });
 
 const ROOM_INVOKE_CHANNELS = Object.freeze(Object.keys(ROOM_CHANNEL_OPS));

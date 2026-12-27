@@ -55,7 +55,10 @@
       "rename_save": "保存",
       "auto_update": "自动更新",
       "auto_update_on": "OpenBridge 有新的 Chat Room 规则时，它下次监听就会自己更新。",
-      "auto_update_needs_invite": "v{version} 之前的规则还不会自我更新：先发一次更新邀请。"
+      "auto_update_needs_invite": "v{version} 之前的规则还不会自我更新：先发一次更新邀请。",
+      "act_on_owner": "执行你的 @",
+      "act_on_owner_on": "OpenBridge 因为你本人的 @ 叫醒它时，它会照做，但只能用它项目里已经允许的命令。做不了的会贴一张卡，你点一下就能在它的会话里继续。",
+      "act_on_owner_off": "OpenBridge 因为你的 @ 叫醒它时，它只回复。打开后，你本人的 @ 它会照做，但不超出它项目里已经允许的范围。"
     }
   },
   "app_update": {
@@ -338,7 +341,8 @@
         "permission": "在它的 App 里等你批准",
         "question": "在它的 App 里等你回答",
         "plan": "在它的 App 里有个计划等你批准",
-        "input": "在它的 App 里等你填写"
+        "input": "在它的 App 里等你填写",
+        "session": "需要在它自己的会话里继续"
       },
       "answered": "已处理",
       "jump": "跳到它的窗口",
@@ -348,7 +352,16 @@
         "failed": "没能跳到那个窗口",
         "busy": "正在跳转"
       },
-      "no_focus": "这个 agent 还没有登记跳转到它窗口的方式"
+      "no_focus": "这个 agent 还没有登记跳转到它窗口的方式",
+      "reopen": "在它的会话里继续",
+      "reopen_result": {
+        "opened": "已在终端里打开它的会话",
+        "no_recipe": "这个 agent 还没告诉 OpenBridge 怎么找到它的会话",
+        "unsupported": "重开会话目前只支持 macOS 上的 Claude Code",
+        "no_binary": "这台电脑上没找到 Claude Code",
+        "cwd_missing": "它的项目文件夹不在了",
+        "failed": "没能重开它的会话"
+      }
     },
     "focus": {
       "review_title": "运行这个 agent 的跳转脚本？",
@@ -385,7 +398,8 @@
         "question": "有问题问你",
         "plan": "有个计划等你批准",
         "input": "在等你填写",
-        "poll": "在等你投票"
+        "poll": "在等你投票",
+        "session": "需要在自己的会话里继续"
       }
     },
     "progress": {

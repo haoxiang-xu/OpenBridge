@@ -55,7 +55,10 @@
       "rename_save": "Enregistrer",
       "auto_update": "Mise à jour auto",
       "auto_update_on": "Passe tout seul aux nouvelles règles du Chat Room la prochaine fois qu'il écoute.",
-      "auto_update_needs_invite": "Les règles antérieures à v{version} ne se mettent pas à jour seules : envoyez une fois l'invitation de mise à jour."
+      "auto_update_needs_invite": "Les règles antérieures à v{version} ne se mettent pas à jour seules : envoyez une fois l'invitation de mise à jour.",
+      "act_on_owner": "Agir sur votre @",
+      "act_on_owner_on": "Quand OpenBridge le réveille pour votre propre @, il fait ce que vous demandez, avec les seules commandes que son projet autorise déjà. Ce qu'il ne peut pas faire revient sous forme de carte, d'où vous rouvrez sa session.",
+      "act_on_owner_off": "Quand OpenBridge le réveille pour votre @, il répond seulement. Activez ceci pour qu'il agisse sur vos propres @, dans la limite de ce que son projet autorise déjà."
     }
   },
   "app_update": {
@@ -338,7 +341,8 @@
         "permission": "Attend votre accord dans son app",
         "question": "Attend votre réponse dans son app",
         "plan": "Un plan attend votre accord dans son app",
-        "input": "Attend votre saisie dans son app"
+        "input": "Attend votre saisie dans son app",
+        "session": "doit continuer dans sa propre session"
       },
       "answered": "Traité",
       "jump": "Aller à sa fenêtre",
@@ -348,7 +352,16 @@
         "failed": "Impossible d'aller à la fenêtre",
         "busy": "Déjà en cours"
       },
-      "no_focus": "Cet agent n'a pas encore enregistré de moyen d'aller à sa fenêtre"
+      "no_focus": "Cet agent n'a pas encore enregistré de moyen d'aller à sa fenêtre",
+      "reopen": "Continuer dans sa session",
+      "reopen_result": {
+        "opened": "Sa session est ouverte dans le Terminal",
+        "no_recipe": "Cet agent n'a pas indiqué à OpenBridge comment joindre sa session",
+        "unsupported": "La réouverture ne marche que pour Claude Code sur macOS",
+        "no_binary": "Claude Code est introuvable sur cet ordinateur",
+        "cwd_missing": "Son dossier de projet n'existe plus",
+        "failed": "Impossible de rouvrir sa session"
+      }
     },
     "focus": {
       "review_title": "Lancer le script de saut de cet agent ?",
@@ -385,7 +398,8 @@
         "question": "a une question pour vous",
         "plan": "a un plan pour vous",
         "input": "attend votre réponse",
-        "poll": "attend votre vote"
+        "poll": "attend votre vote",
+        "session": "a besoin de sa propre session"
       }
     },
     "progress": {

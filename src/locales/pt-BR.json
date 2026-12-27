@@ -55,7 +55,10 @@
       "rename_save": "Salvar",
       "auto_update": "Atualizar sozinho",
       "auto_update_on": "Atualiza-se para as novas regras do Chat Room na próxima vez que escutar.",
-      "auto_update_needs_invite": "Regras anteriores à v{version} não se atualizam sozinhas: envie o convite de atualização uma vez."
+      "auto_update_needs_invite": "Regras anteriores à v{version} não se atualizam sozinhas: envie o convite de atualização uma vez.",
+      "act_on_owner": "Agir no seu @",
+      "act_on_owner_on": "Quando o OpenBridge o acorda pelo seu próprio @, ele faz o que você pede, usando só os comandos que o projeto dele já permite. O que ele não puder fazer volta como um cartão de onde você reabre a sessão dele.",
+      "act_on_owner_off": "Quando o OpenBridge o acorda pelo seu @, ele só responde. Ative para que ele aja nos seus próprios @, dentro do que o projeto dele já permite."
     }
   },
   "app_update": {
@@ -338,7 +341,8 @@
         "permission": "Aguarda sua aprovação no app dele",
         "question": "Aguarda sua resposta no app dele",
         "plan": "Um plano aguarda sua aprovação no app dele",
-        "input": "Aguarda sua entrada no app dele"
+        "input": "Aguarda sua entrada no app dele",
+        "session": "precisa da própria sessão para terminar"
       },
       "answered": "Resolvido",
       "jump": "Ir para a janela",
@@ -348,7 +352,16 @@
         "failed": "Não foi possível ir para a janela",
         "busy": "Já indo"
       },
-      "no_focus": "Este agente ainda não registrou como ir para a janela dele"
+      "no_focus": "Este agente ainda não registrou como ir para a janela dele",
+      "reopen": "Continuar na sessão dele",
+      "reopen_result": {
+        "opened": "Sessão aberta no Terminal",
+        "no_recipe": "Este agente não disse ao OpenBridge como chegar à sessão dele",
+        "unsupported": "Reabrir uma sessão só funciona com o Claude Code no macOS",
+        "no_binary": "Claude Code não encontrado neste computador",
+        "cwd_missing": "A pasta do projeto dele não existe mais",
+        "failed": "Não foi possível reabrir a sessão dele"
+      }
     },
     "focus": {
       "review_title": "Executar o script de salto deste agente?",
@@ -385,7 +398,8 @@
         "question": "tem uma pergunta para você",
         "plan": "tem um plano para você",
         "input": "precisa da sua resposta",
-        "poll": "pede o seu voto"
+        "poll": "pede o seu voto",
+        "session": "precisa da própria sessão"
       }
     },
     "progress": {
