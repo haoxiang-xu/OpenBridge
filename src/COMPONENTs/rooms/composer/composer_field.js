@@ -432,10 +432,10 @@ const ComposerField = ({
                   onToggle={toggleEmoji}
                   label={t("emoji.button")}
                   color={color}
-                  /* Every gap the eye reads in this row (thread badge to
-                     emoji, emoji to mic, mic to the send circle) is the
-                     same, so the emoji only keeps a small margin. */
-                  style={{ marginRight: 4 }}
+                  /* Every glyph gap in this row (thread to emoji, emoji to
+                     mic, mic to the send circle; a badge not counted) is
+                     the same, so the emoji only keeps a small margin. */
+                  style={{ marginRight: 3.5 }}
                 />
                 <div style={{ padding: 6 }}>
                   <InputActionButtons
