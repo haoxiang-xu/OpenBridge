@@ -467,6 +467,27 @@
       "posting_to": "Lo que envíes llevará #{name}",
       "tag": "Temas",
       "failed": "No se pudo guardar el tema."
+    },
+    "threads": {
+      "button": "Hilos activos: {count}",
+      "title": "Hilos activos",
+      "mark_read": "Marcar todo como leído",
+      "empty": "Ahora no hay hilos activos.",
+      "section": {
+        "needs": "Te esperan",
+        "fresh": "Respuestas nuevas",
+        "today": "Activos hoy",
+        "quiet": "Anteriores"
+      },
+      "tag": {
+        "needs": "Te espera",
+        "mention": "@ tú · {name}",
+        "reply": "Te respondió · {name}",
+        "new": "{count} nuevas"
+      },
+      "quiet": "{count} tranquilos",
+      "show_quiet": "Mostrar",
+      "hide_quiet": "Ocultar anteriores"
     }
   },
   "emoji": {

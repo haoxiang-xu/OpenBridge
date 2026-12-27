@@ -467,6 +467,27 @@
       "posting_to": "What you send is tagged #{name}",
       "tag": "Topics",
       "failed": "Could not save the topic."
+    },
+    "threads": {
+      "button": "Active threads: {count}",
+      "title": "Active threads",
+      "mark_read": "Mark all read",
+      "empty": "No active threads right now.",
+      "section": {
+        "needs": "Needs you",
+        "fresh": "New replies",
+        "today": "Active today",
+        "quiet": "Earlier"
+      },
+      "tag": {
+        "needs": "Needs you",
+        "mention": "@ you · {name}",
+        "reply": "Replied to you · {name}",
+        "new": "{count} new"
+      },
+      "quiet": "{count} quiet",
+      "show_quiet": "Show",
+      "hide_quiet": "Hide earlier"
     }
   },
   "emoji": {

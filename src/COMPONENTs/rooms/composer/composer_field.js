@@ -38,6 +38,11 @@ const ComposerField = ({
   /* One line with no room around or under it: a thread's field, inline
      (#484). Drops the outer padding and the disclaimer's reserved line. */
   compact = false,
+  /* A chat room (#484) puts one more round action before the emoji button
+     (a function of the action colour) and its panel where the emoji
+     picker opens. */
+  extraAction = null,
+  extraPanel = null,
 }) => {
   const { t } = useTranslation();
   const { theme, onThemeMode } = useContext(ConfigContext);
@@ -340,6 +345,7 @@ const ComposerField = ({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
+          {extraPanel}
           {(emojiOpen || emojiMounted) && (
             <EmojiPickerPanel
               open={emojiOpen}
@@ -420,6 +426,7 @@ const ComposerField = ({
                  side (margin -6); the 6px padding gives the field the
                  button's true size back. */
               <div style={{ display: "flex", alignItems: "center" }}>
+                {typeof extraAction === "function" ? extraAction(color) : extraAction}
                 <EmojiPickerToggle
                   open={emojiOpen}
                   onToggle={toggleEmoji}

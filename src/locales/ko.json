@@ -467,6 +467,27 @@
       "posting_to": "보내는 메시지에 #{name} 태그가 붙습니다",
       "tag": "주제",
       "failed": "주제를 저장하지 못했습니다."
+    },
+    "threads": {
+      "button": "활성 스레드: {count}",
+      "title": "활성 스레드",
+      "mark_read": "모두 읽음으로 표시",
+      "empty": "지금은 활성 스레드가 없습니다.",
+      "section": {
+        "needs": "내 응답 필요",
+        "fresh": "새 답글",
+        "today": "오늘 활동",
+        "quiet": "이전"
+      },
+      "tag": {
+        "needs": "내 응답 필요",
+        "mention": "@ 나 · {name}",
+        "reply": "나에게 답글 · {name}",
+        "new": "새 답글 {count}"
+      },
+      "quiet": "조용한 스레드 {count}",
+      "show_quiet": "보기",
+      "hide_quiet": "이전 항목 숨기기"
     }
   },
   "emoji": {

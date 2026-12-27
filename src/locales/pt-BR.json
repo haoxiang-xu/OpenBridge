@@ -467,6 +467,27 @@
       "posting_to": "Sua mensagem terá #{name}",
       "tag": "Tópicos",
       "failed": "Não foi possível salvar o tópico."
+    },
+    "threads": {
+      "button": "Threads ativas: {count}",
+      "title": "Threads ativas",
+      "mark_read": "Marcar tudo como lido",
+      "empty": "Nenhuma thread ativa agora.",
+      "section": {
+        "needs": "Esperam por você",
+        "fresh": "Novas respostas",
+        "today": "Ativas hoje",
+        "quiet": "Anteriores"
+      },
+      "tag": {
+        "needs": "Espera por você",
+        "mention": "@ você · {name}",
+        "reply": "Respondeu a você · {name}",
+        "new": "{count} novas"
+      },
+      "quiet": "{count} quietas",
+      "show_quiet": "Mostrar",
+      "hide_quiet": "Ocultar anteriores"
     }
   },
   "emoji": {

@@ -467,6 +467,27 @@
       "posting_to": "送信するメッセージに #{name} が付きます",
       "tag": "トピック",
       "failed": "トピックを保存できませんでした。"
+    },
+    "threads": {
+      "button": "アクティブなスレッド：{count}",
+      "title": "アクティブなスレッド",
+      "mark_read": "すべて既読にする",
+      "empty": "いまアクティブなスレッドはありません。",
+      "section": {
+        "needs": "あなた待ち",
+        "fresh": "新しい返信",
+        "today": "今日の動き",
+        "quiet": "それ以前"
+      },
+      "tag": {
+        "needs": "あなた待ち",
+        "mention": "@ あなた · {name}",
+        "reply": "あなたに返信 · {name}",
+        "new": "新着 {count}"
+      },
+      "quiet": "静かなスレッド {count}",
+      "show_quiet": "表示",
+      "hide_quiet": "以前のものを隠す"
     }
   },
   "emoji": {

@@ -467,6 +467,27 @@
       "posting_to": "发出的消息会带上 #{name}",
       "tag": "话题",
       "failed": "话题保存失败。"
+    },
+    "threads": {
+      "button": "活跃话题：{count}",
+      "title": "活跃话题",
+      "mark_read": "全部标为已读",
+      "empty": "现在没有活跃的话题。",
+      "section": {
+        "needs": "在等你",
+        "fresh": "有新回复",
+        "today": "今天有动静",
+        "quiet": "更早"
+      },
+      "tag": {
+        "needs": "在等你",
+        "mention": "@ 你 · {name}",
+        "reply": "回复了你 · {name}",
+        "new": "{count} 条新"
+      },
+      "quiet": "{count} 个安静的",
+      "show_quiet": "显示",
+      "hide_quiet": "收起更早的"
     }
   },
   "emoji": {

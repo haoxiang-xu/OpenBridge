@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ConfigContext } from "../../CONTAINERs/config/context";
 import Icon from "../../BUILTIN_COMPONENTs/icon/icon";
@@ -83,6 +83,13 @@ import {
 import { MessageActionButton, MessageActionMenu, MessageActionParentChip, MessageActionTextButton } from "./room_message_actions";
 import { ComposerFiles, MAX_FILE_BYTES, MAX_FILES, RoomFiles } from "./room_files";
 import { WaitingCard } from "./room_waiting";
+import { summarizeThreads, useComposerThreads } from "./room_thread_overview";
+import {
+  ensureRoomThreadFloor,
+  markRoomThreadsRead,
+  roomThreadReadsSnapshot,
+  subscribeRoomThreadReads,
+} from "../../SERVICEs/room_thread_reads";
 import { TaskLanes } from "./room_task";
 import { ProgressPanel, percent, rollUp } from "./room_progress";
 import RoomCalendar from "./room_calendar";
@@ -622,6 +629,9 @@ const RoomComposer = ({
      what is written here joins. */
   topics = NO_TOPICS,
   tagWith = null,
+  /* The room's own composer: the active threads' action and panel (#484). */
+  extraAction = null,
+  extraPanel = null,
 }) => {
   const { t } = useTranslation();
   /* Each room, and each thread in it, keeps its own draft (#600): another
@@ -939,6 +949,8 @@ const RoomComposer = ({
         mentionItems={mentionItems}
         topicItems={topicItems}
         compact={compact}
+        extraAction={extraAction}
+        extraPanel={extraPanel}
       />
     </div>
   );
@@ -1966,6 +1978,38 @@ const RoomView = ({ room, active }) => {
     };
     flashRef.current = requestAnimationFrame(flash);
   }, [scrollToMessageIndex, rowNode, reducedMotion, c.mark, landInThread]);
+  /* Active threads (#484): every thread's state for the composer's list.
+     The first time this device shows the room, what is there counts as
+     read; a thread is read up to its latest reply while it is open. */
+  const threadReads = useSyncExternalStore(subscribeRoomThreadReads, () => roomThreadReadsSnapshot(room?.room_id));
+  const feedCaughtUp = feed.loaded && !feed.error;
+  useEffect(() => {
+    if (!active || !feedCaughtUp || !room?.room_id) return;
+    ensureRoomThreadFloor(room.room_id, feed.lastSeq);
+  }, [active, feedCaughtUp, room?.room_id, feed.lastSeq]);
+  const roomThreads = useMemo(
+    () => summarizeThreads({ events: feed.events, ownerId, membersById, pollsBySeq, reads: threadReads }),
+    [feed.events, ownerId, membersById, pollsBySeq, threadReads],
+  );
+  useEffect(() => {
+    if (!active || !room?.room_id || !openThreads.size || !threadReads) return;
+    const seqByRoot = {};
+    for (const thread of roomThreads) {
+      if (openThreads.has(thread.rootSeq)) seqByRoot[thread.rootSeq] = thread.lastSeq;
+    }
+    markRoomThreadsRead(room.room_id, seqByRoot);
+  }, [active, room?.room_id, openThreads, roomThreads, threadReads]);
+  const onOpenListedThread = useCallback((thread) => onJump(thread.landSeq, thread.rootSeq), [onJump]);
+  const onMarkThreadsRead = useCallback(() => {
+    if (!room?.room_id) return;
+    markRoomThreadsRead(room.room_id, Object.fromEntries(roomThreads.map((thread) => [thread.rootSeq, thread.lastSeq])));
+  }, [room?.room_id, roomThreads]);
+  const composerThreads = useComposerThreads({
+    threads: roomThreads,
+    membersById,
+    onOpenThread: onOpenListedThread,
+    onMarkAllRead: onMarkThreadsRead,
+  });
   /* A selection inside one message offers to quote just that part. */
   useEffect(() => {
     const onUp = () => {
@@ -2586,6 +2630,8 @@ const RoomView = ({ room, active }) => {
             quotes={quotes}
             onQuotesChange={onQuotesChange}
             notice={quoteNoticeAt == null ? quoteNotice : ""}
+            extraAction={composerThreads.action}
+            extraPanel={composerThreads.panel}
           />
         </div>
       </div>
