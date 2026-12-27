@@ -161,7 +161,9 @@
         "rate_limited": "{name} didn't answer the @. OpenBridge already woke it too often this hour",
         "failed": "{name} didn't answer the @. Waking it failed",
         "no_answer": "{name} was woken but didn't answer the @",
-        "other": "{name} didn't answer the @"
+        "other": "{name} didn't answer the @",
+        "no_network": "{name} didn't answer the @. Its Codex thread has no network, so it can't reach OpenBridge. Allow network for that thread in Codex (for example Full access), then @ it again",
+        "queued": "{name} hasn't answered the @ yet. Its thread is open in Codex, so OpenBridge queued the @ there; it is handled when that thread runs next"
       },
       "meeting_scheduled": "{name} scheduled a meeting for {time}: {title}",
       "meeting_ended": "Meeting ended: {title} · {count} of {total} checked in",

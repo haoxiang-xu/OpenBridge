@@ -3234,7 +3234,18 @@ const createRoomStore = ({
   /* OpenBridge gave up on an @ (PuPu #629 BC-01): one `mention.unanswered` in the
      room, from nobody, addressed to the @'s sender. Closed payload; a
      second report of the same (message, member) writes nothing. */
-  const UNANSWERED_REASONS = ["not_registered", "no_binary", "cwd_missing", "rate_limited", "failed", "no_answer"];
+  // #655: no_network (a Codex thread that cannot reach the Bridge) and
+  // queued (the wake waits in a thread the Codex app holds).
+  const UNANSWERED_REASONS = [
+    "not_registered",
+    "no_binary",
+    "cwd_missing",
+    "rate_limited",
+    "failed",
+    "no_answer",
+    "no_network",
+    "queued",
+  ];
   const reportUnanswered = (roomId, input) => {
     v.closedObject(input, "unanswered", ["member_id", "seq", "reason"], ["member_id", "seq", "reason"]);
     const room = requireRoom(roomId);

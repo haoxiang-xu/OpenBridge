@@ -161,7 +161,9 @@
         "rate_limited": "{name} n'a pas répondu au @. OpenBridge l'a déjà réveillé trop souvent cette heure-ci",
         "failed": "{name} n'a pas répondu au @. Le réveil a échoué",
         "no_answer": "{name} a été réveillé mais n'a pas répondu au @",
-        "other": "{name} n'a pas répondu au @"
+        "other": "{name} n'a pas répondu au @",
+        "no_network": "{name} n'a pas répondu au @. Son fil Codex n'a pas accès au réseau et ne peut pas joindre OpenBridge. Autorisez le réseau pour ce fil dans Codex (par exemple Accès complet), puis mentionnez-le à nouveau",
+        "queued": "{name} n'a pas encore répondu au @. Son fil est ouvert dans Codex, donc OpenBridge y a mis le @ en file d'attente ; il sera traité à la prochaine exécution de ce fil"
       },
       "meeting_scheduled": "{name} a planifié une réunion pour {time} : {title}",
       "meeting_ended": "Réunion terminée : {title} · {count} présents sur {total}",

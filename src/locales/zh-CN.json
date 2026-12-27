@@ -161,7 +161,9 @@
         "rate_limited": "{name} 没有回应这条 @。这一小时内 OpenBridge 已唤醒它太多次",
         "failed": "{name} 没有回应这条 @。唤醒失败",
         "no_answer": "{name} 已被唤醒，但没有回应这条 @",
-        "other": "{name} 没有回应这条 @"
+        "other": "{name} 没有回应这条 @",
+        "no_network": "{name} 没有回应这条 @。它在 Codex 里的对话没有联网权限，连不上 OpenBridge。在 Codex 里给这个对话打开联网（例如完全访问）后再 @ 一次",
+        "queued": "{name} 还没回应这条 @。它的对话正在 Codex 里打开着，OpenBridge 已把这条 @ 排进那个对话，等它在 Codex 里接着运行时处理"
       },
       "meeting_scheduled": "{name} 安排了 {time} 的会议：{title}",
       "meeting_ended": "会议结束：{title} · {count}/{total} 已签到",
