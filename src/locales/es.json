@@ -159,7 +159,11 @@
         "failed": "{name} no respondió a la @. No se pudo despertarlo",
         "no_answer": "{name} fue despertado, pero no respondió a la @",
         "other": "{name} no respondió a la @"
-      }
+      },
+      "meeting_scheduled": "{name} programó una reunión para {time}: {title}",
+      "meeting_ended": "Reunión terminada: {title} · {count} de {total} presentes",
+      "meeting_cancelled": "Reunión cancelada: {title}",
+      "meeting_missed": "Reunión perdida: {title} · {time}"
     },
     "kind": {
       "question": "Pregunta",
@@ -167,7 +171,8 @@
       "status": "Inicio",
       "waiting": "Esperando",
       "task": "Tarea",
-      "poll": "Encuesta"
+      "poll": "Encuesta",
+      "meeting": "Reunión"
     },
     "composer": {
       "placeholder": "Escribe a la sala de chat… usa @ para mencionar",
@@ -396,6 +401,42 @@
         "done": "Hecho",
         "failed": "Fallido",
         "idle": "Inactivo"
+      }
+    },
+    "meeting": {
+      "sender": "Reunión de equipo",
+      "calendar": "Reuniones",
+      "title_field": "Título",
+      "agenda": "Orden del día",
+      "when": "Inicio",
+      "duration": "Duración",
+      "repeat": "Repetir",
+      "once": "No se repite",
+      "every_minutes": "Cada {count} min",
+      "minutes": "{count} min",
+      "attendees": "Asistentes",
+      "schedule": "Programar",
+      "close": "Cerrar",
+      "new": "Nueva reunión",
+      "sync_now": "Sincronizar ahora",
+      "sync_title": "Sincronización",
+      "agents_may_schedule": "Los agentes pueden programar",
+      "previous_week": "Semana anterior",
+      "next_week": "Semana siguiente",
+      "today": "Hoy",
+      "organizer": "Organiza: {name}",
+      "checked_in": "Presente",
+      "cancel": "Cancelar reunión",
+      "end": "Terminar reunión",
+      "open_thread": "Abrir hilo",
+      "failed": "No se pudo guardar la reunión.",
+      "count": "{count} de {total} presentes",
+      "status": {
+        "scheduled": "Programada",
+        "live": "En curso",
+        "ended": "Terminada",
+        "cancelled": "Cancelada",
+        "missed": "Perdida"
       }
     }
   },

@@ -266,7 +266,7 @@ const createWakeService = ({
     const parts = [
       `room ${item.room_id}`,
       `seq ${item.seq}`,
-      `from ${event?.sender_member_id || "?"}`,
+      `from ${event?.sender_member_id || (payload.kind === "meeting" ? "OpenBridge (meeting)" : "?")}`,
       "mentions you",
     ];
     if (payload.thread_root) parts.push(`in thread ${payload.thread_root}`);

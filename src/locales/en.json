@@ -159,7 +159,11 @@
         "failed": "{name} didn't answer the @. Waking it failed",
         "no_answer": "{name} was woken but didn't answer the @",
         "other": "{name} didn't answer the @"
-      }
+      },
+      "meeting_scheduled": "{name} scheduled a meeting for {time}: {title}",
+      "meeting_ended": "Meeting ended: {title} · {count} of {total} checked in",
+      "meeting_cancelled": "Meeting cancelled: {title}",
+      "meeting_missed": "Meeting missed: {title} · {time}"
     },
     "kind": {
       "question": "Question",
@@ -167,7 +171,8 @@
       "status": "Starting",
       "waiting": "Waiting",
       "task": "Task",
-      "poll": "Poll"
+      "poll": "Poll",
+      "meeting": "Meeting"
     },
     "composer": {
       "placeholder": "Message the Chat Room… type @ to mention",
@@ -396,6 +401,42 @@
         "done": "Done",
         "failed": "Failed",
         "idle": "Idle"
+      }
+    },
+    "meeting": {
+      "sender": "Team meeting",
+      "calendar": "Meetings",
+      "title_field": "Title",
+      "agenda": "Agenda",
+      "when": "Start",
+      "duration": "Length",
+      "repeat": "Repeat",
+      "once": "Does not repeat",
+      "every_minutes": "Every {count} min",
+      "minutes": "{count} min",
+      "attendees": "Attendees",
+      "schedule": "Schedule",
+      "close": "Close",
+      "new": "New meeting",
+      "sync_now": "Sync now",
+      "sync_title": "Team sync",
+      "agents_may_schedule": "Agents can schedule",
+      "previous_week": "Previous week",
+      "next_week": "Next week",
+      "today": "Today",
+      "organizer": "Organizer: {name}",
+      "checked_in": "Checked in",
+      "cancel": "Cancel meeting",
+      "end": "End meeting",
+      "open_thread": "Open thread",
+      "failed": "Could not save the meeting.",
+      "count": "{count} of {total} checked in",
+      "status": {
+        "scheduled": "Scheduled",
+        "live": "In progress",
+        "ended": "Ended",
+        "cancelled": "Cancelled",
+        "missed": "Missed"
       }
     }
   },

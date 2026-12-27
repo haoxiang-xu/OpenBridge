@@ -60,10 +60,13 @@ const CHANNELS = Object.freeze({
     // run it once the owner approved that exact content.
     GET_AGENT_FOCUS: "room:get-agent-focus",
     RUN_AGENT_FOCUS: "room:run-agent-focus",
-    // Agent-defined progress and room settings.
+    // Agent-defined progress, room settings and team meetings.
     LIST_PROGRESS: "room:list-progress",
     REMOVE_PROGRESS: "room:remove-progress",
     SET_ROOM_SETTINGS: "room:set-room-settings",
+    LIST_MEETINGS: "room:list-meetings",
+    CREATE_MEETING: "room:create-meeting",
+    CANCEL_MEETING: "room:cancel-meeting",
   }),
   UPDATE: Object.freeze({
     GET_STATE: "update:get-state",

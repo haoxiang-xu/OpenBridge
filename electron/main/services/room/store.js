@@ -29,6 +29,7 @@ const {
 } = require("./errors");
 const v = require("./validate");
 const { createProgressStore, PROGRESS_SCHEMA_SQL } = require("./progress_store");
+const { createMeetingStore, MEETING_SCHEMA_SQL } = require("./meeting_store");
 const {
   normalizeSearchRequest,
   matchesAllTerms,
@@ -378,6 +379,7 @@ const createRoomStore = ({
   const db = createChatDb({ dbPath, sqlite });
   db.exec(SCHEMA_SQL);
   db.exec(PROGRESS_SCHEMA_SQL);
+  db.exec(MEETING_SCHEMA_SQL);
   const versionRow = db
     .prepare("SELECT value FROM meta WHERE key = 'schema_version'")
     .get();
@@ -742,6 +744,7 @@ const createRoomStore = ({
         "room_files",
         "progress_nodes",
         "room_settings",
+        "meetings",
       ]) {
         db.prepare(`DELETE FROM ${table} WHERE room_id = ?`).run(room.room_id);
       }
@@ -1846,7 +1849,10 @@ const createRoomStore = ({
     const replyRow = replyTo === null ? null : eventAt(replyTo);
     const replyPayload = messagePayload(replyRow);
     const inherited = Number.isInteger(replyPayload?.thread_root) ? replyPayload.thread_root : null;
-    let threadRoot = inherited;
+    /* A meeting lives in its thread: answering its message is checking in,
+       with or without --thread. */
+    let threadRoot =
+      inherited === null && input.thread_root === undefined && replyPayload?.kind === "meeting" ? replyTo : inherited;
     if (input.thread_root !== undefined && input.thread_root !== null) {
       const asked = v.integer(input.thread_root, "thread_root", { min: 1 });
       const rootPayload = messagePayload(eventAt(asked));
@@ -2291,7 +2297,7 @@ const createRoomStore = ({
           WHERE e.room_id = ? AND e.seq > ? AND e.type = 'message.posted'
             AND e.sender_member_id IS NOT ?
             AND NOT (
-              COALESCE(json_extract(r.payload, '$.kind'), '') = 'task'
+              COALESCE(json_extract(r.payload, '$.kind'), '') IN ('task', 'meeting')
               AND NOT EXISTS (
                 SELECT 1 FROM json_each(e.payload, '$.mentions') m WHERE m.value = ?
               )
@@ -2337,7 +2343,7 @@ const createRoomStore = ({
               AND r.type = 'message.posted'
             WHERE e.room_id = ? AND e.type = 'message.posted' AND e.sender_member_id IS NOT ?
               AND NOT (
-                COALESCE(json_extract(r.payload, '$.kind'), '') = 'task'
+                COALESCE(json_extract(r.payload, '$.kind'), '') IN ('task', 'meeting')
                 AND NOT EXISTS (
                   SELECT 1 FROM json_each(e.payload, '$.mentions') m WHERE m.value = ?
                 )
@@ -3088,6 +3094,17 @@ const createRoomStore = ({
   };
 
   const progress = createProgressStore({ db, now, requireRoom, requireActiveMember });
+  const meetings = createMeetingStore({
+    db,
+    now,
+    newId,
+    requireRoom,
+    requireActiveMember,
+    writeTx,
+    appendEvent,
+    getSettings: progress.getSettings,
+  });
+
   const getMeta = (key) =>
     db.prepare("SELECT value FROM meta WHERE key = ?").get(key)?.value ?? null;
   const setMeta = (key, value) =>
@@ -3170,6 +3187,7 @@ const createRoomStore = ({
     reportUnanswered,
     onAppend,
     ...progress,
+    ...meetings,
     getMeta,
     setMeta,
     close,

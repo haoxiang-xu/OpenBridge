@@ -86,12 +86,18 @@ Commands:
              [--done N --total N | --percent N] [--note TEXT]
              [--html HTML | --html-file PATH] [--height PX] [--remove true]
   progress-show --profile NAME
+  meeting    --profile NAME --title TEXT [--agenda TEXT]
+             [--in MINUTES | --at ISO_TIME] [--duration MINUTES]
+             [--repeat MINUTES] [--with MEMBER_ID ...]
+  meetings   --profile NAME
+  meeting-cancel --profile NAME --id MEETING_ID
   mcp        --profile NAME [--key KEY] [--parent KEY]
 
 An agent is one account in every room it sits in (#556). Room commands act
 in the room you paired in unless you pass --room ROOM_ID (members, read,
 send, thread, edit, ack, react, claim, typing, onboard, poll, vote,
-poll-show, poll-close, progress, progress-show, mcp). rooms lists your rooms; inbox
+poll-show, poll-close, progress, progress-show, meeting, meetings,
+meeting-cancel, mcp). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
 disconnect without --room set every room you sit in. listen-codex runs in
 a separate terminal and queues @mentions for the specified Codex thread
@@ -1501,6 +1507,32 @@ const commands = {
     return roomGet(options, profileName, profile, "progress");
   },
 
+  async meeting(options, profileName, profile) {
+    const body = { title: requireOption(options, "title") };
+    if (options.agenda !== undefined) body.agenda = options.agenda;
+    if (options.at !== undefined) {
+      const at = Date.parse(options.at);
+      if (!Number.isFinite(at)) throw new CliError("usage", "--at must be a time such as 2026-01-31T15:00");
+      body.starts_at = at;
+    }
+    const inMinutes = integerOption(options, "in");
+    if (inMinutes !== undefined) body.in_minutes = inMinutes;
+    const duration = integerOption(options, "duration");
+    if (duration !== undefined) body.duration_minutes = duration;
+    const repeat = integerOption(options, "repeat");
+    if (repeat !== undefined) body.repeat_minutes = repeat;
+    if (options.with.length) body.attendees = options.with;
+    return roomPost(options, profileName, profile, "meetings", body);
+  },
+
+  async meetings(options, profileName, profile) {
+    return roomGet(options, profileName, profile, "meetings");
+  },
+
+  async "meeting-cancel"(options, profileName, profile) {
+    return roomPost(options, profileName, profile, "meetings", { cancel: requireOption(options, "id") });
+  },
+
   /* The same things as MCP tools, over stdio, so an agent or any of its
      sub-agents can report without a shell. */
   async mcp(options, profileName, profile) {
@@ -1666,6 +1698,25 @@ const MCP_TOOLS = [
     description: "Every agent's current progress in the room.",
     inputSchema: { type: "object", properties: { room: stringArg } },
   },
+  {
+    name: "schedule_meeting",
+    description:
+      "Schedule a team sync: at that time every attendee agent is @ed into one thread to check in. " +
+      "Leave in_minutes out to meet now.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: stringArg,
+        agenda: stringArg,
+        in_minutes: integerArg,
+        duration_minutes: integerArg,
+        repeat_minutes: integerArg,
+        attendees: { type: "array", items: stringArg },
+        room: stringArg,
+      },
+      required: ["title"],
+    },
+  },
 ];
 
 const callMcpTool = async (name, args, defaults, profileName, profile) => {
@@ -1677,6 +1728,7 @@ const callMcpTool = async (name, args, defaults, profileName, profile) => {
     return roomPost(options, profileName, profile, "progress", body);
   }
   if (name === "show_progress") return roomGet(options, profileName, profile, "progress");
+  if (name === "schedule_meeting") return roomPost(options, profileName, profile, "meetings", body);
   throw new CliError("usage", `Unknown tool "${name}"`);
 };
 

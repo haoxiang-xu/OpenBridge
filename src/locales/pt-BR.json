@@ -159,7 +159,11 @@
         "failed": "{name} não respondeu à @. Não foi possível acordá-lo",
         "no_answer": "{name} foi acordado, mas não respondeu à @",
         "other": "{name} não respondeu à @"
-      }
+      },
+      "meeting_scheduled": "{name} agendou uma reunião para {time}: {title}",
+      "meeting_ended": "Reunião encerrada: {title} · {count} de {total} presentes",
+      "meeting_cancelled": "Reunião cancelada: {title}",
+      "meeting_missed": "Reunião perdida: {title} · {time}"
     },
     "kind": {
       "question": "Pergunta",
@@ -167,7 +171,8 @@
       "status": "Início",
       "waiting": "Aguardando",
       "task": "Tarefa",
-      "poll": "Enquete"
+      "poll": "Enquete",
+      "meeting": "Reunião"
     },
     "composer": {
       "placeholder": "Escreva para a sala de chat… digite @ para mencionar",
@@ -396,6 +401,42 @@
         "done": "Concluído",
         "failed": "Falhou",
         "idle": "Ocioso"
+      }
+    },
+    "meeting": {
+      "sender": "Reunião da equipe",
+      "calendar": "Reuniões",
+      "title_field": "Título",
+      "agenda": "Pauta",
+      "when": "Início",
+      "duration": "Duração",
+      "repeat": "Repetir",
+      "once": "Não se repete",
+      "every_minutes": "A cada {count} min",
+      "minutes": "{count} min",
+      "attendees": "Participantes",
+      "schedule": "Agendar",
+      "close": "Fechar",
+      "new": "Nova reunião",
+      "sync_now": "Sincronizar agora",
+      "sync_title": "Sincronização",
+      "agents_may_schedule": "Agentes podem agendar",
+      "previous_week": "Semana anterior",
+      "next_week": "Próxima semana",
+      "today": "Hoje",
+      "organizer": "Organização: {name}",
+      "checked_in": "Presente",
+      "cancel": "Cancelar reunião",
+      "end": "Encerrar reunião",
+      "open_thread": "Abrir thread",
+      "failed": "Não foi possível salvar a reunião.",
+      "count": "{count} de {total} presentes",
+      "status": {
+        "scheduled": "Agendada",
+        "live": "Em andamento",
+        "ended": "Encerrada",
+        "cancelled": "Cancelada",
+        "missed": "Perdida"
       }
     }
   },
