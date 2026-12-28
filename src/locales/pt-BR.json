@@ -409,7 +409,9 @@
         "input": "precisa da sua resposta",
         "poll": "pede o seu voto",
         "session": "precisa da própria sessão"
-      }
+      },
+      "replying": "Respondendo no tópico",
+      "to_room": "Escrever para a sala"
     },
     "progress": {
       "title": "Progresso",

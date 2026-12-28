@@ -409,7 +409,9 @@
         "input": "attende un tuo input",
         "poll": "chiede il tuo voto",
         "session": "ha bisogno della propria sessione"
-      }
+      },
+      "replying": "Risposta nel thread",
+      "to_room": "Scrivi nella chat room"
     },
     "progress": {
       "title": "Avanzamento",

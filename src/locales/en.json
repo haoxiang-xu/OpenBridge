@@ -409,7 +409,9 @@
         "input": "needs your input",
         "poll": "asks for your vote",
         "session": "needs its own session"
-      }
+      },
+      "replying": "Replying in thread",
+      "to_room": "Message the room"
     },
     "progress": {
       "title": "Progress",

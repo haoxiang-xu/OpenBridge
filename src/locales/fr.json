@@ -409,7 +409,9 @@
         "input": "attend votre réponse",
         "poll": "attend votre vote",
         "session": "a besoin de sa propre session"
-      }
+      },
+      "replying": "Réponse dans le fil",
+      "to_room": "Écrire au salon"
     },
     "progress": {
       "title": "Avancement",

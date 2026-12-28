@@ -409,7 +409,9 @@
         "input": "braucht deine Eingabe",
         "poll": "bittet um deine Stimme",
         "session": "braucht seine eigene Sitzung"
-      }
+      },
+      "replying": "Antwort im Thread",
+      "to_room": "Nachricht an den Chatraum"
     },
     "progress": {
       "title": "Fortschritt",
