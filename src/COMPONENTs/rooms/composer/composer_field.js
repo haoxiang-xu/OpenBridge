@@ -38,6 +38,10 @@ const ComposerField = ({
   /* One line with no room around or under it: a thread's field, inline
      (#484). Drops the outer padding and the disclaimer's reserved line. */
   compact = false,
+  /* The disclaimer's line kept with no disclaimer to show, so the field
+     sits at one height. A room's composer drops it while the thread line
+     takes its place under the field (#484). */
+  reserveDisclaimerLine = !compact,
   /* A chat room (#484) puts one more round action before the emoji button
      (a function of the action colour) and its panel where the emoji
      picker opens. */
@@ -471,10 +475,10 @@ const ComposerField = ({
           />
         </div>
 
-        {/* The disclaimer's line is always kept, so the composer sits at the
-            same height whether or not there is an error to show; a compact
-            field shows it only when there is one. */}
-        {(disclaimer || !compact) && (
+        {/* The disclaimer's line is kept (reserveDisclaimerLine), so the
+            composer sits at the same height whether or not there is an
+            error to show; otherwise it shows only when there is one. */}
+        {(disclaimer || reserveDisclaimerLine) && (
         <div
           style={{
             textAlign: "center",

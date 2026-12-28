@@ -411,7 +411,7 @@
         "session": "自分のセッションが必要です"
       },
       "replying": "スレッドに返信中",
-      "to_latest": "最新メッセージへ"
+      "to_latest": "最後の返信へ"
     },
     "progress": {
       "title": "進捗",
