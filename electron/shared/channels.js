@@ -48,6 +48,8 @@ const CHANNELS = Object.freeze({
     // Polls (#647): the owner's vote, and closing a poll.
     VOTE: "room:vote",
     CLOSE_POLL: "room:close-poll",
+    // The owner names a thread (#484 BC-T4): { room_id, thread: { seq, title } }.
+    RENAME_THREAD: "room:rename-thread",
     LIST_TYPING: "room:list-typing",
     GET_BRIDGE_STATUS: "room:get-bridge-status",
     SET_BRIDGE_ENABLED: "room:set-bridge-enabled",
@@ -70,6 +72,8 @@ const CHANNELS = Object.freeze({
     LIST_TOPICS: "room:list-topics",
     UPDATE_TOPIC: "room:update-topic",
     TAG_MESSAGE: "room:tag-message",
+    // Reopening an agent's own session from its "session" card (#655).
+    REOPEN_AGENT_SESSION: "room:reopen-agent-session",
   }),
   UPDATE: Object.freeze({
     GET_STATE: "update:get-state",

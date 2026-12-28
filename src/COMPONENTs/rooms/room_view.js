@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ConfigContext } from "../../CONTAINERs/config/context";
 import Icon from "../../BUILTIN_COMPONENTs/icon/icon";
@@ -27,10 +27,14 @@ import {
 } from "./room_atoms";
 import { buildThread, buildTranscript, mentionsInText, threadReplyStates } from "./room_transcript";
 import InlineThread, {
+  createThreadDock,
   createThreadRootsOff,
   THREAD_MOTION_MS,
+  THREAD_HEAD_TOP,
   RootToggle,
+  ThreadHead,
   ThreadReplyButton,
+  useThreadDocked,
   useThreadRootOff,
   useWatchThreadRoot,
   waitsOnOwner,
@@ -72,6 +76,7 @@ import EmojiPickerPanel from "../emoji/emoji_picker";
 import { ReactionAddButton, ReactionChips, TypingIndicator, useRowHover } from "./room_reactions";
 import MessageBlocks from "../message-blocks/message_blocks";
 import {
+  COMPOSER_QUOTE_FILTER,
   ComposerQuote,
   QUOTE_LIMIT,
   QuoteButton,
@@ -83,6 +88,13 @@ import {
 import { MessageActionButton, MessageActionMenu, MessageActionParentChip, MessageActionTextButton } from "./room_message_actions";
 import { ComposerFiles, MAX_FILE_BYTES, MAX_FILES, RoomFiles } from "./room_files";
 import { WaitingCard } from "./room_waiting";
+import { summarizeThreads, useComposerThreads } from "./room_thread_overview";
+import {
+  ensureRoomThreadFloor,
+  markRoomThreadsRead,
+  roomThreadReadsSnapshot,
+  subscribeRoomThreadReads,
+} from "../../SERVICEs/room_thread_reads";
 import { TaskLanes } from "./room_task";
 import { ProgressPanel, percent, rollUp } from "./room_progress";
 import RoomCalendar from "./room_calendar";
@@ -140,9 +152,13 @@ const formatTime = (ms) => {
 const ROW_VISIBILITY = { contentVisibility: "auto", containIntrinsicSize: "auto 80px" };
 /* A row skips its paint while off screen, which clips what it paints to
    its own box. A root whose thread is open is not skipped: its thread's
-   field casts a shadow past the row's foot (#484). Nor is a reply in a
-   thread: the thread's height has to be true when it opens or folds. */
-const rowVisibility = (thread, reacting) => (thread?.open || reacting?.threadRoot != null ? null : ROW_VISIBILITY);
+   field casts a shadow past the row's foot (#484). Nor is one whose
+   thread is still folding: skipped from the fold's first frame, a root
+   with its root gone above the view would lay out at its stand-in
+   height, and the room would clamp its scroll to that. Nor is a reply in
+   a thread: the thread's height has to be true when it opens or folds. */
+const rowVisibility = (thread, reacting) =>
+  thread?.open || thread?.folding || reacting?.threadRoot != null ? null : ROW_VISIBILITY;
 
 const SystemLine = memo(({ item }) => {
   const c = useRoomPalette();
@@ -323,6 +339,8 @@ const EditedMark = ({ at }) => {
 const RowThread = ({ item, thread, reacting, railTop, lit = false }) =>
   thread && reacting?.onToggleThread ? (
     <InlineThread
+      root={item}
+      dock={reacting.threadDock}
       rootSeq={item.seq}
       replies={thread.replies}
       membersById={reacting.membersById}
@@ -335,6 +353,18 @@ const RowThread = ({ item, thread, reacting, railTop, lit = false }) =>
       composer={thread.composer}
       railTop={railTop}
       lit={lit}
+    />
+  ) : null;
+
+/* An open thread's root holds at the top as one line once it gets there
+   (#484): first in the root's row, so it holds from the root's own top. */
+const RowThreadHead = ({ item, thread, reacting }) =>
+  thread?.open && reacting?.onToggleThread && reacting.threadDock ? (
+    <ThreadHead
+      root={item}
+      count={thread.replies.length}
+      dock={reacting.threadDock}
+      onCollapse={(node) => reacting.onToggleThread(item.seq, node)}
     />
   ) : null;
 
@@ -381,6 +411,7 @@ const OwnerMessage = memo(({ item, membersById, reacting, reactions, pickerOpen,
         ...rowVisibility(thread, reacting),
       }}
     >
+      <RowThreadHead item={item} thread={thread} reacting={reacting} />
       {/* The whole line is the hover area; the bubble keeps its own width,
           whatever the time and read line under it says. Its thread is not:
           a reply there has a menu of its own (#484). */}
@@ -513,6 +544,7 @@ const MemberMessage = memo(({ item, reacting, reactions, poll, pickerOpen, topic
   useWatchThreadRoot(reacting?.threadRootsOff, item.seq, hoverRef, Boolean(thread?.open));
   return (
     <div data-testid="room-message" data-message-id={item.key} data-seq={item.seq ?? undefined} style={{ position: "relative", marginTop: item.grouped ? -12 : 0, ...rowVisibility(thread, reacting) }}>
+      <RowThreadHead item={item} thread={thread} reacting={reacting} />
       {/* The message is the hover area, not its thread: a reply there has
           a menu of its own, shown beside the root's (#484). */}
       <div ref={hoverRef} data-testid="room-message-hover" {...slot.rowProps} style={{ position: "relative" }}>
@@ -542,7 +574,7 @@ const MemberMessage = memo(({ item, reacting, reactions, poll, pickerOpen, topic
         {item.kind === "status" ? (
           <StatusText item={item} />
         ) : item.kind === "waiting" ? (
-          <WaitingCard item={item} />
+          <WaitingCard item={item} roomId={reacting?.roomId} />
         ) : item.kind === "poll" ? (
           <PollCard
             item={item}
@@ -600,6 +632,10 @@ const useDraftQuotes = (key) => {
   return [list, setList];
 };
 
+/* How far the quotes' gap frost runs under the capsule: the field's box
+   starts a few px above the capsule it draws, which covers the rest. */
+const QUOTE_GAP_UNDERLAP = 12;
+
 /* The room's composer is the chat's own ChatInput, with no attach panel and
    no "/" commands. "@" opens the same palette "/" opens in a chat, listing
    the members other than the owner. Files (#588) come only by dropping
@@ -622,6 +658,11 @@ const RoomComposer = ({
      what is written here joins. */
   topics = NO_TOPICS,
   tagWith = null,
+  /* The room's own composer: the active threads' action and panel (#484). */
+  extraAction = null,
+  extraPanel = null,
+  /* Under the capsule, in its note line's place (#484). */
+  footer = null,
 }) => {
   const { t } = useTranslation();
   /* Each room, and each thread in it, keeps its own draft (#600): another
@@ -882,6 +923,10 @@ const RoomComposer = ({
     }
   };
 
+  /* The field's note line: an error, a quote notice, or the topic a send
+     is tagged with. The thread line under the field gives way to it. */
+  const note = error || notice || (tagWith ? t("rooms.topics.posting_to", { name: tagWith }) : undefined);
+
   return (
     <div
       data-testid="room-composer"
@@ -895,6 +940,7 @@ const RoomComposer = ({
            answers, then what else it quotes. */
         <div
           style={{
+            position: "relative",
             maxWidth: 780,
             margin: "0 auto",
             padding: "0 48px 6px",
@@ -904,6 +950,26 @@ const RoomComposer = ({
             gap: 4,
           }}
         >
+          {!compact && (
+            /* The gaps between the cards and under the last one, down to
+               the capsule, frosted like the cards; only as wide as they
+               are, and starting below the first one's rounded top, so
+               nothing outside the cards is blurred. */
+            <div
+              aria-hidden
+              data-testid="room-composer-quote-gap-frost"
+              style={{
+                position: "absolute",
+                left: 48,
+                right: 48,
+                top: CONTROL_RADIUS,
+                bottom: -QUOTE_GAP_UNDERLAP,
+                pointerEvents: "none",
+                backdropFilter: COMPOSER_QUOTE_FILTER,
+                WebkitBackdropFilter: COMPOSER_QUOTE_FILTER,
+              }}
+            />
+          )}
           {quotes.map((q, i) => (
             <ComposerQuote
               key={`${q.seq}-${q.excerpt || ""}`}
@@ -935,11 +1001,58 @@ const RoomComposer = ({
         attachments={files}
         onDropFiles={disabled ? null : addFiles}
         placeholder={placeholder || t("rooms.composer.placeholder")}
-        disclaimer={error || notice || (tagWith ? t("rooms.topics.posting_to", { name: tagWith }) : undefined)}
+        disclaimer={note}
         mentionItems={mentionItems}
         topicItems={topicItems}
         compact={compact}
+        reserveDisclaimerLine={!compact}
+        extraAction={extraAction}
+        extraPanel={extraPanel}
       />
+      {/* Laid over the room under the field, not under it in the flow:
+          the field stands exactly where it does for the room (#484). The
+          input's foot is its padding (16) and its note line (8 + 14): the
+          footer's line (22) sits 4 under the field, 12 off the bottom. A
+          note, when there is one, takes the place instead. */}
+      {footer && !note && (
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 12 }}>{footer}</div>
+      )}
+    </div>
+  );
+};
+
+/* Under the composer while it writes to a thread (#484), in its note
+   line's place: to which thread. As
+   wide as the composer's text. On the composer's solid band, so it reads
+   over whatever scrolls behind. Close under the field, in the room the
+   input already keeps under it (see RoomComposer). */
+const ComposerThreadLine = ({ root }) => {
+  const c = useRoomPalette();
+  const { t } = useTranslation();
+  const firstLine = String(root.text || "").split("\n")[0].trim();
+  return (
+    <div
+      data-testid="room-composer-thread-line"
+      style={{
+        maxWidth: 780,
+        height: 22,
+        margin: "0 auto",
+        padding: "0 48px",
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        fontFamily: c.font,
+        fontSize: 12,
+        color: c.muted,
+        whiteSpace: "nowrap",
+      }}
+    >
+      <Icon src="chat_thread" style={{ width: 13, height: 13, flexShrink: 0 }} color={c.accent} />
+      <span style={{ color: c.accent, fontWeight: 500, flexShrink: 0 }}>{t("rooms.thread_inline.replying")}</span>
+      <span style={{ flexShrink: 0 }}>·</span>
+      <span style={{ color: c.text, flexShrink: 0 }}>{root.isOwner ? t("rooms.quote.you") : root.senderName}</span>
+      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{firstLine}</span>
     </div>
   );
 };
@@ -1351,6 +1464,17 @@ const RoomView = ({ room, active }) => {
   const [openThreads, setOpenThreads] = useState(() => new Set());
   const openThreadsRef = useRef(openThreads);
   openThreadsRef.current = openThreads;
+  /* Roots whose thread is folding now: their rows keep their layout
+     until it has closed (see rowVisibility). */
+  const [foldingThreads, setFoldingThreads] = useState(() => new Set());
+  const foldTimersRef = useRef(new Map());
+  useEffect(() => {
+    const timers = foldTimersRef.current;
+    return () => {
+      for (const id of timers.values()) clearTimeout(id);
+      timers.clear();
+    };
+  }, []);
   const viewRef = useRef(null);
   const scrollRef = useRef(null);
   const scrollHostId = useId();
@@ -1709,6 +1833,7 @@ const RoomView = ({ room, active }) => {
     setMembersOpen(false);
     setMembersMounted(false);
     setOpenThreads(new Set());
+    setFoldingThreads(new Set());
   }, [room?.room_id, cancelSettle]);
 
   /* Agents reach a room only through the Agent Bridge, so a room that is
@@ -1906,14 +2031,26 @@ const RoomView = ({ room, active }) => {
       setAtBottom(false);
       if (!rowNode(root.key)) scrollToMessageIndex(index, "auto", { align: "top", settle: false });
       let frames = 0;
+      let lastHeight = -1;
       const look = () => {
         const el = scrollRef.current;
         const node =
           seq === rootSeq
             ? rowNode(root.key)
             : el?.querySelector(`[data-thread-root="${rootSeq}"] [data-seq="${seq}"]`);
-        if (!el || !node) {
-          if ((frames += 1) < 90) threadFrameRef.current = requestAnimationFrame(look);
+        /* A thread that is still opening grows under the view: measured
+           now, the landing would be off by what it has yet to grow, and
+           the bottom-follow (the room was at its bottom) would pin the view
+           there as it grows. So the landing holds the view off the bottom
+           and waits until the thread has stopped moving: no motion flag and
+           the same height two frames running. */
+        const thread = el?.querySelector(`[data-testid="room-thread-inline"][data-thread-root="${rootSeq}"]`);
+        const height = thread ? thread.getBoundingClientRect().height : -1;
+        const settled = !thread || (!thread.dataset.moving && height === lastHeight);
+        lastHeight = height;
+        if (!el || !node || !settled) {
+          stickRef.current = false;
+          if ((frames += 1) < 120) threadFrameRef.current = requestAnimationFrame(look);
           return;
         }
         const { mark, reducedMotion: still } = threadLookRef.current;
@@ -1966,6 +2103,39 @@ const RoomView = ({ room, active }) => {
     };
     flashRef.current = requestAnimationFrame(flash);
   }, [scrollToMessageIndex, rowNode, reducedMotion, c.mark, landInThread]);
+  /* Active threads (#484): every thread's state for the composer's list.
+     The first time this device shows the room, what is there counts as
+     read; a thread is read up to its latest reply while it is open. */
+  const threadReads = useSyncExternalStore(subscribeRoomThreadReads, () => roomThreadReadsSnapshot(room?.room_id));
+  const feedCaughtUp = feed.loaded && !feed.error;
+  useEffect(() => {
+    if (!active || !feedCaughtUp || !room?.room_id) return;
+    ensureRoomThreadFloor(room.room_id, feed.lastSeq);
+  }, [active, feedCaughtUp, room?.room_id, feed.lastSeq]);
+  const roomThreads = useMemo(
+    () => summarizeThreads({ events: feed.events, ownerId, membersById, pollsBySeq, reads: threadReads }),
+    [feed.events, ownerId, membersById, pollsBySeq, threadReads],
+  );
+  useEffect(() => {
+    if (!active || !room?.room_id || !openThreads.size || !threadReads) return;
+    const seqByRoot = {};
+    for (const thread of roomThreads) {
+      if (openThreads.has(thread.rootSeq)) seqByRoot[thread.rootSeq] = thread.lastSeq;
+    }
+    markRoomThreadsRead(room.room_id, seqByRoot);
+  }, [active, room?.room_id, openThreads, roomThreads, threadReads]);
+  const onOpenListedThread = useCallback((thread) => onJump(thread.landSeq, thread.rootSeq), [onJump]);
+  const onMarkThreadsRead = useCallback(() => {
+    if (!room?.room_id) return;
+    markRoomThreadsRead(room.room_id, Object.fromEntries(roomThreads.map((thread) => [thread.rootSeq, thread.lastSeq])));
+  }, [room?.room_id, roomThreads]);
+  const composerThreads = useComposerThreads({
+    threads: roomThreads,
+    membersById,
+    onOpenThread: onOpenListedThread,
+    onMarkAllRead: onMarkThreadsRead,
+    onRename: feed.renameThread,
+  });
   /* A selection inside one message offers to quote just that part. */
   useEffect(() => {
     const onUp = () => {
@@ -1990,17 +2160,52 @@ const RoomView = ({ room, active }) => {
     document.addEventListener("mouseup", onUp);
     return () => document.removeEventListener("mouseup", onUp);
   }, []);
-  /* Open or fold a thread. Folding keeps the control that was pressed
-     where it was: pressed at the thread's end, its line comes up under the
-     pointer instead of the room jumping. `onlyOpen` never folds. */
+  /* Open or fold a thread. Opened from its expand control (its replies
+     line, its task's lanes), it opens in place under its root and the
+     view stays where it is: no trip down to its field, nor riding the
+     room's bottom down as it grows ("Reply in thread" is what goes to the
+     field, onOpenThread). Where a fold lands is in the layout effect
+     below. `onlyOpen` never folds. */
   const foldAnchorRef = useRef(null);
   const focusThreadRef = useRef(null);
   const onToggleThread = useCallback((seq, node = null, onlyOpen = false) => {
     const isOpen = openThreadsRef.current.has(seq);
     if (isOpen && onlyOpen) return;
-    foldAnchorRef.current = isOpen && node ? { seq, node, top: node.getBoundingClientRect().top } : null;
-    // However it opens, it opens at its field (#484).
-    if (!isOpen) focusThreadRef.current = seq;
+    /* Where the root and the thread's foot were when it was pressed:
+       the fold lands by them (see below). */
+    const host = scrollRef.current;
+    const threadNode = isOpen ? host?.querySelector(`[data-testid="room-thread-inline"][data-thread-root="${seq}"]`) : null;
+    const rootNode = threadNode?.closest(`[data-seq="${seq}"]`);
+    foldAnchorRef.current = isOpen
+      ? {
+          seq,
+          node,
+          top: node ? node.getBoundingClientRect().top : null,
+          rootTop: rootNode ? rootNode.getBoundingClientRect().top : null,
+          foot: threadNode ? threadNode.getBoundingClientRect().bottom : null,
+        }
+      : null;
+    if (!isOpen) {
+      stickRef.current = false;
+      setAtBottom(false);
+    }
+    const timers = foldTimersRef.current;
+    clearTimeout(timers.get(seq));
+    timers.delete(seq);
+    if (isOpen) {
+      setFoldingThreads((prev) => new Set(prev).add(seq));
+      timers.set(
+        seq,
+        setTimeout(() => {
+          timers.delete(seq);
+          setFoldingThreads((prev) => {
+            const next = new Set(prev);
+            next.delete(seq);
+            return next;
+          });
+        }, THREAD_MOTION_MS + 200),
+      );
+    }
     setOpenThreads((prev) => {
       const next = new Set(prev);
       if (isOpen) next.delete(seq);
@@ -2013,22 +2218,69 @@ const RoomView = ({ room, active }) => {
     foldAnchorRef.current = null;
     const el = scrollRef.current;
     if (!anchor || !el) return undefined;
-    /* Folded from inside the thread (its end, its rail, a reply's menu),
-       the thread folds up into its root under the pointer: its foot holds
-       still while it shrinks, and the root comes down to it. */
     const thread = el.querySelector(`[data-testid="room-thread-inline"][data-thread-root="${anchor.seq}"]`);
-    if (thread?.dataset.moving && (!anchor.node.isConnected || thread.contains(anchor.node))) {
-      const foot = thread.getBoundingClientRect().bottom;
-      const until = performance.now() + THREAD_MOTION_MS + 200;
+    const rootRow = thread?.closest(`[data-seq="${anchor.seq}"]`);
+    /* Where a fold lands (#484), wherever it was pressed (the root's
+       replies line, a reply's menu, the bar at the top, the thread's end):
+       1. the root in view: it stays where it is, and the room comes up
+          under it;
+       2. the reader at the thread's end, with the room's messages after
+          it in view: those stay where they are, and the root comes down
+          onto them;
+       3. otherwise (the root gone up, the end not in view): the root
+          lands at the top, where its bar was.
+       Each as far as the room's scroll allows. In motion, the room first
+       drops, unseen, the part of the thread above the view, so the
+       replies in view do not move: they close from below under a root
+       coming down out of its bar (3), or from above, under the root
+       coming down onto the room (2). */
+    if (thread && rootRow && anchor.rootTop != null && anchor.foot != null) {
+      const box = el.getBoundingClientRect();
+      const headAt = box.top + THREAD_HEAD_TOP;
+      const moving = Boolean(thread.dataset.moving);
       let raf = 0;
-      const hold = () => {
-        const drift = thread.getBoundingClientRect().bottom - foot;
+      const stop = () => cancelAnimationFrame(raf);
+      if (anchor.rootTop >= headAt - 0.5) {
+        const drift = rootRow.getBoundingClientRect().top - anchor.rootTop;
         if (Math.abs(drift) >= 0.5) el.scrollTop += drift;
-        if (thread.dataset.moving && performance.now() < until) raf = requestAnimationFrame(hold);
+        return undefined;
+      }
+      const cut = moving ? Math.max(0, box.top - thread.getBoundingClientRect().top) : 0;
+      if (anchor.foot <= box.bottom - composerHeightRef.current) {
+        if (cut > 0.5) {
+          el.scrollTop -= cut;
+          thread.dataset.foldCut = String(cut);
+        }
+        const hold = () => {
+          const drift = thread.getBoundingClientRect().bottom - anchor.foot;
+          if (Math.abs(drift) >= 0.5) el.scrollTop += drift;
+          if (thread.dataset.moving) raf = requestAnimationFrame(hold);
+        };
+        if (moving) {
+          thread.dataset.foldHold = "foot";
+          raf = requestAnimationFrame(hold);
+        } else hold();
+        return stop;
+      }
+      const reach = Math.max(0, headAt - thread.getBoundingClientRect().top);
+      if (!moving) {
+        el.scrollTop += rootRow.getBoundingClientRect().top - headAt;
+        return undefined;
+      }
+      el.scrollTop -= reach;
+      thread.dataset.foldCut = String(reach);
+      const lift = headAt - rootRow.getBoundingClientRect().top;
+      const base = el.scrollTop;
+      const t0 = performance.now();
+      const bring = () => {
+        const p = Math.min(1, (performance.now() - t0) / THREAD_MOTION_MS);
+        el.scrollTop = base - lift * (1 - (1 - p) ** 3);
+        if (p < 1) raf = requestAnimationFrame(bring);
       };
-      raf = requestAnimationFrame(hold);
-      return () => cancelAnimationFrame(raf);
+      if (lift > 0.5) raf = requestAnimationFrame(bring);
+      return stop;
     }
+    if (!anchor.node) return undefined;
     const node = anchor.node.isConnected
       ? anchor.node
       : el.querySelector(`[data-thread-root="${anchor.seq}"] [data-testid=room-thread-inline-fold]`) ||
@@ -2208,12 +2460,18 @@ const RoomView = ({ room, active }) => {
     return { start, end: end === undefined || end < start ? railMessages.length - 1 : end };
   }, [readLanding, room?.room_id, railIndexByKey, railMessages.length]);
   const [threadRootsOff] = useState(createThreadRootsOff);
+  /* A long open thread, read from inside (#484): which thread runs past
+     the composer now; the composer writes to it (below). */
+  const [threadDock] = useState(createThreadDock);
+  const dockedSeq = useThreadDocked(threadDock);
   const reacting = useMemo(
     () =>
       ownerId
         ? {
             ownerId,
+            roomId: room?.room_id || null,
             threadRootsOff,
+            threadDock,
             membersById,
             onReact,
             onOpenPicker,
@@ -2227,7 +2485,7 @@ const RoomView = ({ room, active }) => {
             onClosePoll: feed.closePoll,
           }
         : null,
-    [ownerId, threadRootsOff, membersById, onReact, onOpenPicker, onQuote, onJump, onOpenThread, onToggleThread, showTopic, feed.vote, feed.closePoll],
+    [ownerId, room?.room_id, threadRootsOff, threadDock, membersById, onReact, onOpenPicker, onQuote, onJump, onOpenThread, onToggleThread, showTopic, feed.vote, feed.closePoll],
   );
   /* Each open thread has a field of its own, with its own quotes: quoting
      an agent in a thread answers it there and wakes it (#484). A field
@@ -2240,6 +2498,48 @@ const RoomView = ({ room, active }) => {
       if (fields.get(seq) === field) fields.delete(seq);
     };
   }, []);
+  /* The composer's addressee: the thread running past it, else the room.
+     Each keeps its own draft. While its text field has the focus and text
+     in it, the addressee holds: what is being typed never changes hands
+     under the cursor (an empty field follows the scroll). */
+  const [heldTarget, setHeldTarget] = useState(undefined);
+  useEffect(() => setHeldTarget(undefined), [room?.room_id]);
+  const composerTarget = heldTarget !== undefined ? heldTarget : dockedSeq;
+  const composerTargetRef = useRef(composerTarget);
+  composerTargetRef.current = composerTarget;
+  useEffect(() => {
+    if (heldTarget === undefined || heldTarget === dockedSeq) return;
+    const text = composerRef.current?.querySelector('[data-testid="room-composer"] textarea')?.value || "";
+    if (!text.trim()) setHeldTarget(dockedSeq);
+  }, [heldTarget, dockedSeq]);
+  useEffect(() => {
+    threadDock.setTarget(composerTarget);
+    // A thread's field had the focus as it went under: the composer takes it.
+    if (composerTarget != null && threadDock.takeFocusPass()) {
+      requestAnimationFrame(() => {
+        const field = composerRef.current?.querySelector('[data-testid="room-composer"] textarea');
+        if (!field) return;
+        field.focus();
+        field.setSelectionRange?.(field.value.length, field.value.length);
+      });
+    }
+  }, [threadDock, composerTarget]);
+  const [targetQuotes, setTargetQuotes] = useDraftQuotes(roomDraftKey(room?.room_id, composerTarget ?? undefined));
+  const targetQuotesRef = useRef(targetQuotes);
+  targetQuotesRef.current = targetQuotes;
+  /* Writing to a thread, the composer is that thread's field: a quote in
+     the thread lands here, as it would in the field at the thread's end. */
+  useEffect(() => {
+    if (composerTarget == null) return undefined;
+    return registerThreadField(composerTarget, { quotesRef: targetQuotesRef, setQuotes: setTargetQuotes, boxRef: composerRef });
+  }, [composerTarget, registerThreadField, setTargetQuotes]);
+  const composerRoot = composerTarget == null ? null : items.find((i) => i.seq === composerTarget) || null;
+  const onComposerFocus = (e) => {
+    if (e.target.tagName === "TEXTAREA") setHeldTarget(composerTargetRef.current);
+  };
+  const onComposerBlur = (e) => {
+    if (e.target.tagName === "TEXTAREA") setHeldTarget(undefined);
+  };
   const onThreadQuote = useCallback(
     (rootSeq, item) => {
       const field = threadFieldsRef.current.get(rootSeq);
@@ -2311,6 +2611,7 @@ const RoomView = ({ room, active }) => {
     const open = openThreads.has(item.seq);
     return {
       open,
+      folding: !open && foldingThreads.has(item.seq),
       replies,
       pollsBySeq,
       renderReply: (reply) => renderRow(reply, threadReactingFor(item.seq), false),
@@ -2500,6 +2801,7 @@ const RoomView = ({ room, active }) => {
             /* Room under the last message for its reactions and their
                add action, clear of the composer. */
             padding: `48px ${RIGHT_PADDING} ${composerHeight + 48}px ${SIDE_PADDING}px`,
+            "--room-bottom-pad": `${composerHeight + 48}px`,
           }}
         >
           <div
@@ -2549,6 +2851,8 @@ const RoomView = ({ room, active }) => {
       <div
         ref={composerRef}
         style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: Z.CONTENT_RAISED }}
+        onFocus={onComposerFocus}
+        onBlur={onComposerBlur}
       >
         <div
           aria-hidden
@@ -2561,7 +2865,7 @@ const RoomView = ({ room, active }) => {
             }) 0px, var(--ob-background, ${c.isDark ? "rgb(18,18,18)" : "rgb(255,255,255)"}) 44px, transparent 100%)`,
           }}
         />
-        <div style={{ position: "relative" }}>
+        <div data-testid="room-composer-band" data-thread-target={composerTarget ?? undefined} style={{ position: "relative" }}>
           {feed.error && (
             <div style={{ fontSize: 12, color: statusColor("bad", c.isDark), textAlign: "center", padding: "0 24px 6px" }}>
               {t("rooms.error.load")} {feed.error.message || ""}
@@ -2581,11 +2885,24 @@ const RoomView = ({ room, active }) => {
             members={feed.members}
             topics={feed.topics}
             tagWith={shownTopic?.name || null}
-            onSend={onSend}
+            /* To a thread, a send stays where the reader is. */
+            onSend={composerTarget == null ? onSend : (draft) => feed.send(draft)}
             disabled={!feed.loaded}
-            quotes={quotes}
-            onQuotesChange={onQuotesChange}
-            notice={quoteNoticeAt == null ? quoteNotice : ""}
+            quotes={composerTarget == null ? quotes : targetQuotes}
+            onQuotesChange={composerTarget == null ? onQuotesChange : (next) => {
+              setTargetQuotes(next);
+              clearQuoteNotice();
+            }}
+            notice={quoteNoticeAt === composerTarget ? quoteNotice : ""}
+            placeholder={composerTarget == null ? null : t("rooms.thread.placeholder")}
+            threadRoot={composerTarget}
+            footer={
+              composerRoot ? (
+                <ComposerThreadLine root={composerRoot} />
+              ) : null
+            }
+            extraAction={composerThreads.action}
+            extraPanel={composerThreads.panel}
           />
         </div>
       </div>

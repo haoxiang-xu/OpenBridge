@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Z } from "../../BUILTIN_COMPONENTs/layer/z_layers";
 import useReducedMotion from "../../BUILTIN_COMPONENTs/mini_react/use_reduced_motion";
 import Icon from "../../BUILTIN_COMPONENTs/icon/icon";
@@ -21,9 +21,11 @@ import { MESSAGE_MENU_HEIGHT, MessageActionButton } from "./room_message_actions
    the room. The thread opens in place, under its root. Closed, it is one
    line under the root (who, how many, the latest reply), plus a row for
    anything in it that waits on the owner. Open, the replies hang off a
-   rail from the root's avatar, the long middle folds away, and a field at
-   the end replies in place. Radii are the shared tiers only: CONTROL_RADIUS
-   for rows, REGION_RADIUS for the rail's elbow, a pill for bars and faces. */
+   rail from the root's avatar and a field at the end replies in place.
+   Open and longer than the view, the root rides at the top as one line
+   once it has gone up, and the field docks at the foot of the view. Radii
+   are the shared tiers only: CONTROL_RADIUS for rows, REGION_RADIUS for
+   the rail's elbow, a pill for bars and faces. */
 
 /* The root's avatar column: 30px avatar + 10px gap. The rail runs down its
    middle; replies start where the root's text starts. */
@@ -267,8 +269,8 @@ const WaitRow = ({ item, c, t, onOpen }) => {
 };
 
 /* The line that stands for the whole thread while it is closed. Open, the
-   thread has no line of its own: its replies follow the root, and nothing
-   rides along as you scroll. */
+   thread has no line of its own: its replies follow the root (and, once the
+   root has gone up, its sticky head stands for it). */
 const FoldLine = ({ participantIds, replies, membersById, onToggle, c, t }) => {
   const last = replies[replies.length - 1];
   const [hover, setHover] = useState(false);
@@ -398,14 +400,25 @@ const useThreadMotion = (open) => {
       return target ? target.getBoundingClientRect().height : 0;
     };
     let raf = 0;
-    const finish = () => {
+    const finish = (fromFrame = false) => {
       cancelAnimationFrame(raf);
       el.style.height = "";
       el.style.overflow = "";
-      if (body) body.style.opacity = "";
+      if (body) {
+        body.style.opacity = "";
+        body.style.transform = "";
+      }
       delete el.dataset.moving;
+      delete el.dataset.foldCut;
+      delete el.dataset.foldHold;
       if (stop.current === finish) stop.current = null;
-      if (!open) setClosing(false);
+      /* From its last frame, what it folds to goes in now, not a
+         frame later: in between, the unpinned thread would stand at its
+         full open height, and the room holding its foot would jump. */
+      if (!open) {
+        if (fromFrame) flushSync(() => setClosing(false));
+        else setClosing(false);
+      }
     };
     stop.current = finish;
     if (Math.abs(natural() - start) < 1) {
@@ -419,11 +432,25 @@ const useThreadMotion = (open) => {
     const step = () => {
       const p = Math.min(1, (performance.now() - t0) / THREAD_MOTION_MS);
       if (p >= 1) {
-        finish();
+        finish(true);
         return;
       }
       const eased = 1 - (1 - p) ** 3;
-      el.style.height = `${start + (natural() - start) * eased}px`;
+      /* Folding from inside (#484), the room may first drop, unseen,
+         what lay above the view: the fold runs from what is left, and
+         what is in view stays where it was. Held by its foot, the thread
+         closes from the top instead, over replies that stay put. */
+      const cut = open ? 0 : Number(el.dataset.foldCut) || 0;
+      const byFoot = !open && el.dataset.foldHold === "foot";
+      const from = start - cut;
+      const height = from + (natural() - from) * eased;
+      /* Set each frame: the render that lays out what it folds to drops
+         the held style, overflow with it, and the replies would spill
+         over the room below while the thread closes. */
+      el.style.height = `${height}px`;
+      el.style.overflow = "hidden";
+      const shift = cut + (byFoot ? from - height : 0);
+      if (body && shift) body.style.transform = `translateY(${-shift}px)`;
       // Opening, what comes in fades up; folding, what goes fades down.
       if (body) body.style.opacity = String(open ? 0.3 + 0.7 * eased : 1 - 0.7 * eased);
       raf = requestAnimationFrame(step);
@@ -488,6 +515,245 @@ export const useWatchThreadRoot = (store, seq, ref, watching) => {
   }, [store, seq, ref, watching]);
 };
 
+/* A long open thread, read from inside (#484): once its root reaches the
+   top of the view it holds there, as one line, the way a page's nav bar
+   does, until the thread's end pushes it out; while the thread also runs
+   past the room's composer, that composer writes to the thread (its own
+   draft, marked as such), and the thread's field at its end steps aside.
+   One page scroll throughout: no scroll box inside the room. Per room:
+   which thread runs past the composer now, and which one the composer
+   writes to (the room holds that while its text is being typed). */
+export const createThreadDock = () => {
+  const docked = new Set();
+  const subs = new Set();
+  let target = null;
+  let passFocus = false;
+  const stuck = new Set();
+  const heads = new Map();
+  const notify = () => {
+    for (const fn of subs) fn();
+  };
+  return {
+    set: (seq, on) => {
+      if (docked.has(seq) === on) return;
+      if (on) docked.add(seq);
+      else docked.delete(seq);
+      notify();
+    },
+    docked: () => (docked.size ? docked.values().next().value : null),
+    /* Whose root has reached the top of the view and holds there. */
+    setStuck: (seq, on) => {
+      if (stuck.has(seq) === on) return;
+      if (on) stuck.add(seq);
+      else stuck.delete(seq);
+      notify();
+    },
+    stuck: (seq) => stuck.has(seq),
+    /* The node the thread's end moves its head with, as it pushes it out. */
+    setHead: (seq, node) => {
+      if (node) heads.set(seq, node);
+      else heads.delete(seq);
+    },
+    head: (seq) => heads.get(seq) || null,
+    setTarget: (seq) => {
+      const next = seq ?? null;
+      if (target === next) return;
+      target = next;
+      notify();
+    },
+    target: () => target,
+    /* A thread's field that had the focus as the thread went under the
+       composer hands it on: the composer takes it, with the same draft. */
+    passFocus: () => {
+      passFocus = true;
+    },
+    takeFocusPass: () => {
+      const had = passFocus;
+      passFocus = false;
+      return had;
+    },
+    subscribe: (fn) => {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+  };
+};
+const none = () => null;
+/* The thread running past the room's composer now, or null. */
+export const useThreadDocked = (dock) => useSyncExternalStore(dock ? dock.subscribe : noSubscribe, dock ? dock.docked : none);
+/* The thread the room's composer writes to, or null for the room. */
+const useThreadComposerTarget = (dock) => useSyncExternalStore(dock ? dock.subscribe : noSubscribe, dock ? dock.target : none);
+
+/* The head sits under the app's top bar. Sticky offsets count from inside
+   the transcript's padding (48 on top), so it is corrected. The composer's
+   band is the transcript's bottom padding less 48 (--room-bottom-pad). */
+const TRANSCRIPT_PAD_TOP = 48;
+/* Where a stuck root's bar sits: the top of the room's view, plus this. */
+export const THREAD_HEAD_TOP = 24;
+const HEAD_TOP = THREAD_HEAD_TOP;
+const STICK_TOP = HEAD_TOP - TRANSCRIPT_PAD_TOP;
+/* The head's line: the root's own avatar (30) and name line, so as it
+   holds, the root's header seems simply to stay. */
+const HEAD_H = 30;
+
+const scrollHostOf = (node) => node?.closest?.("[data-testid=room-transcript]") || null;
+
+const bandColor = (c) => `var(--ob-background, ${c.isDark ? "rgb(18,18,18)" : "rgb(255,255,255)"})`;
+
+/* The root's head (#484): first in the root's own row, sticky, so it holds
+   at the top from the moment the root's header line gets there, and the
+   root's text and its thread scroll on under it. It shows only while it
+   holds: at that moment it lies over the root's own header, avatar on
+   avatar, so nothing appears or jumps; it just stays. However long the
+   root, the head is its one line. Pressing it goes back to the root; the
+   thread's end, coming up, pushes it out (through `dock.head`). */
+export const ThreadHead = ({ root, count, dock, onCollapse }) => {
+  const c = useRoomPalette();
+  const { t } = useTranslation();
+  const [hot, setHot] = useState(false);
+  const pushRef = useRef(null);
+  const seq = root?.seq;
+  const shown = useSyncExternalStore(
+    dock ? dock.subscribe : noSubscribe,
+    () => Boolean(dock && seq != null && dock.stuck(seq)),
+  );
+  useEffect(() => {
+    if (!dock || seq == null) return undefined;
+    dock.setHead(seq, pushRef.current);
+    return () => dock.setHead(seq, null);
+  }, [dock, seq]);
+  if (!root) return null;
+  return (
+    <div
+      data-testid="room-thread-sticky-head"
+      data-shown={shown ? "true" : "false"}
+      aria-hidden={!shown}
+      inert={shown ? undefined : true}
+      /* No height in the row: it takes no room from the root under it. */
+      style={{ position: "sticky", top: STICK_TOP, zIndex: 4, height: 0, alignSelf: "stretch" }}
+    >
+      <div
+        ref={pushRef}
+        data-testid="room-thread-sticky-push"
+        style={{ position: "absolute", left: 0, right: 0, top: 0, visibility: shown ? "visible" : "hidden" }}
+      >
+        {/* The band: solid up through the top bar and under the line,
+            then a short fade, so what scrolls on passes under it as it
+            passes under the composer. */}
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            left: -24,
+            right: -24,
+            top: -HEAD_TOP - 20,
+            height: HEAD_TOP + 20 + HEAD_H + 8 + 16,
+            background: `linear-gradient(to bottom, ${bandColor(c)} ${HEAD_TOP + 20 + HEAD_H + 8}px, transparent 100%)`,
+            pointerEvents: "none",
+          }}
+        />
+        {/* One control (#484): the root, as one line, folds its thread;
+            the fold lands the root at the top, which is where pressing
+            the root would have gone anyway. */}
+        <button
+          type="button"
+          data-testid="room-thread-sticky-collapse"
+          onClick={(e) => onCollapse(e.currentTarget)}
+          onMouseEnter={() => setHot(true)}
+          onMouseLeave={() => setHot(false)}
+          style={{
+            position: "relative",
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            height: HEAD_H,
+            padding: "0 8px 0 0",
+            border: "none",
+            borderRadius: CONTROL_RADIUS,
+            background: hot ? c.bubble : "transparent",
+            color: c.text,
+            fontFamily: c.font,
+            fontSize: 13,
+            textAlign: "left",
+            cursor: "pointer",
+          }}
+        >
+          <RoomAvatar member={root.sender} size={30} dot={false} />
+          <span style={{ fontWeight: 500, flexShrink: 0 }}>{root.isOwner ? t("rooms.quote.you") : root.senderName}</span>
+          <span style={{ flex: 1, minWidth: 0, color: c.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <RoomRichText text={firstLine(root.text)} mentionNames={root.mentionNames || []} quietNames={root.quietNames || []} />
+          </span>
+          <span style={{ color: c.accent, fontSize: 12.5, fontWeight: 500, flexShrink: 0 }}>{replyCount(t, count)}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 6, flexShrink: 0, color: hot ? c.text : c.muted, fontSize: 12.5 }}>
+            {t("rooms.thread_inline.collapse")}
+            <Icon src="arrow_up" style={{ width: 12, height: 12 }} color={hot ? c.text : c.muted} />
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/* While the thread is open: whether its root's row has reached the top of
+   the view (its head holds there), whether, held, the thread also runs past
+   the room's composer (its field, at its end, at or under the composer's
+   band), and how far the field, back near the top, pushes the head up.
+   Read on scroll and resize, one frame at a time; only `docked` is state. */
+export const useThreadDocking = ({ rootSeq, active, dock, rowRef, endRef }) => {
+  const [docked, setDocked] = useState(false);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const end = endRef.current;
+    const host = scrollHostOf(row);
+    const rootRow = row?.closest?.("[data-seq]") || null;
+    if (!active || !row || !end || !host || !dock) {
+      setDocked(false);
+      return undefined;
+    }
+    let raf = 0;
+    let pushed = null;
+    const check = () => {
+      raf = 0;
+      const rowRect = row.getBoundingClientRect();
+      const hostRect = host.getBoundingClientRect();
+      // A view not laid out (no height) holds and runs past nothing.
+      const laidOut = hostRect.height > 0;
+      const stuck = laidOut && Boolean(rootRow) && rootRow.getBoundingClientRect().top <= hostRect.top + HEAD_TOP + 0.5;
+      const pad = parseFloat(host.style.getPropertyValue("--room-bottom-pad")) || 208;
+      const composerTop = hostRect.bottom - (pad - TRANSCRIPT_PAD_TOP);
+      const on = stuck && rowRect.top > composerTop - 8;
+      if (on && dock.docked() !== rootSeq && row.contains(document.activeElement)) dock.passFocus();
+      dock.setStuck(rootSeq, stuck);
+      setDocked(on);
+      dock.set(rootSeq, on);
+      const headFoot = hostRect.top + HEAD_TOP + HEAD_H + 18;
+      const push = stuck ? Math.min(0, rowRect.top - headFoot) : 0;
+      const head = dock.head(rootSeq);
+      if (head) head.style.transform = push ? `translateY(${push}px)` : "";
+      pushed = head;
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    host.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    resize?.observe(host);
+    return () => {
+      cancelAnimationFrame(raf);
+      host.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      resize?.disconnect();
+      if (pushed) pushed.style.transform = "";
+      dock.setStuck(rootSeq, false);
+      dock.set(rootSeq, false);
+    };
+  }, [rootSeq, active, dock, rowRef, endRef]);
+  return docked;
+};
+
 export const InlineThread = (props) => {
   const { rootSeq, replies, open } = props;
   const { ref, measureRef, pin, closing } = useThreadMotion(open);
@@ -523,9 +789,16 @@ const ThreadBody = ({
   composer,
   railTop = 36,
   lit = false,
+  root = null,
+  dock = null,
 }) => {
   const c = useRoomPalette();
   const { t } = useTranslation();
+  const rowRef = useRef(null);
+  const endRef = useRef(null);
+  const docked = useThreadDocking({ rootSeq, active: Boolean(open && root), dock, rowRef, endRef });
+  // The room's composer writes here now: this field steps aside, its draft with it.
+  const elsewhere = useThreadComposerTarget(dock) === rootSeq;
   const participantIds = [...new Set(replies.map((r) => r.senderId).filter(Boolean))];
   const waits = replies.filter((r) => waitsOnOwner(r, { ownerId, pollsBySeq }));
   if (!open) {
@@ -552,9 +825,24 @@ const ThreadBody = ({
       )}
       {/* The room's own composer, one line: the same voice input, emoji
           and @ menu as the room's, its own draft per thread. */}
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 10 }}>
+      <div
+        ref={rowRef}
+        data-testid="room-thread-inline-reply-row"
+        data-docked={docked ? "true" : "false"}
+        style={{ display: "flex", alignItems: "flex-end", gap: 10 }}
+      >
         <div data-testid="room-thread-inline-reply" style={{ flex: 1, minWidth: 0, maxWidth: 560, minHeight: COMPOSER_H }}>
-          {composer}
+          {elsewhere ? (
+            <div
+              data-testid="room-thread-inline-reply-elsewhere"
+              style={{ height: COMPOSER_H, display: "flex", alignItems: "center", gap: 6, paddingLeft: 4, color: c.muted, fontFamily: c.font, fontSize: 12.5 }}
+            >
+              <Icon src="arrow_down" style={{ width: 12, height: 12 }} color={c.muted} />
+              {t("rooms.thread_inline.replying")}
+            </div>
+          ) : (
+            composer
+          )}
         </div>
         {/* Done here: the end of the thread folds it too, beside where you
             just read and wrote, without going back up to its line. Text,
@@ -588,6 +876,7 @@ const ThreadBody = ({
           <Icon src="arrow_up" style={{ width: 12, height: 12 }} color={c.muted} />
         </button>
       </div>
+      <div ref={endRef} data-testid="room-thread-inline-end" aria-hidden style={{ height: 0, marginTop: -14 }} />
     </div>
   );
 };

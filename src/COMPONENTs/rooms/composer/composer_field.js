@@ -38,6 +38,15 @@ const ComposerField = ({
   /* One line with no room around or under it: a thread's field, inline
      (#484). Drops the outer padding and the disclaimer's reserved line. */
   compact = false,
+  /* The disclaimer's line kept with no disclaimer to show, so the field
+     sits at one height. A room's composer drops it while the thread line
+     takes its place under the field (#484). */
+  reserveDisclaimerLine = !compact,
+  /* A chat room (#484) puts one more round action before the emoji button
+     (a function of the action colour) and its panel where the emoji
+     picker opens. */
+  extraAction = null,
+  extraPanel = null,
 }) => {
   const { t } = useTranslation();
   const { theme, onThemeMode } = useContext(ConfigContext);
@@ -340,6 +349,7 @@ const ComposerField = ({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
+          {extraPanel}
           {(emojiOpen || emojiMounted) && (
             <EmojiPickerPanel
               open={emojiOpen}
@@ -420,12 +430,16 @@ const ComposerField = ({
                  side (margin -6); the 6px padding gives the field the
                  button's true size back. */
               <div style={{ display: "flex", alignItems: "center" }}>
+                {typeof extraAction === "function" ? extraAction(color) : extraAction}
                 <EmojiPickerToggle
                   open={emojiOpen}
                   onToggle={toggleEmoji}
                   label={t("emoji.button")}
                   color={color}
-                  style={{ marginRight: 12 }}
+                  /* Every glyph gap in this row (thread to emoji, emoji to
+                     mic, mic to the send circle; a badge not counted) is
+                     the same, so the emoji only keeps a small margin. */
+                  style={{ marginRight: 3.5 }}
                 />
                 <div style={{ padding: 6 }}>
                   <InputActionButtons
@@ -461,10 +475,10 @@ const ComposerField = ({
           />
         </div>
 
-        {/* The disclaimer's line is always kept, so the composer sits at the
-            same height whether or not there is an error to show; a compact
-            field shows it only when there is one. */}
-        {(disclaimer || !compact) && (
+        {/* The disclaimer's line is kept (reserveDisclaimerLine), so the
+            composer sits at the same height whether or not there is an
+            error to show; otherwise it shows only when there is one. */}
+        {(disclaimer || reserveDisclaimerLine) && (
         <div
           style={{
             textAlign: "center",

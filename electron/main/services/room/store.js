@@ -428,6 +428,9 @@ const createRoomStore = ({
     /* The topic a progress node or a meeting is about. */
     ["progress_nodes", "topic_id"],
     ["meetings", "topic_id"],
+    /* The owner's "act on my @" switch (#655): "1" lets a run OpenBridge starts
+       for the owner's own @ act within the session's saved permissions. */
+    ["agents", "act_on_owner"],
   ]) {
     if (!hasColumn(table, column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
   }
@@ -797,6 +800,7 @@ const createRoomStore = ({
           avatar: agentFace(row),
           platform: row.platform ?? null,
           auto_update: row.auto_update === "1",
+          act_on_owner: row.act_on_owner === "1",
           created_at: row.created_at,
         }
       : null;
@@ -1129,12 +1133,19 @@ const createRoomStore = ({
      Each room logs member.updated, so agents read the new name there. */
   const updateAgent = (agentId, input) => {
     const agent = requireAgent(agentId);
-    v.closedObject(input, "agent update", ["avatar", "display_name", "auto_update"]);
-    if (input.avatar === undefined && input.display_name === undefined && input.auto_update === undefined) {
+    v.closedObject(input, "agent update", ["avatar", "display_name", "auto_update", "act_on_owner"]);
+    if (
+      input.avatar === undefined &&
+      input.display_name === undefined &&
+      input.auto_update === undefined &&
+      input.act_on_owner === undefined
+    ) {
       throw invalid("missing_field", "Nothing to update");
     }
-    if (input.auto_update !== undefined && typeof input.auto_update !== "boolean") {
-      throw invalid("invalid_field", "auto_update must be a boolean");
+    for (const flag of ["auto_update", "act_on_owner"]) {
+      if (input[flag] !== undefined && typeof input[flag] !== "boolean") {
+        throw invalid("invalid_field", `${flag} must be a boolean`);
+      }
     }
     const avatar =
       input.avatar === undefined || input.avatar === null
@@ -1162,6 +1173,13 @@ const createRoomStore = ({
         /* Turning it on (again) tells the agent afresh. */
         db.prepare("UPDATE agents SET auto_update = ?, skill_offered = NULL, updated_at = ? WHERE agent_id = ?").run(
           input.auto_update ? "1" : null,
+          at,
+          agent.agent_id,
+        );
+      }
+      if (input.act_on_owner !== undefined) {
+        db.prepare("UPDATE agents SET act_on_owner = ?, updated_at = ? WHERE agent_id = ?").run(
+          input.act_on_owner ? "1" : null,
           at,
           agent.agent_id,
         );
@@ -1772,6 +1790,7 @@ const createRoomStore = ({
         "blocks",
         "excerpt",
         "thread_root",
+        "thread_title",
         "attachments",
         "quotes",
         "topics",
@@ -1879,6 +1898,19 @@ const createRoomStore = ({
       }
       threadRoot = asked;
     }
+    /* A thread's short name (#484 BC-T3). Any reply in a thread may give
+       one; the latest that did names the thread (so it can be renamed).
+       One line, trimmed, at most THREAD_TITLE_CHARS; a room message has
+       no thread to name. */
+    let threadTitle = null;
+    if (input.thread_title !== undefined && input.thread_title !== null) {
+      if (threadRoot === null) {
+        throw invalid("invalid_field", "thread_title names a thread: send it with thread_root, or as a reply in a thread");
+      }
+      const raw = v.text(input.thread_title, "thread_title", { maxChars: v.LIMITS.THREAD_TITLE_CHARS });
+      if (/[\r\n\t]/.test(raw)) throw invalid("invalid_field", "thread_title must be one line");
+      threadTitle = raw.trim();
+    }
     /* A person quoting an agent marks that agent on the message (#484). The
        mark wakes nobody: the message reaches the agent like any other, and
        the agent's own check counts it as addressed to it, unless an @ or a
@@ -1901,6 +1933,8 @@ const createRoomStore = ({
     if (quotes.length) payload.quotes = quotes;
     // Only in a thread, and only on a quote of an agent: a plain message keeps its shape.
     if (threadRoot !== null) payload.thread_root = threadRoot;
+    // Only when sent, so a reply without one keeps its shape and digest.
+    if (threadTitle !== null) payload.thread_title = threadTitle;
     /* A task is the root of its team's thread (#645 BC-01): it lives in the
        room, never inside another thread. */
     if (kind === "task" && threadRoot !== null) {
@@ -2190,7 +2224,65 @@ const createRoomStore = ({
       else delete payload.blocks;
       return { ...event, payload };
     };
-    return { root_seq: rootSeq, messages: [root, ...replies].map(asNow), truncated: replies.length === v.LIMITS.THREAD_MESSAGES };
+    return {
+      root_seq: rootSeq,
+      title: threadTitleOf(room.room_id, rootSeq),
+      messages: [root, ...replies].map(asNow),
+      truncated: replies.length === v.LIMITS.THREAD_MESSAGES,
+    };
+  };
+
+  /* A thread's name now (#484 BC-T3/T4): the latest of a reply's
+     thread_title and the owner's thread.renamed, by seq; null if neither. */
+  const threadTitleOf = (roomId, rootSeq) => {
+    const row = db
+      .prepare(
+        `SELECT type, payload FROM room_events
+          WHERE room_id = ?
+            AND ((type = 'message.posted' AND json_extract(payload, '$.thread_root') = ?
+                  AND json_extract(payload, '$.thread_title') IS NOT NULL)
+              OR (type = 'thread.renamed' AND json_extract(payload, '$.thread_root') = ?))
+          ORDER BY seq DESC LIMIT 1`,
+      )
+      .get(roomId, rootSeq, rootSeq);
+    if (!row) return null;
+    const payload = JSON.parse(row.payload);
+    return row.type === "thread.renamed" ? payload.title : payload.thread_title;
+  };
+
+  /* The owner names a thread (#484 BC-T4), so a thread an older agent or
+     the owner opened has a name too, and a poor one can be fixed. Only the
+     room's owner (agents name threads with a reply's thread_title). The
+     root is a room message; the name follows thread_title's rules. A name
+     equal to the current one changes nothing. */
+  const renameThread = (roomId, memberId, input) => {
+    const room = requireRoom(roomId);
+    const member = requireActiveMember(room.room_id, memberId);
+    if (member.member_id !== room.owner_member_id) {
+      throw forbidden("not_room_owner", "Only the room's owner can rename a thread");
+    }
+    v.closedObject(input, "thread", ["seq", "title"], ["seq", "title"]);
+    const rootSeq = v.integer(input.seq, "seq", { min: 1 });
+    const raw = v.text(input.title, "title", { maxChars: v.LIMITS.THREAD_TITLE_CHARS });
+    if (/[\r\n\t]/.test(raw)) throw invalid("invalid_field", "title must be one line");
+    const title = raw.trim();
+    let changed = false;
+    writeTx(room.room_id, () => {
+      const root = db
+        .prepare("SELECT payload FROM room_events WHERE room_id = ? AND seq = ? AND type = 'message.posted'")
+        .get(room.room_id, rootSeq);
+      if (!root || Number.isInteger(JSON.parse(root.payload).thread_root)) {
+        throw invalid("invalid_field", "seq must name a room message");
+      }
+      if (threadTitleOf(room.room_id, rootSeq) === title) return;
+      appendEvent(room.room_id, {
+        type: "thread.renamed",
+        sender: member.member_id,
+        payload: { thread_root: rootSeq, title },
+      });
+      changed = true;
+    });
+    return { changed, thread: { root_seq: rootSeq, title: threadTitleOf(room.room_id, rootSeq) } };
   };
 
   /* Message search (#592): room messages, as they read now (after their
@@ -3080,13 +3172,81 @@ const createRoomStore = ({
       )
       .all(room.room_id)
       .filter((seat) => mentions.includes(seat.member_id) && seat.member_id !== event.sender_member_id)
-      .map((seat) => ({ room_id: room.room_id, member_id: seat.member_id, agent_id: seat.agent_id }));
+      .map((seat) => ({
+        room_id: room.room_id,
+        member_id: seat.member_id,
+        agent_id: seat.agent_id,
+        /* The owner's own @ (#655): the sender is the seat OpenBridge gave the
+           owner, never anything a message says. */
+        from_owner: event.sender_member_id === room.owner_member_id,
+      }));
+  };
+
+  /* Whether the owner lets a run OpenBridge starts for the owner's own @ act
+     on it (#655, B), not only answer. Off unless the owner turned it on. */
+  const ownerMayAct = (agentId) => {
+    const row = agentRow(agentId);
+    return Boolean(row && row.status === "active" && row.act_on_owner === "1");
+  };
+
+  /* A card an agent posted to say "this needs my own session" (#655, A):
+     a "waiting" message whose wait block is about "session", still
+     waiting, from an active agent seat. What the owner's reopen acts on;
+     anything else is refused here. */
+  const sessionCard = (roomId, seq) => {
+    const room = requireRoom(roomId);
+    const at = v.integer(seq, "seq", { min: 1 });
+    const row = db
+      .prepare("SELECT * FROM room_events WHERE room_id = ? AND seq = ? AND type = 'message.posted'")
+      .get(room.room_id, at);
+    const posted = row ? JSON.parse(row.payload) : {};
+    // As it reads now: the latest edit carries the card's whole state.
+    const edit = row
+      ? db
+          .prepare(
+            `SELECT payload FROM room_events WHERE room_id = ? AND type = 'message.edited'
+                AND json_extract(payload, '$.target_seq') = ? ORDER BY seq DESC LIMIT 1`,
+          )
+          .get(room.room_id, at)
+      : null;
+    const payload = edit ? { ...posted, ...JSON.parse(edit.payload) } : posted;
+    const block = posted.kind === "waiting" && Array.isArray(payload.blocks)
+      ? payload.blocks.find((b) => b && b.type === "wait")
+      : null;
+    if (!block || block.about !== "session") {
+      throw notFound("no_session_card", "There is no session card at this seq");
+    }
+    const member = row.sender_member_id ? memberRow(room.room_id, row.sender_member_id) : null;
+    if (!member || member.kind !== "agent" || member.status !== "active" || !member.agent_id) {
+      throw notFound("no_session_card", "The agent that posted this card is no longer in the room");
+    }
+    return {
+      room_id: room.room_id,
+      room_name: room.name,
+      seq: at,
+      agent_id: member.agent_id,
+      member_id: member.member_id,
+      text: typeof payload.text === "string" ? payload.text : "",
+      answered: block.state === "answered",
+    };
   };
 
   /* OpenBridge gave up on an @ (PuPu #629 BC-01): one `mention.unanswered` in the
      room, from nobody, addressed to the @'s sender. Closed payload; a
      second report of the same (message, member) writes nothing. */
-  const UNANSWERED_REASONS = ["not_registered", "no_binary", "cwd_missing", "rate_limited", "failed", "no_answer"];
+  // #655: no_network (a Codex thread that cannot reach the Bridge),
+  // in_codex_app (a thread the Codex app holds, which OpenBridge queues nothing
+  // into). The renderer still reads queued, which an earlier build wrote.
+  const UNANSWERED_REASONS = [
+    "not_registered",
+    "no_binary",
+    "cwd_missing",
+    "rate_limited",
+    "failed",
+    "no_answer",
+    "no_network",
+    "in_codex_app",
+  ];
   const reportUnanswered = (roomId, input) => {
     v.closedObject(input, "unanswered", ["member_id", "seq", "reason"], ["member_id", "seq", "reason"]);
     const room = requireRoom(roomId);
@@ -3191,6 +3351,7 @@ const createRoomStore = ({
     claim,
     mentionObliges,
     readThread,
+    renameThread,
     reportOnboarding,
     noteListening,
     listOnboarding,
@@ -3210,6 +3371,8 @@ const createRoomStore = ({
     noteFocusRun,
     noteWakeAttempt,
     wakeTargets,
+    ownerMayAct,
+    sessionCard,
     reportUnanswered,
     onAppend,
     ...progress,

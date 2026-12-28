@@ -29,6 +29,9 @@ const LIMITS = Object.freeze({
   QUOTES: 5,
   // Messages a thread read returns: the root and the latest replies (#484 BC-013).
   THREAD_MESSAGES: 100,
+  /* A thread's short name (#484 BC-T3): two to four words the owner finds
+     the thread by, in a 96px column of the composer's thread list. */
+  THREAD_TITLE_CHARS: 24,
   /* Files in a message (#588): how many, how big each, and how long a name
      may be on disk (bytes, below every common file system's 255). */
   ATTACHMENTS: 10,
@@ -179,7 +182,10 @@ const CHECK_STATES = Object.freeze(["todo", "doing", "done", "failed", "skipped"
 /* What a "waiting" message waits on in the agent's own app (#644, BC-03),
    and whether it still does. Only a message of kind "waiting" carries one,
    and the store checks that. */
-const WAIT_ABOUT = Object.freeze(["permission", "question", "plan", "input"]);
+/* "session" (#655, A): a run OpenBridge started could not do what it was asked
+   (it may only post, or a command was refused); the owner reopens the
+   agent's own session to finish it. */
+const WAIT_ABOUT = Object.freeze(["permission", "question", "plan", "input", "session"]);
 const WAIT_STATES = Object.freeze(["waiting", "answered"]);
 const WAIT_TOOL_CHARS = 64;
 /* A poll's options (#647, BC-P1): what the room votes on. The question is

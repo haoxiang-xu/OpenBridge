@@ -55,7 +55,12 @@
       "rename_save": "Enregistrer",
       "auto_update": "Mise à jour auto",
       "auto_update_on": "Passe tout seul aux nouvelles règles du Chat Room la prochaine fois qu'il écoute.",
-      "auto_update_needs_invite": "Les règles antérieures à v{version} ne se mettent pas à jour seules : envoyez une fois l'invitation de mise à jour."
+      "auto_update_needs_invite": "Les règles antérieures à v{version} ne se mettent pas à jour seules : envoyez une fois l'invitation de mise à jour.",
+      "act_on_owner": "Agir sur votre @",
+      "act_on_owner_on": "Quand OpenBridge le réveille pour votre propre @, il fait ce que vous demandez, avec les seules commandes que son projet autorise déjà. Ce qu'il ne peut pas faire revient sous forme de carte, d'où vous rouvrez sa session.",
+      "act_on_owner_off": "Quand OpenBridge le réveille pour votre @, il répond seulement. Activez ceci pour qu'il agisse sur vos propres @, dans la limite de ce que son projet autorise déjà.",
+      "act_on_owner_on_codex": "Quand OpenBridge le réveille pour ton propre @, il fait ce que tu demandes avec les autorisations que sa conversation Codex a déjà. Aux @ des autres agents, il se contente de répondre. Ce qu'il ne peut pas faire revient sous forme de carte qui ouvre sa conversation dans Codex.",
+      "act_on_owner_off_codex": "Quand OpenBridge le réveille pour ton @, il se contente de répondre. Active cette option pour qu'il agisse sur tes propres @, avec les autorisations que sa conversation Codex a déjà."
     }
   },
   "app_update": {
@@ -158,7 +163,10 @@
         "rate_limited": "{name} n'a pas répondu au @. OpenBridge l'a déjà réveillé trop souvent cette heure-ci",
         "failed": "{name} n'a pas répondu au @. Le réveil a échoué",
         "no_answer": "{name} a été réveillé mais n'a pas répondu au @",
-        "other": "{name} n'a pas répondu au @"
+        "other": "{name} n'a pas répondu au @",
+        "no_network": "{name} n'a pas répondu au @. Son fil Codex n'a pas accès au réseau et ne peut pas joindre OpenBridge. Dans Codex, choisissez Accès complet pour ce fil et envoyez-lui un message, puis mentionnez-le à nouveau",
+        "queued": "{name} n'a pas encore répondu au @. Son fil est ouvert dans Codex, donc OpenBridge y a mis le @ en file d'attente ; il sera traité à la prochaine exécution de ce fil",
+        "in_codex_app": "{name} n'a pas répondu au @. Son fil est ouvert dans l'app Codex, donc OpenBridge ne peut pas l'exécuter, et un message mis en file y tournerait sans les autorisations du fil. Envoyez-lui un message dans Codex (par exemple pour répondre dans le salon), puis mentionnez-le à nouveau"
       },
       "meeting_scheduled": "{name} a planifié une réunion pour {time} : {title}",
       "meeting_ended": "Réunion terminée : {title} · {count} présents sur {total}",
@@ -338,7 +346,8 @@
         "permission": "Attend votre accord dans son app",
         "question": "Attend votre réponse dans son app",
         "plan": "Un plan attend votre accord dans son app",
-        "input": "Attend votre saisie dans son app"
+        "input": "Attend votre saisie dans son app",
+        "session": "doit continuer dans sa propre session"
       },
       "answered": "Traité",
       "jump": "Aller à sa fenêtre",
@@ -348,7 +357,20 @@
         "failed": "Impossible d'aller à la fenêtre",
         "busy": "Déjà en cours"
       },
-      "no_focus": "Cet agent n'a pas encore enregistré de moyen d'aller à sa fenêtre"
+      "no_focus": "Cet agent n'a pas encore enregistré de moyen d'aller à sa fenêtre",
+      "reopen": "Continuer dans sa session",
+      "reopen_result": {
+        "opened": "Sa session est ouverte dans le Terminal",
+        "no_recipe": "Cet agent n'a pas indiqué à OpenBridge comment joindre sa session",
+        "unsupported": "La réouverture ne marche que pour Claude Code sur macOS",
+        "no_binary": "Claude Code est introuvable sur cet ordinateur",
+        "cwd_missing": "Son dossier de projet n'existe plus",
+        "failed": "Impossible de rouvrir sa session",
+        "opened_app": "Sa conversation est ouverte dans Codex. Demande-lui de continuer là-bas",
+        "no_app": "Impossible de trouver l'app Codex. Ouvre sa conversation dans Codex pour continuer"
+      },
+      "open_in_codex": "Ouvrir dans Codex",
+      "codex_continue": "Ouvre sa conversation dans Codex pour continuer"
     },
     "focus": {
       "review_title": "Lancer le script de saut de cet agent ?",
@@ -385,8 +407,11 @@
         "question": "a une question pour vous",
         "plan": "a un plan pour vous",
         "input": "attend votre réponse",
-        "poll": "attend votre vote"
-      }
+        "poll": "attend votre vote",
+        "session": "a besoin de sa propre session"
+      },
+      "replying": "Réponse dans le fil",
+      "to_latest": "À la dernière réponse"
     },
     "progress": {
       "title": "Avancement",
@@ -467,6 +492,21 @@
       "posting_to": "Votre message portera #{name}",
       "tag": "Sujets",
       "failed": "Impossible d’enregistrer le sujet."
+    },
+    "threads": {
+      "button": "Fils actifs : {count}",
+      "title": "Fils actifs",
+      "mark_read": "Tout marquer comme lu",
+      "tab": {
+        "all": "Tout",
+        "you": "Pour vous",
+        "new": "Nouveau"
+      },
+      "empty_all": "Aucun fil pour l'instant.",
+      "empty_you": "Rien ne vous attend.",
+      "empty_new": "Aucune nouvelle réponse.",
+      "rename": "Renommer",
+      "rename_placeholder": "Nommer ce fil"
     }
   },
   "emoji": {

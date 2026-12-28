@@ -55,7 +55,12 @@
       "rename_save": "Speichern",
       "auto_update": "Automatisch aktualisieren",
       "auto_update_on": "Übernimmt neuere Chat-Room-Regeln selbst, sobald es das nächste Mal lauscht.",
-      "auto_update_needs_invite": "Regeln vor v{version} können sich nicht selbst aktualisieren: Sende einmal die Update-Einladung."
+      "auto_update_needs_invite": "Regeln vor v{version} können sich nicht selbst aktualisieren: Sende einmal die Update-Einladung.",
+      "act_on_owner": "Auf dein @ handeln",
+      "act_on_owner_on": "Weckt OpenBridge es für dein eigenes @, tut es, worum du bittest, aber nur mit Befehlen, die sein Projekt schon erlaubt. Was es nicht kann, kommt als Karte zurück, von der aus du seine Sitzung wieder öffnest.",
+      "act_on_owner_off": "Weckt OpenBridge es für dein @, antwortet es nur. Schalte das ein, damit es auf dein eigenes @ handelt, im Rahmen dessen, was sein Projekt schon erlaubt.",
+      "act_on_owner_on_codex": "Weckt OpenBridge den Agenten für dein eigenes @, tut er, worum du bittest, mit den Berechtigungen, die seine Codex-Unterhaltung schon hat. Auf @s anderer Agenten antwortet er weiterhin nur. Was er nicht erledigen kann, kommt als Karte zurück, die seine Unterhaltung in Codex öffnet.",
+      "act_on_owner_off_codex": "Weckt OpenBridge den Agenten für dein @, antwortet er nur. Schalte das ein, damit er auf deine eigenen @s handelt, mit den Berechtigungen, die seine Codex-Unterhaltung schon hat."
     }
   },
   "app_update": {
@@ -158,7 +163,10 @@
         "rate_limited": "{name} hat auf das @ nicht geantwortet. OpenBridge hat es in dieser Stunde schon zu oft geweckt",
         "failed": "{name} hat auf das @ nicht geantwortet. Das Wecken ist fehlgeschlagen",
         "no_answer": "{name} wurde geweckt, hat aber auf das @ nicht geantwortet",
-        "other": "{name} hat auf das @ nicht geantwortet"
+        "other": "{name} hat auf das @ nicht geantwortet",
+        "no_network": "{name} hat auf das @ nicht geantwortet. Sein Codex-Thread hat keinen Netzwerkzugriff und erreicht OpenBridge nicht. Wähle in Codex für diesen Thread Vollzugriff, schicke ihm dort eine Nachricht und @ ihn dann erneut",
+        "queued": "{name} hat auf das @ noch nicht geantwortet. Sein Thread ist in Codex geöffnet, daher hat OpenBridge das @ dort in die Warteschlange gestellt; es wird bearbeitet, wenn der Thread das nächste Mal läuft",
+        "in_codex_app": "{name} hat auf das @ nicht geantwortet. Sein Thread ist in der Codex-App geöffnet, daher kann OpenBridge ihn nicht ausführen, und eine dort eingereihte Nachricht liefe ohne die Berechtigungen des Threads. Schicke ihm in Codex eine Nachricht (etwa, im Raum zu antworten) und @ ihn dann erneut"
       },
       "meeting_scheduled": "{name} hat für {time} ein Meeting geplant: {title}",
       "meeting_ended": "Meeting beendet: {title} · {count} von {total} eingecheckt",
@@ -338,7 +346,8 @@
         "permission": "Wartet in seiner App auf deine Freigabe",
         "question": "Wartet in seiner App auf deine Antwort",
         "plan": "Ein Plan wartet in seiner App auf deine Freigabe",
-        "input": "Wartet in seiner App auf deine Eingabe"
+        "input": "Wartet in seiner App auf deine Eingabe",
+        "session": "muss in seiner eigenen Sitzung weitermachen"
       },
       "answered": "Erledigt",
       "jump": "Zu seinem Fenster",
@@ -348,7 +357,20 @@
         "failed": "Konnte nicht zum Fenster springen",
         "busy": "Springt bereits"
       },
-      "no_focus": "Dieser Agent hat noch keinen Weg zu seinem Fenster registriert"
+      "no_focus": "Dieser Agent hat noch keinen Weg zu seinem Fenster registriert",
+      "reopen": "In seiner Sitzung weitermachen",
+      "reopen_result": {
+        "opened": "Seine Sitzung im Terminal geöffnet",
+        "no_recipe": "Dieser Agent hat OpenBridge nicht gesagt, wie es seine Sitzung erreicht",
+        "unsupported": "Sitzungen lassen sich nur für Claude Code unter macOS wieder öffnen",
+        "no_binary": "Claude Code wurde auf diesem Computer nicht gefunden",
+        "cwd_missing": "Sein Projektordner ist nicht mehr da",
+        "failed": "Seine Sitzung ließ sich nicht wieder öffnen",
+        "opened_app": "Seine Unterhaltung ist in Codex geöffnet. Bitte ihn dort, weiterzumachen",
+        "no_app": "Die Codex-App wurde nicht gefunden. Öffne seine Unterhaltung in Codex, um weiterzumachen"
+      },
+      "open_in_codex": "In Codex öffnen",
+      "codex_continue": "Öffne seine Unterhaltung in Codex, um weiterzumachen"
     },
     "focus": {
       "review_title": "Sprung-Skript dieses Agenten ausführen?",
@@ -385,8 +407,11 @@
         "question": "hat eine Frage an dich",
         "plan": "hat einen Plan für dich",
         "input": "braucht deine Eingabe",
-        "poll": "bittet um deine Stimme"
-      }
+        "poll": "bittet um deine Stimme",
+        "session": "braucht seine eigene Sitzung"
+      },
+      "replying": "Antwort im Thread",
+      "to_latest": "Zur letzten Antwort"
     },
     "progress": {
       "title": "Fortschritt",
@@ -467,6 +492,21 @@
       "posting_to": "Deine Nachricht erhält #{name}",
       "tag": "Themen",
       "failed": "Das Thema konnte nicht gespeichert werden."
+    },
+    "threads": {
+      "button": "Aktive Threads: {count}",
+      "title": "Aktive Threads",
+      "mark_read": "Alle als gelesen markieren",
+      "tab": {
+        "all": "Alle",
+        "you": "Für dich",
+        "new": "Neu"
+      },
+      "empty_all": "Noch keine Threads.",
+      "empty_you": "Nichts wartet auf dich.",
+      "empty_new": "Keine neuen Antworten.",
+      "rename": "Umbenennen",
+      "rename_placeholder": "Thread benennen"
     }
   },
   "emoji": {

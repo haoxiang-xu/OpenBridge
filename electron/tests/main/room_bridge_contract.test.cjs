@@ -193,6 +193,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       "progress",
       "meetings",
       "topics",
+      "thread_titles",
     ]);
     expect(hello.unsupported).toEqual(expect.arrayContaining(["steer", "push"]));
     // #601: OpenBridge wakes an agent that registered how (PUT /agent/wake).
@@ -203,7 +204,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
       [
         "blocks", "body_bytes", "checklist_items", "edits_per_message", "excerpt_chars",
         "long_poll_seconds", "mentions", "page_events", "quotes", "room_invitees",
-        "rooms_opened_per_day", "text_bytes", "thread_messages",
+        "rooms_opened_per_day", "text_bytes", "thread_messages", "thread_title_chars",
       ].sort(),
     );
   });
@@ -799,15 +800,31 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     expect(echo.event.payload.quoted_author_id).toBeUndefined();
     expect(echo.event.payload.thread_root).toBe(root);
 
-    // --thread starts a thread under a room message.
-    const side = await cli("send", "--profile", "claude", "--thread", String(root), "--text", "a side note");
+    // --thread starts a thread under a room message; --title names it (BC-T3).
+    const side = await cli("send", "--profile", "claude", "--thread", String(root), "--title", "Side note", "--text", "a side note");
     expect(side.event.payload.thread_root).toBe(root);
+    expect(side.event.payload.thread_title).toBe("Side note");
+    // A name with no thread fails in the client, and at Main when it gets there.
+    expect((await cliError("send", "--profile", "claude", "--title", "Lost", "--text", "x")).code).toBe("usage");
+    expect((await cliError("send", "--profile", "claude", "--reply-to", String(root), "--title", "Lost", "--text", "x")).code).toBe("invalid_field");
+    expect(
+      (await cliError("send", "--profile", "claude", "--thread", String(root), "--title", "x".repeat(25), "--text", "x")).code,
+    ).toBe("invalid_field");
     const nested = await cliError("send", "--profile", "claude", "--thread", String(side.event.seq), "--text", "x");
     expect(nested.code).toBe("invalid_field");
 
     // thread --root reads the whole thread, root first.
     const { thread } = await cli("thread", "--profile", "claude", "--root", String(root));
-    expect(Object.keys(thread).sort()).toEqual(["messages", "root_seq", "truncated"]);
+    expect(Object.keys(thread).sort()).toEqual(["messages", "root_seq", "title", "truncated"]);
+    // The thread's name now: the latest --title (BC-T3).
+    expect(thread.title).toBe("Side note");
+    // The owner renames it (BC-T4): the agent reads the new name, and its
+    // read never carries the thread.renamed event itself.
+    const renamed = ops.renameThread({ schema: SCHEMA, room_id: room.room_id, thread: { seq: root, title: "Review" } });
+    expect(renamed).toEqual({ changed: true, thread: { root_seq: root, title: "Review" } });
+    expect((await cli("thread", "--profile", "claude", "--root", String(root))).thread.title).toBe("Review");
+    const after = await cli("read", "--profile", "claude", "--after", String(side.event.seq));
+    expect(after.events.map((e) => e.type)).not.toContain("thread.renamed");
     expect(thread.messages.map((m) => m.seq)).toEqual([root, asked.seq, answer.event.seq, echo.event.seq, side.event.seq]);
     expect((await cliError("thread", "--profile", "claude")).code).toBe("usage");
     expect((await cliError("thread", "--profile", "claude", "--root", String(side.event.seq))).code).toBe("invalid_field");
@@ -1119,7 +1136,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
   });
 
   const testPosix = process.platform === "win32" ? test.skip : test;
-  testPosix("the Codex listener queues mentions across a bridge outage and disconnects on stop", async () => {
+  testPosix("the Codex listener rides out a bridge outage, and stops for OpenBridge's wake when no turn runs (#655)", async () => {
     const { room: second } = ops.createRoom({ schema: SCHEMA, name: "Second room" });
     const seat = ops.addAgentToRoom({ schema: SCHEMA, room_id: second.room_id, agent_id: codex.agent_id }).member;
     const profile = "codex";
@@ -1129,16 +1146,13 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     expect(presence(room.room_id, codex.member_id)).toBe("offline");
     expect(members(second.room_id).onboarding[seat.member_id]?.listening).toBeUndefined();
 
+    // A `codex` on PATH that records any call: the listener never queues a
+    // Codex turn (#655), whose missing permissions keep it off the Bridge.
     const bin = path.join(dir, "codex");
     const log = path.join(dir, "queue.json");
     fs.writeFileSync(bin, [
       "#!/usr/bin/env node",
-      'const fs = require("node:fs");',
-      'if (!process.argv.includes("--help")) {',
-      '  const log = process.env.CODEX_QUEUE_LOG;',
-      '  fs.appendFileSync(log, JSON.stringify(process.argv.slice(2)) + "\\n");',
-      '  const ready = setInterval(() => { if (fs.existsSync(log + ".ready")) clearInterval(ready); }, 10);',
-      "}",
+      'require("node:fs").appendFileSync(process.env.CODEX_QUEUE_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");',
     ].join("\n"), { mode: 0o700 });
     const env = { ...process.env, PATH: [dir, path.dirname(process.execPath), process.env.PATH].join(path.delimiter), CODEX_QUEUE_LOG: log };
     const thread = "12345678-1234-1234-1234-123456789abc";
@@ -1163,7 +1177,12 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
         code: 1,
         stderr: expect.stringContaining("listener_exists"),
       });
-      // A quote of the agent's message wakes nobody (#590); only the @ below is queued.
+      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: false });
+      await waitFor(() => stderr.includes("Retrying"));
+      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: true });
+      await waitFor(() => presence(second.room_id, seat.member_id) === "online");
+
+      // A quote of the agent's message wakes nobody (#590); the @ below does.
       const report = await cli("send", "--profile", profile, "--room", second.room_id, "--text", "report");
       const quoted = ops.postMessage({
         schema: SCHEMA,
@@ -1171,33 +1190,19 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
         message: { client_message_id: "codex-quote", text: "which line?", reply_to: report.event.seq },
       });
       expect(quoted.event.payload.quoted_author_id).toBe(seat.member_id);
-      const posted = ops.postMessage({
+      ops.postMessage({
         schema: SCHEMA,
         room_id: second.room_id,
         message: { client_message_id: "codex-wake", text: "@Codex hello", mentions: [seat.member_id] },
       });
-      await waitFor(() => fs.existsSync(log) && fs.statSync(log).size > 0);
-      const queuedMessages = () => fs.readFileSync(log, "utf8").trim().split("\n").map(JSON.parse);
-      const [queued] = queuedMessages();
-      expect(queued.slice(0, 4)).toEqual(["queue", "--thread", thread, "--message"]);
-      expect(queued[4]).toContain(`${second.room_id}:${posted.event.seq}`);
-      expect(queued[4]).not.toContain("@Codex hello");
-      expect(queuedMessages().some((args) => args[4].includes(`${second.room_id}:${quoted.event.seq}`))).toBe(false);
-
-      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: false });
-      fs.writeFileSync(log + ".ready", "");
-      await waitFor(() => stderr.includes("Retrying"));
-      const next = ops.postMessage({
-        schema: SCHEMA,
-        room_id: second.room_id,
-        message: { client_message_id: "codex-after-restart", text: "@Codex after restart", mentions: [seat.member_id] },
-      });
-      await ops.setBridgeEnabled({ schema: SCHEMA, enabled: true });
-      await waitFor(() => queuedMessages().some((args) => args[4].includes(`${second.room_id}:${next.event.seq}`)));
-      expect(queuedMessages()).toHaveLength(2);
-    } finally {
-      child.kill("SIGTERM");
+      // No turn of the thread is running: the listener stops and leaves the @
+      // to OpenBridge's wake, which continues the thread with its permissions.
       expect(await exited).toEqual([0, null]);
+      expect(stderr).toContain("no Codex turn is running");
+      expect(fs.existsSync(log)).toBe(false);
+    } finally {
+      if (child.exitCode === null) child.kill("SIGTERM");
+      await exited;
     }
     expect(presence(room.room_id, codex.member_id)).toBe("offline");
     expect(presence(second.room_id, seat.member_id)).toBe("offline");
@@ -1531,7 +1536,7 @@ describeIfSqlite("Agent Bridge v1 contract (#556 BC-002 / SEQ-001 / AC-002 / AC-
     expect(listed.twins).toEqual([[codex.agent_id, twin.agent_id]]);
     const entry = listed.agents.find((a) => a.agent_id === codex.agent_id);
     expect(Object.keys(entry).sort()).toEqual(
-      ["agent_id", "answered", "auto_update", "avatar", "connected", "created_at", "display_name", "last_seen_at", "onboarding", "platform", "rooms"].sort(),
+      ["act_on_owner", "agent_id", "answered", "auto_update", "avatar", "connected", "created_at", "display_name", "last_seen_at", "onboarding", "platform", "rooms"].sort(),
     );
     expect(entry.connected).toBe(true);
     // Set up once: the skill this account saved, from whichever room.

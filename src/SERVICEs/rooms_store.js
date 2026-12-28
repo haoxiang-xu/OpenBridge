@@ -400,6 +400,8 @@ export const roomsClient = {
      takes it back), and closing a poll. */
   vote: (roomId, vote) => requireApi().vote(roomId, vote),
   closePoll: (roomId, seq) => requireApi().closePoll(roomId, seq),
+  // #484: the owner names a thread by its root's seq.
+  renameThread: (roomId, thread) => requireApi().renameThread(roomId, thread),
   listTyping: (roomId) => requireApi().listTyping(roomId),
   listProgress: (roomId) => requireApi().listProgress(roomId),
   removeProgress: (roomId, memberId, key) => requireApi().removeProgress(roomId, memberId, key),
@@ -421,6 +423,8 @@ export const roomsClient = {
      approved that exact content (approve: true approves what was read). */
   getAgentFocus: (agentId) => requireApi().getAgentFocus(agentId),
   runAgentFocus: (agentId, sha256, options) => requireApi().runAgentFocus(agentId, sha256, options),
+  /* #655: reopen the session of the agent that posted a "session" card. */
+  reopenAgentSession: (roomId, seq) => requireApi().reopenAgentSession(roomId, seq),
   /* A room is only usable with the Agent Bridge running, so there is no
      switch: opening a room turns it on (and Main remembers that for the
      next launch). Resolves to the bridge status either way. */

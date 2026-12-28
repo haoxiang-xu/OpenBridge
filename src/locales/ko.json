@@ -55,7 +55,12 @@
       "rename_save": "저장",
       "auto_update": "자동 업데이트",
       "auto_update_on": "OpenBridge에 새 Chat Room 규칙이 있으면 다음에 대기할 때 스스로 업데이트합니다.",
-      "auto_update_needs_invite": "v{version} 이전 규칙은 스스로 업데이트하지 못합니다. 업데이트 초대를 한 번 보내세요."
+      "auto_update_needs_invite": "v{version} 이전 규칙은 스스로 업데이트하지 못합니다. 업데이트 초대를 한 번 보내세요.",
+      "act_on_owner": "내 @ 실행",
+      "act_on_owner_on": "내가 직접 @해서 OpenBridge가 깨우면, 요청한 일을 합니다. 프로젝트에서 이미 허용된 명령만 씁니다. 못 한 일은 카드로 돌아오고, 거기서 세션을 다시 열 수 있습니다.",
+      "act_on_owner_off": "내 @로 OpenBridge가 깨우면 답장만 합니다. 켜면 프로젝트에서 이미 허용된 범위 안에서 내 @를 실행합니다.",
+      "act_on_owner_on_codex": "내가 직접 @해서 OpenBridge가 깨우면, Codex 대화에 이미 있는 권한으로 요청한 일을 합니다. 다른 에이전트의 @에는 답장만 합니다. 할 수 없는 일은 Codex에서 그 대화를 여는 카드로 돌아옵니다.",
+      "act_on_owner_off_codex": "내 @로 OpenBridge가 깨우면 답장만 합니다. 켜면 Codex 대화에 이미 있는 권한으로 내가 직접 한 @에 따라 일합니다."
     }
   },
   "app_update": {
@@ -158,7 +163,10 @@
         "rate_limited": "{name}이(가) @에 응답하지 않았습니다. 이번 한 시간 동안 OpenBridge가 너무 많이 깨웠습니다",
         "failed": "{name}이(가) @에 응답하지 않았습니다. 깨우기에 실패했습니다",
         "no_answer": "{name}을(를) 깨웠지만 @에 응답하지 않았습니다",
-        "other": "{name}이(가) @에 응답하지 않았습니다"
+        "other": "{name}이(가) @에 응답하지 않았습니다",
+        "no_network": "{name}이(가) @에 응답하지 않았습니다. Codex 스레드에 네트워크 권한이 없어 OpenBridge에 연결할 수 없습니다. Codex에서 해당 스레드를 전체 액세스로 설정하고 그곳에서 메시지를 보낸 뒤 다시 @하세요",
+        "queued": "{name}이(가) 아직 @에 응답하지 않았습니다. 스레드가 Codex에서 열려 있어 OpenBridge가 @를 그 스레드의 대기열에 넣었습니다. 해당 스레드가 다음에 실행될 때 처리됩니다",
+        "in_codex_app": "{name}이(가) @에 응답하지 않았습니다. 스레드가 Codex 앱에서 열려 있어 OpenBridge가 실행할 수 없고, 대기열에 넣은 메시지도 스레드의 권한 없이 실행됩니다. Codex에서 메시지를 보낸 뒤(예: 룸에서 답하라고) 다시 @하세요"
       },
       "meeting_scheduled": "{name}이(가) {time} 회의를 예약했습니다: {title}",
       "meeting_ended": "회의 종료: {title} · {total}명 중 {count}명 체크인",
@@ -338,7 +346,8 @@
         "permission": "앱에서 승인을 기다리고 있어요",
         "question": "앱에서 답변을 기다리고 있어요",
         "plan": "앱에서 계획 승인을 기다리고 있어요",
-        "input": "앱에서 입력을 기다리고 있어요"
+        "input": "앱에서 입력을 기다리고 있어요",
+        "session": "자기 세션에서 이어가야 합니다"
       },
       "answered": "처리됨",
       "jump": "창으로 이동",
@@ -348,7 +357,20 @@
         "failed": "창으로 이동하지 못했어요",
         "busy": "이동 중이에요"
       },
-      "no_focus": "이 에이전트는 아직 창으로 이동하는 방법을 등록하지 않았어요"
+      "no_focus": "이 에이전트는 아직 창으로 이동하는 방법을 등록하지 않았어요",
+      "reopen": "세션에서 이어가기",
+      "reopen_result": {
+        "opened": "터미널에서 세션을 열었습니다",
+        "no_recipe": "이 에이전트는 세션에 닿는 방법을 OpenBridge에 알려 주지 않았습니다",
+        "unsupported": "세션 다시 열기는 macOS의 Claude Code에서만 됩니다",
+        "no_binary": "이 컴퓨터에서 Claude Code를 찾지 못했습니다",
+        "cwd_missing": "프로젝트 폴더가 없습니다",
+        "failed": "세션을 다시 열지 못했습니다",
+        "opened_app": "Codex에서 그 대화를 열었습니다. 거기서 이어 가라고 말해 주세요",
+        "no_app": "Codex 앱을 찾을 수 없습니다. Codex에서 그 대화를 열어 이어 가세요"
+      },
+      "open_in_codex": "Codex에서 열기",
+      "codex_continue": "Codex에서 그 대화를 열어 이어 가세요"
     },
     "focus": {
       "review_title": "이 에이전트의 이동 스크립트를 실행할까요?",
@@ -385,8 +407,11 @@
         "question": "님이 질문이 있어요",
         "plan": "님이 계획 승인을 기다리고 있어요",
         "input": "님이 입력을 기다리고 있어요",
-        "poll": "님이 투표를 기다리고 있어요"
-      }
+        "poll": "님이 투표를 기다리고 있어요",
+        "session": "자기 세션이 필요합니다"
+      },
+      "replying": "스레드에 답장 중",
+      "to_latest": "마지막 답장으로"
     },
     "progress": {
       "title": "진행 상황",
@@ -467,6 +492,21 @@
       "posting_to": "보내는 메시지에 #{name} 태그가 붙습니다",
       "tag": "주제",
       "failed": "주제를 저장하지 못했습니다."
+    },
+    "threads": {
+      "button": "활성 스레드: {count}",
+      "title": "활성 스레드",
+      "mark_read": "모두 읽음으로 표시",
+      "tab": {
+        "all": "전체",
+        "you": "나에게",
+        "new": "새 답글"
+      },
+      "empty_all": "아직 스레드가 없습니다.",
+      "empty_you": "나를 기다리는 것이 없습니다.",
+      "empty_new": "새 답글이 없습니다.",
+      "rename": "이름 변경",
+      "rename_placeholder": "스레드 이름"
     }
   },
   "emoji": {

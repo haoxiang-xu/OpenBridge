@@ -55,7 +55,12 @@
       "rename_save": "保存",
       "auto_update": "自动更新",
       "auto_update_on": "OpenBridge 有新的 Chat Room 规则时，它下次监听就会自己更新。",
-      "auto_update_needs_invite": "v{version} 之前的规则还不会自我更新：先发一次更新邀请。"
+      "auto_update_needs_invite": "v{version} 之前的规则还不会自我更新：先发一次更新邀请。",
+      "act_on_owner": "执行你的 @",
+      "act_on_owner_on": "OpenBridge 因为你本人的 @ 叫醒它时，它会照做，但只能用它项目里已经允许的命令。做不了的会贴一张卡，你点一下就能在它的会话里继续。",
+      "act_on_owner_off": "OpenBridge 因为你的 @ 叫醒它时，它只回复。打开后，你本人的 @ 它会照做，但不超出它项目里已经允许的范围。",
+      "act_on_owner_on_codex": "OpenBridge 因为你本人的 @ 唤醒它时，它会按你说的去做，用的是它的 Codex 对话本来就有的权限。其他 agent 的 @ 仍然只回复。它做不了的会变成一张卡片，点开就是它在 Codex 里的对话。",
+      "act_on_owner_off_codex": "OpenBridge 因为你的 @ 唤醒它时，它只回复。打开后，它会按你本人的 @ 去做事，用的是它的 Codex 对话本来就有的权限。"
     }
   },
   "app_update": {
@@ -158,7 +163,10 @@
         "rate_limited": "{name} 没有回应这条 @。这一小时内 OpenBridge 已唤醒它太多次",
         "failed": "{name} 没有回应这条 @。唤醒失败",
         "no_answer": "{name} 已被唤醒，但没有回应这条 @",
-        "other": "{name} 没有回应这条 @"
+        "other": "{name} 没有回应这条 @",
+        "no_network": "{name} 没有回应这条 @。它在 Codex 里的对话没有联网权限，连不上 OpenBridge。在 Codex 里给这个对话选「完全访问」并在那里给它发一句，之后再 @ 一次",
+        "queued": "{name} 还没回应这条 @。它的对话正在 Codex 里打开着，OpenBridge 已把这条 @ 排进那个对话，等它在 Codex 里接着运行时处理",
+        "in_codex_app": "{name} 没有回应这条 @。它的对话正开在 Codex app 里，OpenBridge 没法替它运行；排进去的消息也不带这个对话的权限。请在 Codex 里给它发一句（比如让它回房间回复），之后再 @ 一次"
       },
       "meeting_scheduled": "{name} 安排了 {time} 的会议：{title}",
       "meeting_ended": "会议结束：{title} · {count}/{total} 已签到",
@@ -338,7 +346,8 @@
         "permission": "在它的 App 里等你批准",
         "question": "在它的 App 里等你回答",
         "plan": "在它的 App 里有个计划等你批准",
-        "input": "在它的 App 里等你填写"
+        "input": "在它的 App 里等你填写",
+        "session": "需要在它自己的会话里继续"
       },
       "answered": "已处理",
       "jump": "跳到它的窗口",
@@ -348,7 +357,20 @@
         "failed": "没能跳到那个窗口",
         "busy": "正在跳转"
       },
-      "no_focus": "这个 agent 还没有登记跳转到它窗口的方式"
+      "no_focus": "这个 agent 还没有登记跳转到它窗口的方式",
+      "reopen": "在它的会话里继续",
+      "reopen_result": {
+        "opened": "已在终端里打开它的会话",
+        "no_recipe": "这个 agent 还没告诉 OpenBridge 怎么找到它的会话",
+        "unsupported": "重开会话目前只支持 macOS 上的 Claude Code",
+        "no_binary": "这台电脑上没找到 Claude Code",
+        "cwd_missing": "它的项目文件夹不在了",
+        "failed": "没能重开它的会话",
+        "opened_app": "已在 Codex 里打开它的对话，在那里让它继续",
+        "no_app": "找不到 Codex app，请在 Codex 里打开它的对话继续"
+      },
+      "open_in_codex": "在 Codex 中打开",
+      "codex_continue": "在 Codex 里打开它的对话继续"
     },
     "focus": {
       "review_title": "运行这个 agent 的跳转脚本？",
@@ -385,8 +407,11 @@
         "question": "有问题问你",
         "plan": "有个计划等你批准",
         "input": "在等你填写",
-        "poll": "在等你投票"
-      }
+        "poll": "在等你投票",
+        "session": "需要在自己的会话里继续"
+      },
+      "replying": "回复到话题",
+      "to_latest": "到最后一条回复"
     },
     "progress": {
       "title": "进度",
@@ -467,6 +492,21 @@
       "posting_to": "发出的消息会带上 #{name}",
       "tag": "话题",
       "failed": "话题保存失败。"
+    },
+    "threads": {
+      "button": "活跃话题：{count}",
+      "title": "活跃话题",
+      "mark_read": "全部标为已读",
+      "tab": {
+        "all": "全部",
+        "you": "找你的",
+        "new": "新回复"
+      },
+      "empty_all": "还没有 thread。",
+      "empty_you": "没有在等你的。",
+      "empty_new": "没有新回复。",
+      "rename": "改名",
+      "rename_placeholder": "给这个 thread 起个名字"
     }
   },
   "emoji": {

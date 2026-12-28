@@ -87,11 +87,19 @@ describe("room transcript", () => {
         ev(1, "message.posted", { kind: "message", text: "@Codex go", reply_to: null, mentions: ["mem_c"] }),
         ev(2, "mention.unanswered", { member_id: "mem_c", seq: 1, to: "mem_o", reason: "not_registered" }, null),
         ev(3, "mention.unanswered", { member_id: "mem_c", seq: 1, to: "mem_o", reason: "from_a_later_build" }, null),
+        ev(4, "mention.unanswered", { member_id: "mem_c", seq: 1, to: "mem_o", reason: "no_network" }, null),
+        ev(5, "mention.unanswered", { member_id: "mem_c", seq: 1, to: "mem_o", reason: "queued" }, null),
+        ev(6, "mention.unanswered", { member_id: "mem_c", seq: 1, to: "mem_o", reason: "in_codex_app" }, null),
       ],
     });
-    expect(items.map((i) => i.type)).toEqual(["message", "system", "system"]);
+    expect(items.map((i) => i.type)).toEqual(["message", "system", "system", "system", "system", "system"]);
     expect(items[1]).toMatchObject({ tone: "wait", seq: 2, text: "rooms.event.unanswered.not_registered(Codex)" });
     expect(items[2].text).toBe("rooms.event.unanswered.other(Codex)");
+    // #655: a Codex thread with no network, and a wake queued into a thread the Codex app holds.
+    expect(items[3].text).toBe("rooms.event.unanswered.no_network(Codex)");
+    expect(items[4].text).toBe("rooms.event.unanswered.queued(Codex)");
+    // A thread the Codex app holds: OpenBridge queues nothing into it.
+    expect(items[5].text).toBe("rooms.event.unanswered.in_codex_app(Codex)");
   });
 
   test("a room an agent opened says who opened it, by the name its account goes by now (BC-011)", () => {
@@ -591,13 +599,23 @@ describe("room threads (#484 BC-013)", () => {
 
     const ticks = () => document.querySelectorAll("[data-mm-tick]").length;
     const closedTicks = ticks();
+    const host = screen.getByTestId("room-transcript");
+    host.scrollTop = 120;
+    host.scrollBy = jest.fn();
+    host.scrollTo = jest.fn();
     fireEvent.click(fold);
     const thread = threadOf(2);
     expect(thread.getAttribute("data-open")).toBe("true");
-    // However it opens, it opens at its field, ready to type.
-    await waitFor(() =>
-      expect(within(thread).getByTestId("room-thread-inline-reply").contains(document.activeElement)).toBe(true),
-    );
+    // Opened from its replies line, it opens in place: the view stays
+    // where it is, no trip down to its field, which does not take the keys
+    // ("Reply in thread" is what goes to the field).
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 120));
+    });
+    expect(within(thread).getByTestId("room-thread-inline-reply").contains(document.activeElement)).toBe(false);
+    expect(host.scrollBy).not.toHaveBeenCalled();
+    expect(host.scrollTo).not.toHaveBeenCalled();
+    expect(host.scrollTop).toBe(120);
     // Open, its two replies get ticks of their own on the minimap.
     expect(ticks()).toBe(closedTicks + 2);
     expect(within(thread).getByText("which line?")).toBeTruthy();
@@ -691,6 +709,262 @@ describe("room threads (#484 BC-013)", () => {
     } finally {
       window.IntersectionObserver = realObserver;
     }
+  });
+
+  test("a long open thread: once its root goes up, the root rides on top and the room's composer writes to the thread", async () => {
+    const observers = [];
+    const realObserver = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      constructor(cb) {
+        this.cb = cb;
+        observers.push(this);
+      }
+      observe(node) {
+        this.node = node;
+      }
+      disconnect() {}
+    };
+    /* jsdom lays nothing out: the transcript, the thread's field and its
+       end say where they are, as a long thread scrolled through would. */
+    const place = (node, rect) => {
+      node.getBoundingClientRect = () => ({ left: 0, right: 600, width: 600, height: rect.bottom - rect.top, ...rect });
+    };
+    /* The thread reads where it is on scroll and on resize; a resize here,
+       so the app's tooltips (which a scroll puts to sleep) stay as they are
+       for the tests after this one. */
+    const reread = () => fireEvent(window, new Event("resize"));
+    const settle = () => act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    // Under the composer's band (the view's foot is 900, the band 160).
+    const under = (row, end) => {
+      place(row, { top: 800, bottom: 848 });
+      place(end, { top: 862, bottom: 862 });
+    };
+    const above = (row, end) => {
+      place(row, { top: 500, bottom: 548 });
+      place(end, { top: 562, bottom: 562 });
+    };
+    try {
+      await mountRoom(log);
+      fireEvent.click(await screen.findByTestId("room-thread-inline-fold"));
+      const thread = threadOf(2);
+      const head = screen.getAllByTestId("room-thread-sticky-head")[0];
+      const row = within(thread).getByTestId("room-thread-inline-reply-row");
+      const end = within(thread).getByTestId("room-thread-inline-end");
+      const band = screen.getByTestId("room-composer-band");
+      const host = screen.getByTestId("room-transcript");
+      place(host, { top: 0, bottom: 900 });
+      const composer = () => band.querySelector('[data-testid="room-composer"] textarea');
+      // Opening put the focus in the thread's field; reading on, it leaves.
+      act(() => {
+        document.activeElement?.blur?.();
+      });
+      // The root is in view: nothing rides along, the composer is the room's.
+      expect(head.getAttribute("data-shown")).toBe("false");
+      expect(band.getAttribute("data-thread-target")).toBeNull();
+      fireEvent.change(composer(), { target: { value: "for the room" } });
+
+      // The root reaches the top of the view (24 under the transcript's
+      // top) while the thread runs past the composer.
+      const rootRow = screen.getAllByTestId("room-message").find((r) => r.getAttribute("data-seq") === "2");
+      place(rootRow, { top: 30, bottom: 1000 });
+      under(row, end);
+      reread();
+      await settle();
+      expect(head.getAttribute("data-shown")).toBe("false");
+      expect(band.getAttribute("data-thread-target")).toBeNull();
+      place(rootRow, { top: 24, bottom: 1000 });
+      reread();
+      await settle();
+      // There it holds, as one line: who, what, how many.
+      expect(head.getAttribute("data-shown")).toBe("true");
+      expect(head.textContent).toContain("Codex");
+      expect(head.textContent).toContain("Review done");
+      expect(head.textContent).toContain("2 replies");
+      // One control: the whole line folds the thread.
+      expect(head.querySelectorAll("button")).toHaveLength(1);
+      expect(within(head).getByTestId("room-thread-sticky-collapse").textContent).toContain("Review done");
+      // The room's own composer now writes to the thread, and says so; the
+      // room's draft waits, the thread's own is shown.
+      expect(band.getAttribute("data-thread-target")).toBe("2");
+      const line = within(band).getByTestId("room-composer-thread-line");
+      expect(line.textContent).toContain("Replying in thread");
+      expect(line.textContent).toContain("Review done");
+      // Just which thread: no button on that line.
+      expect(line.querySelector("button")).toBeNull();
+      expect(composer().value).toBe("");
+      expect(composer().getAttribute("placeholder")).toContain("Reply in thread");
+      // The field at the thread's end steps aside: one field per thread.
+      expect(within(row).getByTestId("room-thread-inline-reply-elsewhere")).toBeTruthy();
+      expect(row.querySelector("textarea")).toBeNull();
+
+      // A send from it goes into the thread.
+      fireEvent.change(composer(), { target: { value: "into the thread" } });
+      await act(async () => {
+        fireEvent.keyDown(composer(), { key: "Enter", code: "Enter" });
+      });
+      expect(window.roomAPI.postMessage).toHaveBeenLastCalledWith(
+        "room_1",
+        expect.objectContaining({ text: "into the thread", thread_root: 2 }),
+      );
+
+      // The thread's end comes up: the composer is the room's again, with
+      // the room's draft, and the thread's field is back at its end.
+      above(row, end);
+      reread();
+      await settle();
+      expect(band.getAttribute("data-thread-target")).toBeNull();
+      expect(within(band).queryByTestId("room-composer-thread-line")).toBeNull();
+      expect(composer().value).toBe("for the room");
+      expect(row.querySelector("textarea")).not.toBeNull();
+      expect(head.getAttribute("data-shown")).toBe("true");
+      // Further up, the field pushes the head out with it.
+      place(row, { top: 50, bottom: 98 });
+      place(end, { top: 112, bottom: 112 });
+      reread();
+      await settle();
+      expect(within(head).getByTestId("room-thread-sticky-push").style.transform).toBe("translateY(-22px)");
+
+      // Text being typed to the thread keeps its addressee while it scrolls.
+      act(() => {
+        document.activeElement?.blur?.();
+      });
+      under(row, end);
+      reread();
+      await settle();
+      expect(band.getAttribute("data-thread-target")).toBe("2");
+      act(() => {
+        composer().focus();
+      });
+      fireEvent.change(composer(), { target: { value: "half a thought" } });
+      above(row, end);
+      reread();
+      await settle();
+      expect(band.getAttribute("data-thread-target")).toBe("2");
+      expect(composer().value).toBe("half a thought");
+      act(() => {
+        composer().blur();
+      });
+      await settle();
+      expect(band.getAttribute("data-thread-target")).toBeNull();
+      expect(composer().value).toBe("for the room");
+      // Focused with the room's text in it, it stays the room's.
+      act(() => {
+        composer().focus();
+      });
+      under(row, end);
+      reread();
+      await settle();
+      expect(band.getAttribute("data-thread-target")).toBeNull();
+      // An empty field, focused, follows the scroll.
+      fireEvent.change(composer(), { target: { value: "" } });
+      above(row, end);
+      reread();
+      await settle();
+      under(row, end);
+      reread();
+      await settle();
+      expect(band.getAttribute("data-thread-target")).toBe("2");
+      expect(composer().value).toBe("half a thought");
+      act(() => {
+        composer().blur();
+      });
+
+      // Typing in the thread's own field as it goes under the composer:
+      // the composer takes the focus, with the same draft.
+      fireEvent.change(composer(), { target: { value: "" } });
+      above(row, end);
+      reread();
+      await settle();
+      const field = row.querySelector("textarea");
+      act(() => {
+        field.focus();
+      });
+      fireEvent.change(field, { target: { value: "kept" } });
+      under(row, end);
+      reread();
+      await settle();
+      expect(band.getAttribute("data-thread-target")).toBe("2");
+      expect(composer().value).toBe("kept");
+      // The focus moves over on the next frame.
+      await settle();
+      expect(document.activeElement).toBe(composer());
+      act(() => {
+        composer().blur();
+      });
+
+      // The head folds the thread, its root well above the view: the room
+      // drops, unseen, the part of the thread above the view (the
+      // thread's top to the bar's line, 24 under the view's top), and the
+      // thread folds from what is left, what is in view held in place.
+      // The root's row keeps its layout while the thread folds.
+      place(rootRow, { top: -500, bottom: 1000 });
+      place(thread, { top: -400, bottom: 1000 });
+      fireEvent.click(within(head).getByTestId("room-thread-sticky-collapse"));
+      expect(threadOf(2).getAttribute("data-open")).toBe("false");
+      expect(thread.getAttribute("data-moving")).toBe("true");
+      expect(thread.getAttribute("data-fold-cut")).toBe("424");
+      expect(rootRow.style.contentVisibility).toBe("");
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 600));
+      });
+      expect(thread.getAttribute("data-moving")).toBeNull();
+      expect(thread.getAttribute("data-fold-cut")).toBeNull();
+      expect(rootRow.style.contentVisibility).toBe("auto");
+      expect(screen.getByTestId("room-composer-band").getAttribute("data-thread-target")).toBeNull();
+    } finally {
+      window.IntersectionObserver = realObserver;
+    }
+  });
+
+  test("where a fold lands: the root in view stays put; at the thread's end, the room after it stays put", async () => {
+    // jsdom lays nothing out: the view, the root and the thread say where
+    // they are. The thread is tall, so its fold runs in motion.
+    const place = (node, rect) => {
+      node.getBoundingClientRect = () => ({ left: 0, right: 600, width: 600, height: rect.bottom - rect.top, ...rect });
+    };
+    const wait = (ms) => act(async () => {
+      await new Promise((r) => setTimeout(r, ms));
+    });
+    await mountRoom(log);
+    const host = screen.getByTestId("room-transcript");
+    place(host, { top: 0, bottom: 900 });
+    const rootRow = () => screen.getAllByTestId("room-message").find((r) => r.getAttribute("data-seq") === "2");
+    const open = async () => {
+      fireEvent.click(await screen.findByTestId("room-thread-inline-fold"));
+      act(() => {
+        document.activeElement?.blur?.();
+      });
+      await wait(400);
+    };
+
+    // 1. The root in view: folded from its own toggle, nothing above the
+    //    view is dropped and the room does not scroll under it.
+    await open();
+    host.scrollTop = 300;
+    place(rootRow(), { top: 200, bottom: 1600 });
+    place(threadOf(2), { top: 260, bottom: 1600 });
+    fireEvent.click(within(rootRow()).getByTestId("room-thread-inline-root-toggle"));
+    expect(threadOf(2).getAttribute("data-moving")).toBe("true");
+    expect(threadOf(2).getAttribute("data-fold-cut")).toBeNull();
+    expect(threadOf(2).getAttribute("data-fold-hold")).toBeNull();
+    expect(host.scrollTop).toBe(300);
+    await wait(600);
+
+    // 2. At the thread's end, the room after it in view (the foot at 500,
+    //    over the composer): the part above the view is dropped, unseen,
+    //    and the thread is held by its foot, closing from the top.
+    await open();
+    host.scrollTop = 0;
+    place(rootRow(), { top: -900, bottom: 500 });
+    place(threadOf(2), { top: -850, bottom: 500 });
+    fireEvent.click(within(threadOf(2)).getByTestId("room-thread-inline-collapse-end"));
+    expect(threadOf(2).getAttribute("data-moving")).toBe("true");
+    expect(threadOf(2).getAttribute("data-fold-cut")).toBe("850");
+    expect(threadOf(2).getAttribute("data-fold-hold")).toBe("foot");
+    await wait(600);
+    expect(threadOf(2).getAttribute("data-fold-hold")).toBeNull();
   });
 
   test("“Reply in thread” on a message with no replies opens just its field", async () => {

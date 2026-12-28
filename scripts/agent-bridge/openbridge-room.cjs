@@ -14,9 +14,7 @@ const os = require("os");
 const path = require("path");
 const http = require("http");
 const crypto = require("crypto");
-const { execFile } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
-const { promisify } = require("node:util");
 // The skill text lives with the Bridge, so OpenBridge and this client agree.
 const skill = require("../../electron/main/services/room/agent_skill.js");
 
@@ -40,7 +38,7 @@ Commands:
              [--heartbeat false]
   send       --profile NAME (--text TEXT | --file PATH) [--kind K] [--reply-to N]
              [--excerpt TEXT] [--quote N[:WORDS] ...] [--thread ROOT_SEQ] [--topic NAME ...]
-             [--mention MEMBER_ID ...] [--client-message-id KEY] [--ack N]
+             [--title NAME] [--mention MEMBER_ID ...] [--client-message-id KEY] [--ack N]
              [--claim true] [--blocks JSON | --blocks-file PATH]
   thread     --profile NAME --root N
   edit       --profile NAME --seq N [--text TEXT | --file PATH]
@@ -68,7 +66,7 @@ Commands:
              [--dry-run true]
   focus-show --profile NAME
   focus-clear --profile NAME
-  waiting    --profile NAME --about permission|question|plan|input
+  waiting    --profile NAME --about permission|question|plan|input|session
              (--text TEXT | --file PATH) [--tool NAME] [--room ROOM_ID]
   waiting-done --profile NAME
   hook       --profile NAME [--session ID] [--room ROOM_ID]
@@ -104,8 +102,10 @@ poll-show, poll-close, progress, progress-show, meeting, meetings,
 meeting-cancel, mcp, topics, topic, tag). rooms lists your rooms; inbox
 waits on all of them at once and returns each room's page. presence and
 disconnect without --room set every room you sit in. listen-codex runs in
-a separate terminal and queues @mentions for the specified Codex thread
-(a quote wakes nobody; the agent collects it on its next read). Stop it with Ctrl+C.
+a separate terminal and hands @mentions to the specified Codex thread's
+running turn through deliver (a quote wakes nobody; the agent collects it
+on its next read). When no turn is running it stops, and OpenBridge wakes
+the thread itself with the thread's own permissions. Stop it with Ctrl+C.
 
 claim takes on owner message N (one that mentions nobody, or every agent):
 the first claimant gets "granted": true, later ones are told the holder.
@@ -156,7 +156,9 @@ Threads: a message whose payload has thread_root lives under message
 thread_root, not in the room's timeline. A reply (--reply-to) to a message
 in a thread lands in that thread by itself; --thread N starts or joins the
 thread under message N. thread --root N prints that thread (root and
-replies, as they read now) for context.
+replies, as they read now) for context. The reply that starts a thread
+names it: --title "<2-4 words>" (at most 24 characters), the name the
+owner finds it by; a later reply's --title renames it.
 
 Team tasks: the lead posts send --kind task with --blocks holding exactly
 one progress block (the overall bar) and, if useful, the plan as a
@@ -196,7 +198,10 @@ focus-clear removes it. Pairing again or being revoked removes it too.
 waiting posts a waiting card in the room you last sent to (or --room):
 you stopped in your own app on a permission prompt, a question, a plan to
 approve or a form, and the owner can press Jump to reach you. It @s the
-owner. waiting-done marks your open waiting cards answered. hook does both
+owner. --about session is for a run OpenBridge started that could not do what it
+was asked: the card says what is left, and the owner can reopen your own
+session from it with one press. waiting-done marks your open waiting cards
+answered. hook does both
 from a Claude Code or Codex hook: it reads the hook's JSON on stdin and
 always exits 0; with --session ID it ignores other sessions. It prints
 nothing, except the wakes it puts into the running turn (below).
@@ -205,9 +210,12 @@ deliver is how a Codex waiter hands over a wake. While the thread's turn
 runs (its hooks saw it in the last 10 minutes), the wake waits beside the
 profile and the hook puts it into that turn after the agent's next step
 (PostToolUse, UserPromptSubmit) or holds the turn open with it (Stop). With
-no turn running it runs \`codex queue --thread ID --message ...\` (--codex
-picks the binary), which starts one. --flush true queues what a turn that
-ended without its Stop hook left behind; run it once per waiter loop.
+no turn running it runs nothing and answers delivered: "not_running": a
+queued Codex turn carries no permissions (it ran without network), so stop
+the waiter then; OpenBridge, seeing nobody listening, continues the thread with
+its own permissions, or tells the room why it cannot. --flush true keeps
+what a turn that ended without its Stop hook left behind for the next
+turn's first hook. --codex is accepted and unused.
 
 read never advances your cursor; ack only what you fully handled. send and
 react take --ack N to ack in the same command once they succeed; a failed
@@ -549,7 +557,7 @@ const noteActiveRoom = (name, roomId) => {
   }
 };
 
-const WAIT_ABOUT = ["permission", "question", "plan", "input"];
+const WAIT_ABOUT = ["permission", "question", "plan", "input", "session"];
 const WAIT_TEXT_CHARS = 600;
 
 const clip = (value, max) => {
@@ -846,7 +854,10 @@ const hookAction = (input) => {
    the next model call, and Stop may hold the turn open with a prompt. So the
    waiter hands a wake to `deliver`, which leaves it here while a turn runs,
    and the hook puts it into that turn after the agent's next step. With no
-   turn running, `deliver` queues it as before, and `codex queue` starts one.
+   turn running, `deliver` runs nothing (#655): a `codex queue` turn carries
+   no permissions, so its holder ran it without network (EPERM on the
+   Bridge). The waiter stops instead, and OpenBridge wakes the thread with its own
+   permissions.
 
    State, beside the profile: the turn the hooks last saw, and the wakes not
    yet handed over. */
@@ -957,25 +968,6 @@ const injectForHook = (profileName, input, now = Date.now()) => {
       : { hookSpecificOutput: { hookEventName: event, additionalContext: text } };
   });
 };
-
-const findCodexCli = (options) => {
-  if (options.codex !== undefined) return options.codex;
-  const local = path.join(os.homedir(), ".local", "bin", "codex");
-  return which("codex") || (fs.existsSync(local) ? local : "codex");
-};
-
-const codexQueue = (binary, thread, message) =>
-  new Promise((resolve, reject) => {
-    require("child_process").execFile(
-      binary,
-      ["queue", "--thread", thread, "--message", message],
-      { timeout: 15000, maxBuffer: 1024 * 1024 },
-      (error, _stdout, stderr) => {
-        if (error) reject(new CliError("codex_queue_failed", `codex queue failed: ${clip(String(stderr || error.message), 300)}`));
-        else resolve();
-      },
-    );
-  });
 
 const readStdin = () =>
   new Promise((resolve) => {
@@ -1101,6 +1093,13 @@ const commands = {
     // A reply in the thread under message N (#484 BC-013).
     const thread = integerOption(options, "thread");
     if (thread !== undefined) body.thread_root = thread;
+    // The thread's short name (#484 BC-T3): only a reply in a thread has one.
+    if (options.title !== undefined) {
+      if (thread === undefined && replyTo === undefined) {
+        throw new CliError("usage", "--title names a thread: use it with --thread or --reply-to");
+      }
+      body.thread_title = options.title;
+    }
     if (options.mention.length) body.mentions = options.mention;
     const blocks = blocksOption(options);
     if (blocks !== undefined) body.blocks = blocks;
@@ -1597,25 +1596,12 @@ const commands = {
         }
         return { delivered: "none" };
       }
-      const mine = state.pending.filter((p) => p.thread === thread);
-      const items = text !== null ? [...mine, { thread, at: now, text }] : mine;
-      if (!items.length) return { delivered: "none" };
-      saveInject(profileName, { ...state, pending: state.pending.filter((p) => p.thread !== thread) });
-      return { delivered: "queued", items };
+      // No turn: nothing runs. A new wake is not kept (the room keeps the
+      // message and OpenBridge's wake brings it); left overs wait for the next
+      // turn's first hook.
+      return { delivered: text !== null ? "not_running" : "none" };
     });
-    if (plan.delivered !== "queued") return { ok: true, delivered: plan.delivered, thread };
-    const message = plan.items.map((item) => item.text.trim()).join("\n\n");
-    try {
-      await codexQueue(findCodexCli(options), thread, message);
-    } catch (error) {
-      // Not lost: back in line for the next hook or the next try.
-      withInjectLock(profileName, () => {
-        const state = loadInject(profileName);
-        saveInject(profileName, { ...state, pending: [...plan.items, ...state.pending] });
-      });
-      throw error;
-    }
-    return { ok: true, delivered: "queued", thread, count: plan.items.length };
+    return { ok: true, delivered: plan.delivered, thread };
   },
 
   /* For a Claude Code or Codex hook: never fails the agent. It prints only
@@ -1832,7 +1818,6 @@ const serveMcp = (defaults, profileName, profile, { input = process.stdin, outpu
     input.on("end", () => queue.then(resolve));
   });
 
-const execCodex = promisify(execFile);
 const RETRYABLE_BRIDGE_ERRORS = new Set(["bridge_unreachable", "network_error", "timeout"]);
 
 const listenCodex = async (options, profileName, profile) => {
@@ -1859,13 +1844,6 @@ const listenCodex = async (options, profileName, profile) => {
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   try {
-    try {
-      await execCodex("codex", ["queue", "--help"], { signal, timeout: 10000 });
-    } catch (error) {
-      if (signal.aborted) throw error;
-      throw new CliError("codex_queue_unavailable", "Install a Codex CLI that supports codex queue and is on PATH.");
-    }
-
     while (!signal.aborted) {
       let inbox;
       try {
@@ -1896,19 +1874,24 @@ const listenCodex = async (options, profileName, profile) => {
       if (targets.length) {
         // Only identifiers enter the queued prompt. Room text is read as data.
         const message = `${skill.WAKE_RULES} The listener stays armed. Read these messages using a cursor immediately before each seq: ${targets.join(", ")}.`;
-        /* Into the running turn when the agent's hooks saw one, else
-           `codex queue` (#655): `deliver` decides, and keeps a wake whose
-           queue failed for the next try. */
-        try {
-          await commands.deliver({ thread, text: message, codex: "codex" }, profileName, profile);
-        } catch (error) {
-          if (signal.aborted) throw error;
-          throw new CliError("codex_queue_failed", "Could not queue a wake. Verify the Codex thread is open and restart the listener.");
+        /* Into the running turn when the agent's hooks saw one (#655).
+           With no turn running, deliver runs nothing: a `codex queue` turn
+           carries no permissions, so it could not reach OpenBridge. The
+           listener stops instead; once it is gone, OpenBridge's own wake
+           owes the thread the @ it read and continues the thread with the
+           thread's own permissions. */
+        const handed = await commands.deliver({ thread, text: message }, profileName, profile);
+        if (handed.delivered === "not_running") {
+          process.stderr.write(
+            "OpenBridge listener: no Codex turn is running in this thread. " +
+              "Stopping; OpenBridge wakes the thread itself.\n",
+          );
+          return { stopped: true, reason: "not_running" };
         }
         lastWake = Date.now();
       } else {
         // What a turn that ended without its Stop hook left behind.
-        await commands.deliver({ thread, flush: "true", codex: "codex" }, profileName, profile).catch(() => {});
+        await commands.deliver({ thread, flush: "true" }, profileName, profile).catch(() => {});
       }
       after = inbox.rooms.map(({ room_id, next_after }) => `${room_id}:${next_after}`).join(",") || undefined;
     }
