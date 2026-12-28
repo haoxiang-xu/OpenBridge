@@ -411,7 +411,7 @@
         "session": "ha bisogno della propria sessione"
       },
       "replying": "Risposta nel thread",
-      "to_room": "Scrivi nella chat room"
+      "to_latest": "All'ultimo messaggio"
     },
     "progress": {
       "title": "Avanzamento",

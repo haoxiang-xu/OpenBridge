@@ -411,7 +411,7 @@
         "session": "a besoin de sa propre session"
       },
       "replying": "Réponse dans le fil",
-      "to_room": "Écrire au salon"
+      "to_latest": "Au dernier message"
     },
     "progress": {
       "title": "Avancement",

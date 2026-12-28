@@ -411,7 +411,7 @@
         "session": "需要在自己的工作階段裡繼續"
       },
       "replying": "回覆到話題",
-      "to_room": "傳訊息到聊天室"
+      "to_latest": "到最新訊息"
     },
     "progress": {
       "title": "進度",

@@ -411,7 +411,7 @@
         "session": "braucht seine eigene Sitzung"
       },
       "replying": "Antwort im Thread",
-      "to_room": "Nachricht an den Chatraum"
+      "to_latest": "Zur letzten Nachricht"
     },
     "progress": {
       "title": "Fortschritt",

@@ -411,7 +411,7 @@
         "session": "needs its own session"
       },
       "replying": "Replying in thread",
-      "to_room": "Message the room"
+      "to_latest": "To last message"
     },
     "progress": {
       "title": "Progress",

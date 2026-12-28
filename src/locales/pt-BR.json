@@ -411,7 +411,7 @@
         "session": "precisa da própria sessão"
       },
       "replying": "Respondendo no tópico",
-      "to_room": "Escrever para a sala"
+      "to_latest": "Ir para a última mensagem"
     },
     "progress": {
       "title": "Progresso",

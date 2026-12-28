@@ -411,7 +411,7 @@
         "session": "需要在自己的会话里继续"
       },
       "replying": "回复到话题",
-      "to_room": "给聊天室发消息"
+      "to_latest": "到最新消息"
     },
     "progress": {
       "title": "进度",
